@@ -30,24 +30,33 @@ and village identity are now established well enough to begin that derivation.
 - The village-scale conflict centers on dangerous bridge repair versus an E4
   land acquisition and interstate offer, exposed by the father's leadership
   vacuum and final words.
+- E4 remains offstage. The village previously rejected its proposal; local fear
+  now makes some residents want to reopen negotiations.
+- The deliberation occurs in the tavern common room. Every opening branch leaves
+  the player lodging there as a guest, debtor, or dependent of the tavern brute.
+- The father asks to meet the new traveler because he loves meeting people and
+  wants one last new acquaintance. The player needs no special credibility:
+  their report merely tips a village that is already closely divided.
 
 ## Decisions needed next
 
 Answer these roughly in order:
 
-1. Why is the player naturally present for the deliberation and father's death
-   on every opening branch?
-2. What credible early-game reward makes helping E4 or lying personally
-   tempting?
-3. What exactly would E4 buy, build, control, and change?
-4. What does local repair require, and who would bear its danger and cost?
-5. Which three to five people embody distinct answers without becoming simple
+1. Who is the fearful elder arguing to reopen negotiations, and why is their
+   position sympathetic rather than merely cowardly or venal?
+2. What credible local aid can that elder promise that makes lying personally
+   tempting without making them an E4 proxy?
+3. How does the player who merely ignored the tavern bullying pay or owe for
+   their room?
+4. What exactly would E4 buy, build, control, and change if contacted again?
+5. What does local repair require, and who would bear its danger and cost?
+6. Which three to five people embody distinct answers without becoming simple
    ideological mouthpieces?
-6. How do free-roam microquests change relationships, evidence, or feasible
+7. How do free-roam microquests change relationships, evidence, or feasible
    bridge solutions before the meeting?
-7. How does chess expose or transform the conflict?
-8. What can the village become because of the player's response?
-9. What surface-track hook sends the player onward, and what optional clue
+8. How does chess expose or transform the conflict?
+9. What can the village become because of the player's response?
+10. What surface-track hook sends the player onward, and what optional clue
    rewards players attentive to the subterranean track?
 
 The [opening tavern challenge](quests/opening-tavern-challenge.md) answers the

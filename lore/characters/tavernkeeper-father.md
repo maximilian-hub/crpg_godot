@@ -23,16 +23,20 @@ Status: Seed
   life remained stable.
 - The damaged bridge produces the first problem large enough to expose the loss
   of his coordinating influence.
+- He loves meeting new people and asks to meet the traveler his daughter rescued,
+  cherishing the chance to encounter one last new person.
 
 ## Final scene
 
 During the bridge deliberation, the remaining elders ask whether he is well
 enough to speak. His daughter says he had a bad morning but reluctantly agrees
-after people continue pressing.
+after people continue pressing. His own request to meet the player gives the
+stranger a personal reason to accompany them.
 
 He is dying but lucid when they visit. He is happy to see his daughter, friends,
-and neighbors and is more interested in affectionate memories, farewells, and
-well wishes than in running one last practical meeting.
+neighbors, and one last new face. He is more interested in affectionate
+memories, farewells, well wishes, and the player than in running one last
+practical meeting.
 
 When someone finally presses him about selling to E4 or repairing the bridge,
 his last smiling words are approximately:
@@ -62,7 +66,7 @@ responsible for deciding what his values require under present conditions.
 - Did he reject only the specific terms, or corporate control in principle?
 - What was his relationship with the canyon camp and its former banditry?
 - What did he teach his daughter, and where does she disagree with him?
-- Does he know who the player is or what they did during the tavern challenge?
-- Why is the player physically close enough to hear his final words?
+- What has his daughter told him about the player before they meet?
+- What does he ask the player, and how does that exchange place them close
+  enough to hear his final words?
 - Who pressures him for a practical answer during his farewell?
-

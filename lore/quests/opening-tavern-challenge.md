@@ -69,16 +69,17 @@ in persistent state even where their largest consequences overlap.
 ### Laugh with the brute
 
 The player participates in the boy's humiliation and seeks affinity with the
-person currently holding power.
+person currently holding power. The brute offers to board the player in exchange
+for some form of servitude or personal obligation.
 
 ## Persistent consequences
 
-| Consequence | Stand up | Ignore or join |
-| --- | --- | --- |
-| Tavernkeeper | Gives the player continued room and board for free; their presence is good for the tavern | Charges the player for continued room and board |
-| Boy | Is inspired to become a great player and eventually aids the player later | Is traumatized and puts down his chess pieces forever |
-| Brute | Begins the game with a personal grudge against the player | Has a positive attitude and later shares power and resources |
-| Significant onlookers | Initial attitudes change according to what they value and what they witnessed | Initial attitudes change according to what they value and what they witnessed |
+| Consequence | Stand up | Ignore | Join |
+| --- | --- | --- | --- |
+| Lodging | Tavernkeeper gives continued room and board for free; the player's presence is good for business | Tavernkeeper charges for continued room and board; how the penniless player carries the bill remains open | Brute provides or pays for boarding in exchange for service and obligation |
+| Boy | Is inspired to become a great player and eventually aids the player later | Is traumatized and puts down his chess pieces forever | Is traumatized and puts down his chess pieces forever |
+| Brute | Begins with a personal grudge against the player | Has a positive attitude and later shares power and resources | Treats the player as a useful subordinate and later shares power and resources |
+| Significant onlookers | Initial attitudes change according to what they value and witnessed | Initial attitudes change according to what they value and witnessed | Initial attitudes change according to what they value and witnessed |
 
 Ignoring and actively joining can share the major boy, tavern, and brute branches
 while still producing different memories and reactions among characters.
@@ -103,9 +104,9 @@ in the tavern.
 | --- | --- |
 | Opening response | `defended`, `ignored`, `joined` |
 | Brute match result | `won`, `lost`, `not_played` |
-| Tavern lodging | `comped`, `paid` |
+| Tavern lodging | `comped`, `tavern_bill`, `brute_patronage` |
 | Boy's path | `inspired`, `quit_chess` |
-| Brute's initial relationship | `grudge`, `favorable` |
+| Brute's initial relationship | `grudge`, `tolerant`, `patron` |
 
 Individual onlookers can derive an initial impression from the opening response
 without requiring a single universal approval score.
@@ -124,4 +125,6 @@ without requiring a single universal approval score.
   do not turn the likely loss into a forced false choice.
 - Give the boy enough agency and specificity that his clever move and later
   development matter beyond functioning as a moral prop.
-
+- Resolve the ignored branch's short-term lodging. The simplest current option
+  is a tab the tavernkeeper expects the player to settle once they can earn
+  money; unlike free lodging, it creates debt without evicting them immediately.

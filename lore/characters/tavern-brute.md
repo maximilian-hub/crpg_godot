@@ -15,6 +15,7 @@ Status: Seed
 ## Established opening behavior
 
 - He is not a local.
+- He is staying in the tavern's best or “penthouse” room.
 - He is physically imposing, loud, and somewhat drunk.
 - He has built up a winning streak against people in the tavern.
 - His king is powerful enough that nobody present wants to stand up to him.
@@ -27,6 +28,8 @@ Status: Seed
   whether they win.
 - If the player ignores or joins his cruelty, he regards them favorably and
   later shares power and resources.
+- If the player joins the mockery, he offers to board them in exchange for some
+  form of servitude or personal obligation.
 
 ## Thematic position
 
@@ -47,9 +50,11 @@ with him becomes a meaningful long-term path.
 - Is his drunkenness habitual, situational, performative, or incidental?
 - Why does he value a player who laughs or stands aside?
 - What power and resources can he later share?
+- What service does he demand in return for boarding the player?
+- Does the player sleep in his large room, receive another room on his tab, or
+  use some other arrangement?
 - Does he intend to physically harm the boy or the player through a final blow?
 - What does he respect besides strength or complicity?
 - Can his relationship with the player develop beyond grudge versus favor?
 - What good, if any, does his worldview make possible for people he considers
   his own?
-

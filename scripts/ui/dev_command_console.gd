@@ -5,10 +5,12 @@ const ENABLED_SETTING := "dev_console/enabled"
 const GAME_SCENE_PATH := "res://scenes/main.tscn"
 const SANDBOX_SCENE_PATH := "res://scenes/sandbox/board_sandbox.tscn"
 const TEST_TAVERN_SCENE_PATH := "res://scenes/overworld/test_tavern.tscn"
+const STARTING_VILLAGE_SCENE_PATH := "res://scenes/overworld/starting_village.tscn"
 const COMMANDS := [
 	{"command": "/game", "description": "Open the main game", "path": GAME_SCENE_PATH},
 	{"command": "/sandbox", "description": "Open the board sandbox", "path": SANDBOX_SCENE_PATH},
 	{"command": "/test_tavern", "description": "Open the tavern overworld test", "path": TEST_TAVERN_SCENE_PATH},
+	{"command": "/starting_village", "description": "Explore the starting village map", "path": STARTING_VILLAGE_SCENE_PATH},
 ]
 
 @onready var panel: PanelContainer = $Panel

@@ -31,8 +31,9 @@ establish all of the following without needing to explain the whole world:
 - Curiosity may reveal a deeper context, but the local story remains coherent
   for a player following only the surface adventure.
 
-The village's local conflict and the player's immediate reason for becoming
-involved remain open.
+The player becomes involved in the local conflict by circumstance rather than
+appointment: the tavern is both their lodging and the village's common room,
+and a dying elder takes a personal interest in meeting the new traveler.
 
 ## First playable sequence
 
@@ -126,11 +127,13 @@ The village remains peripheral to the corporate and occult system as a community
 but [E4](../factions/e4.md) has taken interest in its transportation corridor.
 The company's Land Acquisition division previously offered to acquire the road
 and necessary land or rights for an interstate. The tavernkeeper's father
-opposed the proposal.
+opposed the proposal, and the village declined it.
 
-The damaged bridge makes E4's promise of professional infrastructure and a
-sizable purchase payment newly tempting. E4 need not care about the village's
-internal life to exert enormous influence over it.
+No E4 or Kingdom representative is present, and E4 is not actively pressuring
+the village. The damaged bridge makes the security and sizable payment described
+in the old proposal newly tempting to frightened villagers, who may choose to
+reopen negotiations themselves. The immediate pressure is local fear. E4 exerts
+influence at a distance by leaving behind an apparently easy way out.
 
 Occult influence should remain subtle. The land deal works as ordinary corporate
 power even if the employees involved know nothing about the hidden conspiracy.
@@ -138,8 +141,8 @@ power even if the employees involved know nothing about the hidden conspiracy.
 ## Working village conflict
 
 The [bridge decision](../quests/bridge-decision.md) is the working village-scale
-storyline. The community must decide whether to accept E4's acquisition offer or
-attempt a dangerous repair under local control.
+storyline. The community must decide whether to approach E4 about reviving its
+old acquisition proposal or attempt a dangerous repair under local control.
 
 This is the first serious problem since the tavernkeeper's father became too ill
 to lead. Until now, the remaining elders and ordinary village arrangements have
@@ -182,8 +185,17 @@ well enough that the gap did not feel like a crisis.
 
 The bridge finally presents a problem large, dangerous, and divisive enough to
 expose that absence. During the village deliberation, residents press to visit
-him for guidance. He dies after an affectionate farewell, leaving the player as
-the only person who clearly heard his final opposition to selling.
+him for guidance. He has also asked to meet the newly arrived player: he loves
+meeting people and wants the pleasure of one last new acquaintance. He dies
+after an affectionate farewell, leaving the player as the only person who
+clearly heard his final opposition to selling.
+
+The player encounters the common-room deliberation under every opening branch.
+They may be staying free as the tavernkeeper's guest, paying or owing for their
+room, or boarding under the tavern brute's patronage in exchange for service.
+Their presence gives them no vote or special credibility. The villagers are
+already closely divided; circumstance merely gives the player's report of the
+last words enough weight to tip them.
 
 ## Ready-to-build threshold
 
@@ -191,9 +203,9 @@ the only person who clearly heard his final opposition to selling.
 | --- | --- |
 | One-sentence village identity | Working answer established |
 | Player's situation and immediate goal | Open |
-| Local tension already in motion | Working answer: bridge repair versus E4 acquisition |
+| Local tension already in motion | Working answer: local repair versus reopening E4 negotiations |
 | Three to five important people with incompatible wants | Tavernkeeper seeded; others open |
-| One consequential village outcome | Open |
+| One consequential village outcome | Working branches established; concrete effects open |
 
 Environment prototyping can proceed from the established geography and economy.
 Quest and dialogue production should wait for the remaining dramatic answers.
@@ -208,7 +220,7 @@ Quest and dialogue production should wait for the remaining dramatic answers.
 | Tavern brute | Outsider passing through | Powerful, bullying, and a potential early enemy or patron | [Tavern brute](../characters/tavern-brute.md) |
 | Tavern boy | Young player in the opening confrontation | Clever but frightened; future depends on the player's response | [Tavern boy](../characters/tavern-boy.md) |
 | Professor | Teacher and first-king provider | Required bridge into the Champion journey; motives open | [Professor](../characters/professor.md) |
-| TBD | TBD | A position needed by the local conflict | — |
+| Fearful elder (TBD) | Local advocate for reopening negotiations | Sincerely fears the danger and cost of repair; possible source of the player's temptation | — |
 | TBD | TBD | A contrasting thematic answer | — |
 
 ## Physical and social layout
@@ -234,7 +246,7 @@ are known.
 | --- | --- | --- | --- | --- |
 | Initial | Warm, modest, and economically stable enough | Local arrangements function informally | Baseline demo content | A small good life already exists |
 | Local repair | TBD | Village retains control; distribution of risk and authority TBD | TBD | Self-direction with real cost |
-| E4 acquisition | Interstate effects TBD | E4 gains road or land rights; payment distribution TBD | TBD | Security and wealth purchased with control |
+| E4 negotiations | Interstate effects TBD | Village asks E4 to revive its old proposal; later terms and outcome TBD | TBD | Security and wealth pursued by surrendering control |
 | Failure or neglect | TBD | TBD | TBD | TBD |
 
 ## Open questions
@@ -254,5 +266,7 @@ are known.
   side of the trade relationship?
 - What exact rights and land would E4 acquire, and how would the interstate
   change local traffic and identity?
-- Why is the player present for the father's final words on every opening branch?
-- What makes helping E4 personally tempting to the player?
+- Which frightened elder leads the argument to reopen negotiations, and what
+  experiences make that fear reasonable?
+- What useful but modest aid can that elder credibly promise the player if the
+  village chooses to sell?

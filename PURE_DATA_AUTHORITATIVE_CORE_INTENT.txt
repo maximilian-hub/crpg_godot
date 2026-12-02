@@ -213,19 +213,67 @@ legal under Chess RPG's damage rules. Race clocks are positional estimates only;
 authoritative tactical simulation still decides whether accepting an attack is
 safe, losing, or lethal.
 
-1. Profile full representative matches and optimize measured hotspots.
+1. Build versioned match analytics from representative recordings.
+   Treat the existing sandbox insights—material difference, center occupation
+   and control duration, ability uses, direct King attacks/check-like events,
+   battle completion, and unused ready-ability turns—as the beginning of a
+   shared analytics layer rather than a growing collection of unrelated UI
+   counters.
+
+   The layer should produce both per-frame snapshots and a compact match
+   summary. Derive facts deterministically from recorded authoritative
+   positions, actions, choices, and semantic events wherever possible. Record
+   additional raw facts only when they cannot be reconstructed later. Keep all
+   analytics outside Dupre's hot thinking loop and out of authoritative game
+   state. The same versioned data should serve the sandbox display, exported
+   issue reports, corpus analysis, and future automated gameplay benchmarks.
+
+   Useful next measurements include material and King-HP trajectories; largest
+   lead held by either side; first King-damage turn; threatened or hanging major
+   pieces rescued or lost; direct King-damage and immediate-win opportunities
+   available versus selected; repeated positions and immediate reversals;
+   opening exit and game phase; and ability opportunities, uses, self-cost,
+   friendly fire, delayed resolution, and resulting material or King damage.
+   Distinguish an ability being merely off cooldown from having a legal or
+   strategically meaningful use.
+
+   Join these board facts with existing Dupre search telemetry: opening-book,
+   verified-search, or fallback selection; exact/incomplete/invalid/pruned root
+   counts; forcing-reply coverage; replies evaluated; deadline and reply-cap
+   exhaustion; and maximum uninterrupted computation. This connection should
+   help distinguish policy mistakes, threat-analysis defects, inadequate search
+   coverage, and authoritative-mechanic failures.
+
+   Issue reports should show a small "flagged turn" snapshot and a compact
+   "match so far" summary, while retaining the full raw timeline inside the
+   `.crpggame` file. Reports must remain readable rather than dumping every
+   counter. Prefer generic concepts—damage, capture, summon, displacement,
+   stun, protection, hazard, and delayed effect—so analytics scale to more than
+   one hundred Kings. Add bespoke measurements only when a mechanic cannot be
+   represented honestly through those shared concepts.
+
+   These statistics are descriptive evidence, not a reward function and not
+   proof of causation. Winning may itself cause material advantage, additional
+   ability uses, or longer center control. Compare controlled cohorts where
+   practical: fixed seeds, reversed colors, matching brain budgets, and separate
+   human-versus-AI and AI-versus-AI samples. Do not change Dupre's evaluation
+   weights merely because one metric correlates with victory; use the metric to
+   locate representative games, form a specific hypothesis, and then add a
+   behavioral fixture or controlled experiment.
+
+2. Profile full representative matches and optimize measured hotspots.
    The next useful sample is not another synthetic architecture migration: run
    fixed-seed Classic and mixed-king matches, compare endgame and middlegame
    profiles, and identify whether state copying, resolution, legal generation,
    tactical maps, or policy projection now dominates actual turns.
 
-2. Optimize the GDScript core before porting it.
+3. Optimize the GDScript core before porting it.
    Reuse per-state legal actions and tactical summaries, avoid unnecessary
    copies of immutable/transient data, reduce hot Dictionary and Variant use,
    avoid repeated board scans, and suppress semantic-event construction during
    silent simulations when search does not consume those events.
 
-3. Spend recovered time on Dupre's judgment.
+4. Spend recovered time on Dupre's judgment.
    Extend the new endgame foundation only from gameplay evidence: promotion
    races, opposition, rook endgames, repetition awareness, and king-specific
    endgame ability timing are the likely next candidates. Improve forcing-reply
@@ -236,12 +284,12 @@ safe, losing, or lethal.
    in place. Extend them only from observed games, with fixtures which permit
    several sensible moves rather than demanding one brittle exact action.
 
-4. Prototype bounded worker search.
+5. Prototype bounded worker search.
    Copy one settled position on the main thread, use isolated state and RNG per
    worker, return data only, cancel on position-revision changes, and retain
    conservative desktop/mobile worker limits. No worker may touch Nodes.
 
-5. Run one narrow native experiment after profiling.
+6. Run one narrow native experiment after profiling.
    Port only a stable measured hotspot—such as state copying, attack-map
    construction, or legal movement generation—to a GDExtension. Compare fixed
    work against optimized GDScript before considering a broader native port.

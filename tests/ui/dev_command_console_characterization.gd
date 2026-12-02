@@ -52,7 +52,10 @@ func _ready() -> void:
 	_check(sandbox_result.path == Console.SANDBOX_SCENE_PATH and game_result.path == Console.GAME_SCENE_PATH, "commands normalize whitespace and case and resolve both scene destinations")
 	var tavern_result := Console.resolve_command("/TEST_TAVERN", Console.GAME_SCENE_PATH)
 	_check(tavern_result.path == Console.TEST_TAVERN_SCENE_PATH, "test tavern command resolves case-insensitively")
+	var village_result := Console.resolve_command("/STARTING_VILLAGE", Console.GAME_SCENE_PATH)
+	_check(village_result.path == Console.STARTING_VILLAGE_SCENE_PATH, "starting village command resolves case-insensitively")
 	_check(Console.resolve_command("/test_tavern", Console.TEST_TAVERN_SCENE_PATH).path.is_empty(), "test tavern same-scene command does not restart its root")
+	_check(Console.resolve_command("/starting_village", Console.STARTING_VILLAGE_SCENE_PATH).path.is_empty(), "starting village same-scene command does not restart its root")
 	_check(Console.resolve_command("/game", Console.GAME_SCENE_PATH).path.is_empty(), "same-scene commands do not restart the active root")
 	_check(Console.resolve_command("/wat", "").message.begins_with("Unknown command"), "unknown commands return concise feedback")
 
@@ -72,13 +75,16 @@ func _ready() -> void:
 	var main_scene := load(Console.GAME_SCENE_PATH) as PackedScene
 	var sandbox_scene := load(Console.SANDBOX_SCENE_PATH) as PackedScene
 	var tavern_scene := load(Console.TEST_TAVERN_SCENE_PATH) as PackedScene
+	var village_scene := load(Console.STARTING_VILLAGE_SCENE_PATH) as PackedScene
 	var main := main_scene.instantiate()
 	var sandbox := sandbox_scene.instantiate()
 	var tavern := tavern_scene.instantiate()
-	_check(main.has_node("DevCommandConsole") and sandbox.has_node("DevCommandConsole") and tavern.has_node("DevCommandConsole"), "Main, BoardSandbox, and TestTavern compose the shared console")
+	var village := village_scene.instantiate()
+	_check(main.has_node("DevCommandConsole") and sandbox.has_node("DevCommandConsole") and tavern.has_node("DevCommandConsole") and village.has_node("DevCommandConsole"), "gameplay and developer destinations compose the shared console")
 	main.free()
 	sandbox.free()
 	tavern.free()
+	village.free()
 	disabled_console.queue_free()
 
 	if failures.is_empty():

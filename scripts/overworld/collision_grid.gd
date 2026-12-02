@@ -3,7 +3,7 @@ extends TileMapLayer
 class_name OverworldCollisionGrid
 
 const CELL_SIZE := 16
-## Legacy/default world dimensions. Individual maps can override `grid_size`.
+## Fallback dimensions when a world does not provide a usable Map texture.
 const GRID_SIZE := Vector2i(10, 10)
 const FULL_BLOCK_SOURCE_ID := 0
 const EDGE_SOURCE_ID := 1
@@ -26,9 +26,11 @@ const EDGE_DIRECTIONS := {
 
 @export var show_collision_overlay_in_game: bool = false
 @export var grid_size := GRID_SIZE
+@export var derive_grid_size_from_map_texture := true
 @export var generate_blocked_perimeter_if_empty := false
 
 func _ready() -> void:
+	_sync_grid_size_from_map_texture()
 	if generate_blocked_perimeter_if_empty and get_used_cells().is_empty():
 		_generate_blocked_perimeter()
 	collision_enabled = true
@@ -37,6 +39,25 @@ func _ready() -> void:
 	visible = true
 	modulate.a = 1.0 if Engine.is_editor_hint() or show_collision_overlay_in_game else 0.0
 	rebuild_edge_collision_geometry()
+
+func _sync_grid_size_from_map_texture() -> void:
+	if not derive_grid_size_from_map_texture:
+		return
+	var map := get_parent().get_node_or_null("Map") as Sprite2D
+	if map == null or map.texture == null:
+		return
+	var texture_size := Vector2i(map.texture.get_size())
+	if texture_size.x <= 0 or texture_size.y <= 0:
+		return
+	grid_size = Vector2i(
+		ceili(float(texture_size.x) / CELL_SIZE),
+		ceili(float(texture_size.y) / CELL_SIZE)
+	)
+	if texture_size.x % CELL_SIZE != 0 or texture_size.y % CELL_SIZE != 0:
+		push_warning(
+			"Overworld map texture size %s is not aligned to the %d-pixel movement grid; bounds rounded up to %s."
+			% [texture_size, CELL_SIZE, grid_size]
+		)
 
 func is_cell_blocked(cell: Vector2i) -> bool:
 	if not is_cell_in_bounds(cell):

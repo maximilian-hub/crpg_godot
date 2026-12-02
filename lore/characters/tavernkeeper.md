@@ -44,6 +44,11 @@ both the boy and her business.
 - If the player ignores or joins the bullying, she charges them for continued
   room and board.
 
+If the player joins the brute, he assumes responsibility for their boarding in
+exchange for service. If the player merely ignores the scene and cannot yet pay,
+the exact short-term arrangement remains open; a tavern tab is the simplest
+working option.
+
 ## Father's final day
 
 During the later bridge deliberation, residents ask whether her father is well
@@ -52,8 +57,10 @@ agrees to a visit after people continue pressing.
 
 He dies lucidly after saying farewell to her and the community. The player is
 the only person who hears his final opposition to selling the road clearly. Her
-response to the player's report, and to any later discovery of a lie, remains to
-be designed.
+response does not depend on a formal credibility score. If the player lies, she
+protests that her father would never have supported the sale, but grief and her
+limited assertiveness prevent her objection from restoring the village's
+already unstable balance.
 
 See [tavernkeeper's father](tavernkeeper-father.md) and the
 [bridge decision](../quests/bridge-decision.md).

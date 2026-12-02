@@ -2,6 +2,7 @@ extends Node
 
 const OVERWORLD := preload("res://scenes/overworld/overworld.tscn")
 const TEST_TAVERN_WORLD := preload("res://scenes/overworld/test_tavern_world.tscn")
+const STARTING_VILLAGE_WORLD := preload("res://scenes/overworld/starting_village_world.tscn")
 const GRUNCH := preload("res://scenes/overworld/npcs/grunch.tscn")
 const TAVERNKEEPER := preload("res://scenes/overworld/npcs/tavernkeeper.tscn")
 const SKELETON_NPC := preload("res://scenes/overworld/npcs/skeleton.tscn")
@@ -18,6 +19,7 @@ var checks: int = 0
 func _ready() -> void:
 	await _test_overworld_scene()
 	await _test_tavern_world_and_npc_facing()
+	await _test_starting_village_world()
 	await _test_mobile_controls()
 	await _test_chess_square_touch()
 	await _test_main_starts_in_overworld()
@@ -28,6 +30,21 @@ func _ready() -> void:
 		for failure in failures:
 			printerr("OVERWORLD FAILURE: ", failure)
 		get_tree().quit(1)
+
+func _test_starting_village_world() -> void:
+	var village: Overworld = STARTING_VILLAGE_WORLD.instantiate()
+	village.configure(Vector2i(-1, -1), Vector2i.UP, "initial", SKELETON_APPEARANCE)
+	add_child(village)
+	await get_tree().process_frame
+	_check(village.collision_grid.grid_size == Vector2i(50, 45), "starting village grid derives from its revised 800-by-720 map")
+	_check(village.collision_grid.get_used_cells().is_empty(), "starting village sizing pass has no authored collision")
+	_check((village.get_node("Map") as Sprite2D).texture.resource_path.ends_with("starting_village_map.png"), "starting village uses the current map asset")
+	_check(village.get_player_cell() == Vector2i(20, 22), "starting village begins on the open mesa sizing area")
+	_check(village.player._is_traversable(Vector2i(20, 21)) and village.player._is_traversable(Vector2i(21, 22)), "starting village interior is freely walkable")
+	_check(not village.player._is_traversable(Vector2i(-1, 22)) and not village.player._is_traversable(Vector2i(50, 22)), "starting village prevents horizontal movement beyond the map asset")
+	_check(not village.collision_grid.is_cell_blocked(Vector2i(20, 44)) and village.collision_grid.is_cell_blocked(Vector2i(20, 45)), "starting village revised lower edge is walkable through the final texture row")
+	village.queue_free()
+	await get_tree().process_frame
 
 func _test_tavern_world_and_npc_facing() -> void:
 	_check(OverworldNpc.snap_position_to_cell_center(Vector2(121, 72)) == Vector2(120, 72), "NPC editor snapping uses the same floor-and-center rule as runtime placement")
@@ -48,7 +65,7 @@ func _test_tavern_world_and_npc_facing() -> void:
 		if child is OverworldNpc:
 			authored_npc_count += 1
 	_check(tavern.npcs.size() == authored_npc_count, "test tavern discovers every NPC authored under YSortedWorld")
-	_check(tavern.collision_grid.grid_size == Vector2i(20, 10), "test tavern matches the 20-by-10 map")
+	_check(tavern.collision_grid.grid_size == Vector2i(20, 10), "test tavern derives its 20-by-10 grid from the map texture")
 	_check(tavern.collision_grid.is_cell_blocked(Vector2i(-1, 5)) and not tavern.collision_grid.is_cell_blocked(Vector2i(10, 5)), "test tavern rejects out-of-bounds movement while retaining an open interior")
 	_check((tavern.get_node("Map") as Sprite2D).texture.resource_path.ends_with("test_map_2.png"), "test tavern uses the supplied map")
 	tavern.queue_free()
