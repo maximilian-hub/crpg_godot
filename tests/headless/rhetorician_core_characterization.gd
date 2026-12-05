@@ -6,6 +6,8 @@ var checks := 0
 
 func _ready() -> void:
 	await _test_passive_and_compel()
+	await _test_promoted_queen_passive()
+	await _test_active_abilities_ignore_passive()
 	await _test_lunacy_and_socratic_rng()
 	await _test_live_authority()
 	await _test_compel_reaction_composition()
@@ -42,6 +44,90 @@ func _test_passive_and_compel() -> void:
 	_expect(result.state.occupant(Vector2i(3, 3)).piece_id == compelled.piece_id and result.state.piece_by_id(victim.piece_id) == null, "compelled movement lethally captures the destination occupant")
 	await model.submit_active_ability(rhetorician, compelled.coordinate)
 	_expect(_json(result.state) == ChessPositionCodec.to_json(model.capture_position(), false), "compel result exactly matches ChessBoardModel")
+	model.free(); await get_tree().process_frame
+
+
+func _test_promoted_queen_passive() -> void:
+	await _test_promoted_queen_passive_at(Vector2i(7, 1), "orthogonally")
+	await _test_promoted_queen_passive_at(Vector2i(6, 1), "diagonally")
+	await _test_distant_promoted_queen_attack()
+
+
+func _test_promoted_queen_passive_at(rhetorician_coordinate: Vector2i, adjacency_label: String) -> void:
+	var rhetorician := RhetoricianKing.new("white", rhetorician_coordinate); rhetorician.initial_cooldown_turn_pending = false
+	var pawn := Pawn.new("black", Vector2i(6, 0))
+	var model := _model([rhetorician, pawn, ClassicKing.new("black", Vector2i(0, 7))])
+	var pawn_id := pawn.piece_id
+	var position := model.capture_position(); position.current_turn = "black"
+	assert(model.load_position(position))
+	pawn = model.find_piece_by_id(pawn_id) as Pawn
+	var choose_queen := func(_piece, options):
+		_expect(&"queen" in options, "live promotion offers a Queen beside the Rhetorician")
+		model.call_deferred("submit_promotion_selection", &"queen")
+	model.promotion_selection_requested.connect(choose_queen, CONNECT_ONE_SHOT)
+	_expect(await model.submit_move(pawn, Vector2i(7, 0)), "black pawn promotes %s adjacent to the Rhetorician" % adjacency_label)
+	var promoted := model.board[7][0] as Queen
+	_expect(promoted != null and promoted.coordinate == Vector2i(7, 0) and not promoted.piece_id.is_empty(), "promotion projects a standard Queen with authoritative identity")
+	var promoted_id := promoted.piece_id
+	var imported := ClassicChessCore.import_position(model.capture_position())
+	var state: ChessCoreState = imported.state
+	var promoted_core := state.piece_by_id(promoted_id)
+	var rhetorician_core := state.occupant(rhetorician_coordinate)
+	_expect(imported.ok and promoted_core != null and promoted_core.type_id == &"queen" and state.occupant(promoted.coordinate) == promoted_core, "promoted Queen occupies the matching pure-core square")
+	_expect(not ClassicChessCore.directly_attacks_square(state, promoted_core, rhetorician_coordinate), "promoted Queen cannot directly attack the %s adjacent Rhetorician" % adjacency_label)
+	var blocked_key := _key(ChessCoreAction.Kind.MOVE, promoted_id, rhetorician_coordinate, [rhetorician_coordinate])
+	_expect(blocked_key not in _core_keys(ClassicChessCore.analysis_actions(state, "black")), "promoted Queen capture is absent from analysis actions")
+
+	var attempted_state := state.copy(); attempted_state.current_turn = "black"
+	var forged := ChessCoreAction.new(); forged.kind = ChessCoreAction.Kind.MOVE; forged.piece_id = promoted_id; forged.color = "black"; forged.from = promoted.coordinate; forged.target = rhetorician_coordinate; forged.path = [rhetorician_coordinate]
+	var before_core := _json(attempted_state)
+	var rejected := ClassicChessCore.resolve_action(attempted_state, forged)
+	_expect(rejected.status == ChessCoreStepResult.Status.REJECTED and _json(rejected.state) == before_core, "pure core rejects a forged promoted-Queen capture without mutation")
+
+	position = model.capture_position(); position.current_turn = "black"
+	assert(model.load_position(position))
+	promoted = model.find_piece_by_id(promoted_id) as Queen
+	rhetorician = model.board[rhetorician_coordinate.x][rhetorician_coordinate.y] as RhetoricianKing
+	var before_live := ChessPositionCodec.to_json(model.capture_position(), false)
+	_expect(rhetorician_core != null and model.get_legal_moves(promoted).find(rhetorician_coordinate) == -1, "live promoted Queen exposes no capture target on the Rhetorician")
+	_expect(not await model.submit_move(promoted, rhetorician_coordinate), "live authority rejects the promoted-Queen capture")
+	_expect(ChessPositionCodec.to_json(model.capture_position(), false) == before_live and rhetorician.current_hp == rhetorician.max_hp, "rejected live capture preserves board, turn, and Rhetorician HP")
+	# Promotion selection resumes inside its signal stack; wait one frame before
+	# freeing the model so the one-shot callback can unlock cleanly.
+	await get_tree().process_frame; model.free()
+
+
+func _test_distant_promoted_queen_attack() -> void:
+	var rhetorician := RhetoricianKing.new("white", Vector2i(5, 0)); rhetorician.initial_cooldown_turn_pending = false
+	var pawn := Pawn.new("black", Vector2i(6, 0))
+	var model := _model([rhetorician, pawn, ClassicKing.new("black", Vector2i(0, 7))])
+	var position := model.capture_position(); position.current_turn = "black"
+	var state: ChessCoreState = ClassicChessCore.import_position(position).state
+	var advanced := ClassicChessCore.resolve_action(state, _find(state, ChessCoreAction.Kind.MOVE, pawn.piece_id, Vector2i(7, 0)))
+	var promoted := ClassicChessCore.resolve_choice(advanced.state, &"queen")
+	var queen := promoted.state.occupant(Vector2i(7, 0))
+	_expect(advanced.status == ChessCoreStepResult.Status.PENDING_CHOICE and promoted.status == ChessCoreStepResult.Status.COMPLETED and queen.type_id == &"queen", "distant fixture promotes a pawn through the pure choice flow")
+	_expect(ClassicChessCore.directly_attacks_square(promoted.state, queen, rhetorician.coordinate), "promoted Queen retains a distant ordinary attack on the Rhetorician")
+	var attack_state := promoted.state.copy(); attack_state.current_turn = "black"
+	var attack := _find(attack_state, ChessCoreAction.Kind.MOVE, queen.piece_id, rhetorician.coordinate)
+	var attacked := ClassicChessCore.resolve_action(attack_state, attack)
+	var damaged_rhetorician := attacked.state.occupant(rhetorician.coordinate)
+	_expect(attack != null and attacked.status == ChessCoreStepResult.Status.COMPLETED and damaged_rhetorician.current_hp == damaged_rhetorician.max_hp - queen.attack_power, "distant promoted Queen can legally damage the Rhetorician")
+	model.free(); await get_tree().process_frame
+
+
+func _test_active_abilities_ignore_passive() -> void:
+	var rhetorician := RhetoricianKing.new("white", Vector2i(4, 4)); rhetorician.initial_cooldown_turn_pending = false
+	var arakne := ArakneKing.new("black", Vector2i(4, 3)); arakne.set_cooldown(0); arakne.initial_cooldown_turn_pending = false
+	var model := _model([rhetorician, arakne])
+	var rhetorician_id := rhetorician.piece_id; var arakne_id := arakne.piece_id
+	var position := model.capture_position(); position.current_turn = "black"
+	assert(model.load_position(position))
+	arakne = model.find_piece_by_id(arakne_id) as ArakneKing
+	rhetorician = model.find_piece_by_id(rhetorician_id) as RhetoricianKing
+	_expect(rhetorician.coordinate in model.get_active_ability_targets(arakne), "passive does not remove adjacent Rhetorician from Spike Burst targets")
+	_expect(await model.submit_active_ability(arakne, rhetorician.coordinate), "adjacent Spike Burst remains legal")
+	_expect(rhetorician.current_hp == rhetorician.max_hp - ArakneKing.SPIKE_BURST_DAMAGE, "adjacent Spike Burst still damages the Rhetorician")
 	model.free(); await get_tree().process_frame
 
 

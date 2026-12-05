@@ -254,8 +254,7 @@ static func directly_attacks_square(state: ChessCoreState, piece: ChessCorePiece
 static func directly_attacks_in_occupancy(piece: ChessCorePiece, origin: Vector2i, target: Vector2i, occupancy: Dictionary) -> bool:
 	if piece == null or piece.stunned or piece.current_hp <= 0 or not _in_bounds(target) or target == origin:
 		return false
-	var defender = occupancy.get(target)
-	if defender is ChessCorePiece and defender.type_id == &"rhetorician_king" and defender.color != piece.color and maxi(absi(origin.x - target.x), absi(origin.y - target.y)) == 1:
+	if RhetoricianCoreRules.blocks_direct_attack_in_occupancy(piece, origin, target, occupancy):
 		return false
 	if piece.type_id in ArcherCoreRules.TYPES:
 		var projected := ChessCoreState.new()
@@ -345,6 +344,10 @@ static func _resolve_action_unprofiled(source: ChessCoreState, submitted: ChessC
 		return _resolve_active_ability(source, submitted, emit_events)
 	if submitted.kind == ChessCoreAction.Kind.ARCHER_CHARGE:
 		return _resolve_archer_charge(source, submitted, emit_events)
+	# Legal paths already exclude this capture. Rechecking at the command
+	# boundary also rejects stale or forged actions after a transformation.
+	if submitted.kind == ChessCoreAction.Kind.MOVE and _rhetorician_attack_blocked(source, piece, submitted.target):
+		return ChessCoreStepResult.rejected(source, "The Rhetorician prevents this adjacent attack.")
 	var legal_move := false
 	if submitted.kind == ChessCoreAction.Kind.MOVE and not submitted.path.is_empty() and submitted.target == submitted.path.back():
 		var legal_paths := _legal_paths(source, piece)
@@ -701,13 +704,7 @@ static func _legal_paths(state: ChessCoreState, piece: ChessCorePiece, filter_rh
 
 
 static func _rhetorician_attack_blocked(state: ChessCoreState, attacker: ChessCorePiece, destination: Vector2i) -> bool:
-	var defender := state.occupant(destination)
-	return (
-		defender != null
-		and defender.type_id == &"rhetorician_king"
-		and defender.color != attacker.color
-		and maxi(absi(attacker.coordinate.x - destination.x), absi(attacker.coordinate.y - destination.y)) == 1
-	)
+	return RhetoricianCoreRules.blocks_direct_attack(state, attacker, destination)
 
 
 static func _pawn_moves(state: ChessCoreState, piece: ChessCorePiece) -> Array[Vector2i]:
