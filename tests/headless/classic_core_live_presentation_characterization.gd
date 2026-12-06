@@ -266,9 +266,50 @@ func _test_slime_presentation() -> void:
 	_expect(await model.submit_move(black_king, Vector2i(0, 1)), "opponent reply reaches the optional Spit Out turn")
 	var active_button := game.get_node("UI/WhitePlayerUIContainer/WhiteActiveButton") as Button
 	_expect(slime.get_active_ability_name() == SlimeKing.RELEASE_ABILITY_NAME and Vector2i(3, 4) in model.get_active_ability_targets(slime) and active_button.text.contains("Spit Out") and active_button.text.contains("Ready"), "engulfing Slime exposes a ready Spit Out through the normal active-ability button and targeting")
+	var release_slide := {"started_at_slime": false}
+	model.piece_released.connect(func(release_king: SlimeKing, piece: ModelPiece, _completion: CompletionGate):
+		var king_node := adapter.get_piece_view(release_king) as Node2D
+		var piece_node := adapter.get_piece_view(piece) as Node2D
+		release_slide.started_at_slime = is_instance_valid(king_node) and is_instance_valid(piece_node) and piece_node.position.distance_to(king_node.position) < 0.1
+	, CONNECT_ONE_SHOT)
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.FAST)
 	_expect(await model.submit_active_ability(slime, Vector2i(3, 4)), "optional presented Spit Out completes")
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.INSTANT)
 	var released := model.board[3][4] as Rook
-	_expect(released != null and released.piece_id == target_id and is_instance_valid(adapter.get_piece_view(released)) and slime.get_active_ability_name() == SlimeKing.ACTIVE_ABILITY_NAME and active_button.text.contains("Engulf"), "Spit Out restores the swallowed piece view and returns the button to Engulf")
+	_expect(released != null and released.piece_id == target_id and is_instance_valid(adapter.get_piece_view(released)) and slime.get_active_ability_name() == SlimeKing.ACTIVE_ABILITY_NAME and active_button.text.contains("Engulf") and release_slide.started_at_slime, "Spit Out slides the swallowed piece from the Slime, restores its view, and returns the button to Engulf")
+
+	source = SlimeKing.new("white", Vector2i(4, 4)); source.initial_cooldown_turn_pending = false
+	_load([source, Rook.new("black", Vector2i(4, 6)), ClassicKing.new("black", Vector2i(0, 0))])
+	slime = model.board[4][4] as SlimeKing
+	var attacker := model.board[4][6] as Rook
+	model.current_turn = "black"
+	model._classic_core_bridge.state.current_turn = "black"
+	var split_slide := {"count": 0, "all_started_at_slime": true}
+	var observe_split := func(piece: ModelPiece, _completion: CompletionGate):
+		if not piece is SlimePawn:
+			return
+		var king_node := adapter.get_piece_view(slime) as Node2D
+		var piece_node := adapter.get_piece_view(piece) as Node2D
+		split_slide.count += 1
+		split_slide.all_started_at_slime = split_slide.all_started_at_slime and is_instance_valid(king_node) and is_instance_valid(piece_node) and piece_node.position.distance_to(king_node.position) < 0.1
+	model.piece_summoned.connect(observe_split)
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.FAST)
+	_expect(await model.submit_move(attacker, slime.coordinate) and model.has_pending_reaction(), "damage reaches presented Split placement")
+	for _selection in range(2):
+		if not model.has_pending_reaction():
+			break
+		var pending := model.get_pending_reaction()
+		if String(pending.get("action_type", "")) != "split":
+			break
+		await model.submit_reaction_selection(pending.get("targets", [])[0])
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.INSTANT)
+	model.piece_summoned.disconnect(observe_split)
+	var slime_pawns: Array[ModelPiece] = []
+	for row in model.board:
+		for piece in row:
+			if piece is SlimePawn:
+				slime_pawns.append(piece)
+	_expect(split_slide.count == 2 and split_slide.all_started_at_slime and slime_pawns.all(func(piece): return is_instance_valid(adapter.get_piece_view(piece))), "both Split pawns slide from the Slime King to their selected squares")
 
 
 func _load(pieces: Array) -> void:

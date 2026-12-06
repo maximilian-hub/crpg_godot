@@ -457,12 +457,15 @@ func _on_piece_added(piece: ModelPiece) -> void:
 
 
 func _on_piece_summoned(piece: ModelPiece, completion: CompletionGate) -> void:
-	if not piece is BonePawn:
-		return
 	var piece_node: Node = get_piece_view(piece)
 	if not is_instance_valid(piece_node):
 		return
 	if not presentation_policy.should_hold_completion_gate():
+		return
+	if piece is SlimePawn:
+		await _slide_piece_from_slime(model.get_king(piece.color) as SlimeKing, piece, completion)
+		return
+	if not piece is BonePawn:
 		return
 	completion.hold()
 	await view.play_bone_pawn_summon(piece_node)
@@ -480,10 +483,22 @@ func _on_piece_engulfed(_king: SlimeKing, piece: ModelPiece, completion: Complet
 		completion.release()
 
 
-func _on_piece_released(_king: SlimeKing, _piece: ModelPiece, completion: CompletionGate) -> void:
+func _on_piece_released(king: SlimeKing, piece: ModelPiece, completion: CompletionGate) -> void:
 	if presentation_policy.should_hold_completion_gate():
-		completion.hold()
-		completion.release()
+		await _slide_piece_from_slime(king, piece, completion)
+
+
+func _slide_piece_from_slime(king: SlimeKing, piece: ModelPiece, completion: CompletionGate) -> void:
+	var king_node := get_piece_view(king) as Node2D
+	var piece_node := get_piece_view(piece) as Node2D
+	if not is_instance_valid(king_node) or not is_instance_valid(piece_node):
+		return
+	var destination := piece.coordinate
+	completion.hold()
+	piece_node.coordinate = king.coordinate
+	piece_node.position = king_node.position
+	await view.move_piece_node(piece_node, destination)
+	completion.release()
 
 
 func _on_piece_move_committed(piece: ModelPiece, from: Vector2i, to: Vector2i, presentation) -> void:
