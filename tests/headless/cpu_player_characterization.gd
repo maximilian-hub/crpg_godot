@@ -363,11 +363,11 @@ func _test_damaged_king_prioritizes_safety() -> void:
 func _test_damaged_king_recognizes_archer_threats() -> void:
 	var model := _new_empty_model()
 	model.current_turn = "black"
-	var king := ClassicKing.new("black", Vector2i(4, 4))
+	var king := ClassicKing.new("black", Vector2i(4, 3))
 	var archer := ArcherKing.new("white", Vector2i(4, 0))
 	var blocking_rook := Rook.new("black", Vector2i(6, 2))
 	var greedy_rook := Rook.new("black", Vector2i(7, 7))
-	var queen := Queen.new("white", Vector2i(7, 6))
+	var queen := Queen.new("white", Vector2i(7, 5))
 	for piece in [king, archer, blocking_rook, greedy_rook, queen]:
 		model.add_piece(piece, piece.coordinate)
 	var cpu := _add_cpu(model, "black", false)
@@ -386,7 +386,7 @@ func _test_damaged_king_recognizes_archer_threats() -> void:
 	var defensive := cpu.choose_primary_action(actions)
 	_expect(defensive != null and defensive != greedy_action and cpu._projected_king_threat_count(defensive) == 0, "a damaged CPU King responds to Sharpshooter through the shared attack rule")
 
-	var elevated_pawn := Pawn.new("white", Vector2i(2, 4))
+	var elevated_pawn := Pawn.new("white", Vector2i(2, 3))
 	elevated_pawn.grant_movement_type(&"rook")
 	var projected := {elevated_pawn.coordinate: elevated_pawn, king.coordinate: king}
 	_expect(cpu._piece_attacks_square(elevated_pawn, elevated_pawn.coordinate, king.coordinate, projected), "projected threat evaluation includes granted movement types")

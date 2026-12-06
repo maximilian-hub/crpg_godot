@@ -24,8 +24,10 @@ func _ready() -> void:
 	await _test_arakne_presentation()
 	await _test_necromancer_presentation()
 	await _test_wraith_projectile_capture_presentation()
+	await _test_archer_presentation()
 	await _test_minotaur_presentation()
 	await _test_quarterly_presentation()
+	await _test_slime_presentation()
 	if failures.is_empty():
 		print("CLASSIC CORE LIVE PRESENTATION: PASS (", checks, " checks)")
 		get_tree().quit(0)
@@ -146,6 +148,26 @@ func _test_necromancer_presentation() -> void:
 	_expect(adapter.view._get_descendant_effects_in_group(reaction_view, &"stun").size() == 1, "Raise Dead sickness retains its stun-star warning")
 
 
+func _test_archer_presentation() -> void:
+	var source := ArcherKing.new("white", Vector2i(4, 4))
+	var target := Pawn.new("black", Vector2i(1, 4)); target.max_hp = 2; target.current_hp = 2
+	var reply_pawn := Pawn.new("black", Vector2i(1, 0))
+	_load([source, ClassicKing.new("black", Vector2i(0, 7)), target, reply_pawn])
+	var archer := model.board[4][4] as ArcherKing
+	var live_target := model.board[1][4] as ModelPiece
+	var target_view := adapter.get_piece_view(live_target)
+	var committed_shots := [0]
+	model.archer_attack_committed.connect(func(_attacker, _defender, _from, _to, _presentation): committed_shots[0] += 1)
+	_expect(await model.submit_move(archer, live_target.coordinate), "presented Archer Draw completes")
+	var archer_view := adapter.get_piece_view(archer) as PieceView
+	var drawing_text_visible := adapter.view.find_children("*", "Label", true, false).any(func(label: Label): return label.text == "Drawing Bow")
+	_expect(committed_shots[0] == 0 and live_target.current_hp == 2 and adapter.get_piece_view(live_target) == target_view, "Draw leaves the target untouched and presents no premature shot")
+	_expect(adapter.archer_targeting_visuals.has(archer) and &"drawing" in archer_view.status_icons.statuses and drawing_text_visible, "Draw presents its red arc, sweat icon, and Drawing Bow float text")
+	_expect(await model.submit_move(model.board[1][0], Vector2i(2, 0)), "opponent reply advances the pending Draw")
+	_expect(committed_shots[0] == 1 and live_target.current_hp == 1 and adapter.get_piece_view(live_target) == target_view, "next-turn Archer shot damages the target exactly once")
+	_expect(not adapter.archer_targeting_visuals.has(archer) and &"drawing" not in archer_view.status_icons.statuses, "shot release clears the Draw arc and sweat icon")
+
+
 func _test_minotaur_presentation() -> void:
 	var source := MinotaurKing.new("white", Vector2i(4, 0)); source.set_cooldown(0); source.initial_cooldown_turn_pending = false
 	var target := MinotaurKing.new("black", Vector2i(4, 4)); target.stunned = true; target.stun_timer = 20
@@ -229,6 +251,24 @@ func _test_quarterly_presentation() -> void:
 	model.movement_type_selection_requested.connect(func(_king, _target, _options): model.call_deferred("submit_movement_type_grant", &"bishop"), CONNECT_ONE_SHOT)
 	_expect(await model.submit_active_ability(quarterly, rook.coordinate), "presented core Stakeholder Pandering completes")
 	_expect(&"bishop" in rook.granted_movement_types and adapter.get_piece_view(rook) == view and quarterly.current_hp == 3, "Quarterly grant preserves recipient view identity, movement badge state, and HP presentation")
+
+
+func _test_slime_presentation() -> void:
+	var source := SlimeKing.new("white", Vector2i(4, 4)); source.set_cooldown(0); source.initial_cooldown_turn_pending = false
+	_load([source, Rook.new("black", Vector2i(4, 5)), ClassicKing.new("black", Vector2i(0, 0))])
+	var slime := model.board[4][4] as SlimeKing
+	var target := model.board[4][5] as Rook
+	var target_id := target.piece_id
+	var slime_view := adapter.get_piece_view(slime) as PieceView
+	_expect(await model.submit_active_ability(slime, target.coordinate), "presented Engulf completes without a duration prompt")
+	_expect(model.board[4][5] == slime and slime_view.coordinate == Vector2i(4, 5) and adapter.get_piece_view(slime) == slime_view and not adapter.piece_views.has(target), "Engulf moves the authoritative piece and its existing visual node onto the target square")
+	var black_king := model.get_king("black")
+	_expect(await model.submit_move(black_king, Vector2i(0, 1)), "opponent reply reaches the optional Spit Out turn")
+	var active_button := game.get_node("UI/WhitePlayerUIContainer/WhiteActiveButton") as Button
+	_expect(slime.get_active_ability_name() == SlimeKing.RELEASE_ABILITY_NAME and Vector2i(3, 4) in model.get_active_ability_targets(slime) and active_button.text.contains("Spit Out") and active_button.text.contains("Ready"), "engulfing Slime exposes a ready Spit Out through the normal active-ability button and targeting")
+	_expect(await model.submit_active_ability(slime, Vector2i(3, 4)), "optional presented Spit Out completes")
+	var released := model.board[3][4] as Rook
+	_expect(released != null and released.piece_id == target_id and is_instance_valid(adapter.get_piece_view(released)) and slime.get_active_ability_name() == SlimeKing.ACTIVE_ABILITY_NAME and active_button.text.contains("Engulf"), "Spit Out restores the swallowed piece view and returns the button to Engulf")
 
 
 func _load(pieces: Array) -> void:

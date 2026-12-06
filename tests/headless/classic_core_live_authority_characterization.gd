@@ -98,11 +98,20 @@ func _test_mandatory_authority() -> void:
 
 
 func _test_archer_live_authority() -> void:
-	var archer := ArcherKingQuiver.new("white", Vector2i(4, 4)); archer.current_cooldown = 0; archer.initial_cooldown_turn_pending = false
+	var archer := ArcherKing.new("white", Vector2i(4, 4)); archer.current_cooldown = 0; archer.initial_cooldown_turn_pending = false
 	var target := Pawn.new("black", Vector2i(1, 4)); target.max_hp = 2; target.current_hp = 2
-	var model := _model([archer, ClassicKing.new("black", Vector2i(0, 7)), target])
-	_expect(await model.submit_move(archer, target.coordinate), "live core accepts a Quiver Sharpshooter attack")
-	_expect(target.current_hp == 1 and archer.coordinate == Vector2i(4, 4) and model.has_tile_effect(&"archer_arrow", target.coordinate, archer.piece_id), "live Quiver shot projects damage and its arrow without moving")
+	var black_pawn := Pawn.new("black", Vector2i(1, 0))
+	var model := _model([archer, ClassicKing.new("black", Vector2i(0, 7)), target, black_pawn])
+	var presented_shots := [0]
+	var state_messages: Array[String] = []
+	model.archer_attack_committed.connect(func(_attacker, _defender, _from, _to, _presentation): presented_shots[0] += 1)
+	model.archer_state_changed.connect(func(_king, _state, message): state_messages.append(message))
+	_expect(await model.submit_move(archer, target.coordinate), "live core accepts an Archer Sharpshooter target")
+	_expect(target.current_hp == 2 and presented_shots[0] == 0, "beginning Draw presents no arrow, knockoff, or premature damage")
+	_expect(archer.is_drawing() and archer.draw_target == target.coordinate and "Drawing Bow" in state_messages, "live Archer exposes Drawing Bow state for its arc, float text, and sweat icon")
+	await model.submit_move(black_pawn, Vector2i(2, 0))
+	_expect(target.current_hp == 1 and presented_shots[0] == 1 and not archer.is_drawing(), "live Archer presents one shot at the beginning of its next turn")
+	_expect(archer.coordinate == Vector2i(4, 4) and model.has_tile_effect(&"archer_arrow", target.coordinate, archer.piece_id), "released shot projects its spent arrow without moving the Archer")
 	_expect(model.get_live_authority_diagnostics().projection_mismatches == 0, "Archer live projection matches authoritative state")
 	model.queue_free(); await get_tree().process_frame
 

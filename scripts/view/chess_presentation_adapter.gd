@@ -89,7 +89,6 @@ var autonomous_entity_views: Dictionary = {}
 var wraith_replacement_preview_sprite: Sprite2D
 var wraith_replacement_preview_tween: Tween
 var archer_targeting_visuals: Dictionary = {}
-var archer_draw_button: Button
 var _volley_magic_material: ShaderMaterial
 
 
@@ -107,6 +106,8 @@ func _ready() -> void:
 	model.board_rebuilt.connect(_on_board_rebuilt)
 	model.piece_added.connect(_on_piece_added)
 	model.piece_summoned.connect(_on_piece_summoned)
+	model.piece_engulfed.connect(_on_piece_engulfed)
+	model.piece_released.connect(_on_piece_released)
 	model.piece_move_committed.connect(_on_piece_move_committed)
 	model.skitter_step_started.connect(_on_skitter_step_started)
 	model.piece_castling_committed.connect(_on_piece_castling_committed)
@@ -148,14 +149,12 @@ func _ready() -> void:
 	controller.piece_selected.connect(_on_piece_selected)
 	controller.ordinary_move_submission_started.connect(_on_ordinary_move_submission_started)
 	controller.ordinary_move_submission_finished.connect(_on_ordinary_move_submission_finished)
-	controller.contextual_archer_draw_changed.connect(_on_contextual_archer_draw_changed)
 	view.square_selected.connect(controller._on_square_clicked)
 	view.square_touch_selected.connect(controller._on_touch_square_clicked)
 	view.editor_square_entered.connect(_on_board_square_entered)
 
 	if not model.board.is_empty():
 		_on_board_initialized(model.board)
-	_create_archer_draw_button()
 
 
 func get_piece_view(piece: ModelPiece) -> Node:
@@ -203,7 +202,6 @@ func _on_board_initialized(board: Array) -> void:
 
 func _on_board_rebuilt(board: Array) -> void:
 	_clear_all_archer_targeting()
-	if is_instance_valid(archer_draw_button): archer_draw_button.visible = false
 	_clear_nonphysical_views()
 	_clear_magic_controllers()
 	piece_views.clear()
@@ -469,6 +467,23 @@ func _on_piece_summoned(piece: ModelPiece, completion: CompletionGate) -> void:
 	completion.hold()
 	await view.play_bone_pawn_summon(piece_node)
 	completion.release()
+
+
+func _on_piece_engulfed(_king: SlimeKing, piece: ModelPiece, completion: CompletionGate) -> void:
+	var piece_node: Node = piece_views.get(piece)
+	piece_views.erase(piece)
+	if is_instance_valid(piece_node):
+		view.remove_piece(piece_node)
+	# The event remains gated so authored Slime effects can claim it later.
+	if presentation_policy.should_hold_completion_gate():
+		completion.hold()
+		completion.release()
+
+
+func _on_piece_released(_king: SlimeKing, _piece: ModelPiece, completion: CompletionGate) -> void:
+	if presentation_policy.should_hold_completion_gate():
+		completion.hold()
+		completion.release()
 
 
 func _on_piece_move_committed(piece: ModelPiece, from: Vector2i, to: Vector2i, presentation) -> void:
@@ -1345,50 +1360,12 @@ func _on_piece_selected(piece: ModelPiece) -> void:
 		var magic: Node = king_magic_controllers[registered_piece]
 		if is_instance_valid(magic): magic.set_selected(registered_piece == piece)
 
-func _create_archer_draw_button() -> void:
-	archer_draw_button = Button.new()
-	archer_draw_button.name = "ArcherDrawButton"
-	archer_draw_button.text = "Draw"
-	archer_draw_button.visible = false
-	archer_draw_button.z_index = 200
-	archer_draw_button.custom_minimum_size = Vector2(280.0, 88.0)
-	archer_draw_button.add_theme_font_size_override("font_size", 34)
-	var normal_style := StyleBoxFlat.new()
-	normal_style.bg_color = Color(0.07, 0.055, 0.10, 0.95)
-	normal_style.border_color = Color(0.66, 0.52, 0.24, 0.95)
-	normal_style.set_border_width_all(3)
-	normal_style.set_corner_radius_all(21)
-	normal_style.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
-	normal_style.shadow_size = 15
-	archer_draw_button.add_theme_stylebox_override("normal", normal_style)
-	var hover_style := normal_style.duplicate() as StyleBoxFlat
-	hover_style.bg_color = Color(0.16, 0.12, 0.20, 0.98)
-	hover_style.border_color = Color(1.0, 0.80, 0.32, 1.0)
-	archer_draw_button.add_theme_stylebox_override("hover", hover_style)
-	archer_draw_button.add_theme_stylebox_override("pressed", hover_style)
-	archer_draw_button.pressed.connect(controller.submit_selected_archer_charge)
-	var screen_ui := get_node_or_null("../LunacyLayer/LunacyUI") as Control
-	if screen_ui != null:
-		screen_ui.add_child(archer_draw_button)
-		archer_draw_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-		archer_draw_button.offset_left = -140.0
-		archer_draw_button.offset_top = -158.0
-		archer_draw_button.offset_right = 140.0
-		archer_draw_button.offset_bottom = -70.0
-	else:
-		view.add_child(archer_draw_button)
-
-func _on_contextual_archer_draw_changed(_archer: ArcherKing, visible: bool) -> void:
-	if archer_draw_button == null:
-		return
-	archer_draw_button.visible = visible
-
-func _on_archer_state_changed(king: ArcherKing, _state: StringName, message: String) -> void:
+func _on_archer_state_changed(king: ArcherKing, state: StringName, message: String) -> void:
 	var piece_view := get_piece_view(king) as PieceView
 	if is_instance_valid(piece_view):
 		piece_view.refresh_status_icons()
 	_clear_archer_targeting(king)
-	if king.draw_target != Vector2i(-1, -1) and is_instance_valid(piece_view):
+	if state == &"drawing" and king.draw_target != Vector2i(-1, -1) and is_instance_valid(piece_view):
 		_show_archer_targeting(king, piece_view)
 	if not message.is_empty() and is_instance_valid(piece_view):
 		_show_archer_float_text(piece_view, message)
@@ -1402,6 +1379,8 @@ func _on_archer_board_state_settled() -> void:
 			if archer.draw_target != Vector2i(-1, -1) and not archer_targeting_visuals.has(archer):
 				var piece_view := get_piece_view(archer) as PieceView
 				if is_instance_valid(piece_view): _show_archer_targeting(archer, piece_view)
+			elif archer.draw_target == Vector2i(-1, -1):
+				_clear_archer_targeting(archer)
 
 func _on_archer_arrow_collected(piece: ModelPiece, _king: ArcherKing) -> void:
 	var piece_view := get_piece_view(piece) as PieceView

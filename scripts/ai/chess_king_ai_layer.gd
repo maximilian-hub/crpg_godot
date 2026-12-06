@@ -18,6 +18,19 @@ func allows_traditional_opening() -> bool:
 	return true
 
 
+## A false result declines only the book fast path. The action remains legal and
+## normal Dupre search may still select it when the position justifies it.
+func accepts_opening_book_action(_model: ChessBoardModel, _action: ChessPrimaryAction) -> bool:
+	return true
+
+
+## Front-line Kings may retain a controlled-exposure move for authoritative
+## verification. This only suppresses the cheap root veto; search still prices
+## every damaging reply and rejects lethal outcomes.
+func tolerates_projected_king_pressure(_model: ChessBoardModel, _action: ChessPrimaryAction, _current_attackers: int, _projected_attackers: int, _projected_map: DupreTacticalMap) -> bool:
+	return false
+
+
 func action_policy_bonus(_model: ChessBoardModel, _action: ChessPrimaryAction, _perspective: String, _tactical_map = null) -> float:
 	return 0.0
 

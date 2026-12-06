@@ -3,7 +3,7 @@ class_name DupreClassicCoreBackend
 
 const MATERIAL_VALUES := {
 	&"pawn": 1.0, &"knight": 3.0, &"bishop": 3.0,
-	&"rook": 5.0, &"queen": 9.0,
+	&"rook": 5.0, &"queen": 9.0, &"bone_pawn": 1.0, &"slime_pawn": 1.0,
 }
 const QuarterlyPolicy := preload("res://scripts/ai/quarterly_initiative_ai_policy.gd")
 const QuarterlyRules := preload("res://scripts/core/pure/quarterly_initiative_core_rules.gd")
@@ -11,7 +11,11 @@ const CannonRules := preload("res://scripts/core/pure/cannon_core_rules.gd")
 const RhetoricianRules := preload("res://scripts/core/pure/rhetorician_core_rules.gd")
 const WraithRules := preload("res://scripts/core/pure/wraith_core_rules.gd")
 const WraithPolicy := preload("res://scripts/ai/wraith_ai_policy.gd")
+const ArcherRules := preload("res://scripts/core/pure/archer_core_rules.gd")
+const ArcherPolicy := preload("res://scripts/ai/archer_ai_policy.gd")
 const EndgamePolicy := preload("res://scripts/ai/dupre_endgame_policy.gd")
+const FrontlinePolicy := preload("res://scripts/ai/dupre_frontline_policy.gd")
+const SlimePolicy := preload("res://scripts/ai/slime_ai_policy.gd")
 const RHETORICIAN_LUNACY_VALUE := 2.0
 const RHETORICIAN_SOCRATIC_TURN_VALUE := 8.0
 
@@ -56,6 +60,9 @@ static func resolve(state: ChessCoreState, descriptor: Dictionary) -> ChessCoreS
 		elif result.choice.kind == &"movement_type_grant":
 			option = _best_quarterly_grant(result.state, result.choice)
 			if option == null: return ChessCoreStepResult.rejected(state, "Dupre could not settle Stakeholder Pandering.")
+		elif result.choice.kind in [&"split", &"engulf_release"]:
+			option = _best_slime_choice(result.state, result.choice)
+			if option == null: return ChessCoreStepResult.rejected(state, "Dupre could not settle the Slime choice.")
 		else:
 			return ChessCoreStepResult.rejected(state, "Dupre does not support this pure-core choice.")
 		result = ClassicChessCore.resolve_choice(result.state, option, false)
@@ -99,12 +106,22 @@ static func evaluate_static(state: ChessCoreState, perspective: String, tactical
 			var raw_material := _material_value(piece)
 			total_material += raw_material
 			material_balance += raw_material if piece.color == perspective else -raw_material
-			if piece.type_id not in [&"pawn", &"bone_pawn"]: non_pawn_material += raw_material
+			if piece.type_id not in [&"pawn", &"bone_pawn", &"slime_pawn"]: non_pawn_material += raw_material
 			var hp_ratio := float(piece.current_hp) / float(maxi(1, piece.max_hp))
 			value -= value * 0.3 * (1.0 - hp_ratio)
 			score += sign_value * value
 		var grant_bonus := float(piece.granted_movement_types.size()) * 0.6
 		score += grant_bonus if piece.color == perspective else -grant_bonus
+		if piece.type_id == &"slime_king":
+			var swallowed := SlimeCoreRules.engulfed_snapshot(piece)
+			if not swallowed.is_empty():
+				var swallowed_type := StringName(swallowed.get("type", &"pawn"))
+				var swallowed_raw := float(MATERIAL_VALUES.get(swallowed_type, 1.0))
+				var swallowed_value := swallowed_raw * 10.0
+				total_material += swallowed_raw
+				material_balance += swallowed_raw if String(swallowed.get("color", "")) == perspective else -swallowed_raw
+				if swallowed_type not in [&"pawn", &"bone_pawn", &"slime_pawn"]: non_pawn_material += swallowed_raw
+				score += swallowed_value if String(swallowed.get("color", "")) == perspective else -swallowed_value
 	var own_actions: Array[ChessCoreAction] = []
 	var enemy_actions: Array[ChessCoreAction] = []
 	if generate_actions:
@@ -125,6 +142,8 @@ static func evaluate_static(state: ChessCoreState, perspective: String, tactical
 	score += _arc_mortar_evaluation_bonus(state, perspective)
 	score += _rhetorician_evaluation_bonus(state, perspective)
 	score += _wraith_evaluation_bonus(state, perspective)
+	score += _archer_evaluation_bonus(state, perspective)
+	score += _slime_evaluation_bonus(state, perspective)
 	var endgame := EndgamePolicy.analyze_core(state, perspective, endgame_technique_enabled) if endgame_policy_enabled and non_pawn_material < EndgamePolicy.ENDGAME_BLEND_START else EndgamePolicy.middlegame_analysis(material_balance, total_material, non_pawn_material)
 	score += float(endgame.score)
 	return {"score": score, "own_actions": own_actions, "enemy_actions": enemy_actions, "endgame": endgame}
@@ -132,6 +151,13 @@ static func evaluate_static(state: ChessCoreState, perspective: String, tactical
 
 static func classify_quiescence(state: ChessCoreState, action: ChessCoreAction) -> Dictionary:
 	var action_piece := state.piece_by_id(action.piece_id)
+	if action_piece != null and action_piece.type_id == &"archer_king":
+		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
+			var volley_score := _archer_volley_expected_score(state, action_piece)
+			return {"category": 1 if volley_score >= 6.0 else 0, "priority": volley_score, "reason": &"randomized_immediate_damage" if volley_score >= 6.0 else &"positional_ability"}
+		var draw_target := state.occupant(action.target)
+		if draw_target != null and draw_target.color != action.color:
+			return {"category": 0, "priority": ArcherPolicy.draw_policy_score(draw_target.type_id, draw_target.current_hp, draw_target.is_king(), ArcherRules.arrows(action_piece)), "reason": &"delayed_draw"}
 	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and action_piece.type_id == &"necromancer_king":
 		var summon_priority := _necromancer_placement_score(state, action_piece, action.target, action.color)
 		if _summon_is_forcing(state, state.piece_by_id(action.piece_id), action.target):
@@ -193,6 +219,12 @@ static func terminal_score(state: ChessCoreState, perspective: String) -> float:
 
 static func _reply_class(state: ChessCoreState, action: ChessCoreAction) -> int:
 	var action_piece := state.piece_by_id(action.piece_id)
+	if action_piece != null and action_piece.type_id == &"archer_king":
+		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
+			return 1 if _archer_volley_expected_score(state, action_piece) >= 6.0 else 0
+		var draw_target := state.occupant(action.target)
+		if draw_target != null and draw_target.color != action.color:
+			return 1 if draw_target.is_king() or _material_value(draw_target) >= 5.0 else 0
 	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and action_piece != null and action_piece.type_id == &"necromancer_king":
 		return 1 if _summon_is_forcing(state, action_piece, action.target) else 0
 	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and action_piece != null and action_piece.type_id == &"minotaur_king":
@@ -217,6 +249,12 @@ static func _reply_class(state: ChessCoreState, action: ChessCoreAction) -> int:
 
 static func _reply_priority(state: ChessCoreState, action: ChessCoreAction) -> float:
 	var target := state.occupant(action.target)
+	var action_piece := state.piece_by_id(action.piece_id)
+	if action_piece != null and action_piece.type_id == &"archer_king":
+		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
+			return _archer_volley_expected_score(state, action_piece)
+		if target != null and target.color != action.color:
+			return ArcherPolicy.draw_policy_score(target.type_id, target.current_hp, target.is_king(), ArcherRules.arrows(action_piece))
 	if target != null and target.color != action.color:
 		if target.is_king(): return 10000.0
 		return 1000.0 + _material_value(target)
@@ -232,7 +270,11 @@ static func _minotaur_charge_is_forcing(state: ChessCoreState, minotaur: ChessCo
 static func _minotaur_evaluation_bonus(state: ChessCoreState, perspective: String) -> float:
 	var result := 0.0
 	for minotaur in state.pieces:
-		if minotaur.type_id != &"minotaur_king" or minotaur.stunned or not (state.active_ability_cooldowns_disabled or (minotaur.current_cooldown == 0 and not minotaur.cooldown_reset_pending)):
+		if minotaur.type_id != &"minotaur_king":
+			continue
+		var activity := FrontlinePolicy.coordinate_score(minotaur.color, minotaur.coordinate, minotaur.current_hp, minotaur.max_hp, FrontlinePolicy.adjacent_empty_in_occupancy(minotaur.coordinate, state.occupancy), 0.0, _core_open_lane_score(state, minotaur.coordinate))
+		result += activity if minotaur.color == perspective else -activity
+		if minotaur.stunned or not (state.active_ability_cooldowns_disabled or (minotaur.current_cooldown == 0 and not minotaur.cooldown_reset_pending)):
 			continue
 		var pressure := 0.0
 		for coordinate in MinotaurCoreRules.active_targets(state, minotaur):
@@ -241,6 +283,29 @@ static func _minotaur_evaluation_bonus(state: ChessCoreState, perspective: Strin
 			pressure = maxf(pressure, 5.0 if target.is_king() else minf(_material_value(target), 3.0))
 		result += pressure if minotaur.color == perspective else -pressure
 	return result
+
+
+static func _slime_evaluation_bonus(state: ChessCoreState, perspective: String) -> float:
+	var result := 0.0
+	for slime in state.pieces:
+		if slime.type_id != &"slime_king":
+			continue
+		var activity := FrontlinePolicy.coordinate_score(slime.color, slime.coordinate, slime.current_hp, slime.max_hp, FrontlinePolicy.adjacent_empty_in_occupancy(slime.coordinate, state.occupancy))
+		result += activity if slime.color == perspective else -activity
+	return result
+
+
+static func _core_open_lane_score(state: ChessCoreState, origin: Vector2i) -> float:
+	var lanes := 0.0
+	for direction in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+		var square: Vector2i = origin + direction
+		var empty := 0
+		while square.x >= 0 and square.y >= 0 and square.x < 8 and square.y < 8 and state.occupant(square) == null:
+			empty += 1
+			square += direction
+		if empty >= 2:
+			lanes += 1.0
+	return lanes
 
 
 static func _cannon_footprint_score(state: ChessCoreState, anchor: Vector2i, owner_color: String) -> float:
@@ -282,6 +347,43 @@ static func _rhetorician_evaluation_bonus(state: ChessCoreState, perspective: St
 		float(state.lunacy_by_color.get(enemy, 0) - state.lunacy_by_color.get(perspective, 0)) * RHETORICIAN_LUNACY_VALUE
 		+ float(state.socratic_turns_by_color.get(enemy, 0) - state.socratic_turns_by_color.get(perspective, 0)) * RHETORICIAN_SOCRATIC_TURN_VALUE
 	)
+
+
+static func _archer_evaluation_bonus(state: ChessCoreState, perspective: String) -> float:
+	var result := 0.0
+	for archer in state.pieces:
+		if archer.type_id != &"archer_king": continue
+		var value := ArcherPolicy.loaded_arrow_value(ArcherRules.arrows(archer))
+		if ArcherRules.is_drawing(archer):
+			var target := state.piece_by_id(String(archer.custom_state.get("draw_target_piece_id", "")))
+			if target != null and target.color != archer.color and ArcherRules.can_ranged_attack(state, archer, target.coordinate):
+				value += ArcherPolicy.pending_draw_pressure(target.type_id, target.current_hp, target.is_king(), 1)
+		for effect in state.tile_effects:
+			if effect.type_id != &"archer_arrow" or effect.source_piece_id != archer.piece_id: continue
+			var occupant := state.occupant(effect.coordinate)
+			if occupant != null and occupant.color != archer.color:
+				value += ArcherPolicy.DENIED_DROPPED_ARROW_VALUE
+			else:
+				value += ArcherPolicy.AVAILABLE_DROPPED_ARROW_VALUE
+		result += value if archer.color == perspective else -value
+	return result
+
+
+static func _archer_volley_expected_score(state: ChessCoreState, archer: ChessCorePiece) -> float:
+	var enemy_color := _other_color(archer.color)
+	var rear_rank := 7 if enemy_color == "white" else 0
+	var furthest_rank := rear_rank
+	for piece in state.pieces:
+		if piece.color != enemy_color: continue
+		furthest_rank = mini(furthest_rank, piece.coordinate.x) if enemy_color == "white" else maxi(furthest_rank, piece.coordinate.x)
+	var square_count := (absi(furthest_rank - rear_rank) + 1) * 8
+	var probability := minf(1.0, float(ArcherRules.VOLLEY_SQUARE_COUNT) / float(maxi(1, square_count)))
+	var result := 0.0
+	for piece in state.pieces:
+		if piece.coordinate.x < mini(rear_rank, furthest_rank) or piece.coordinate.x > maxi(rear_rank, furthest_rank): continue
+		var value := ArcherPolicy.damage_value(piece.type_id, piece.current_hp, piece.max_hp, piece.is_king()) * probability / 10.0
+		result += value if piece.color != archer.color else -value * ArcherPolicy.FRIENDLY_VOLLEY_DAMAGE_MULTIPLIER
+	return result
 
 
 static func _rhetorician_compel_destination(rhetorician: ChessCorePiece, compelled: ChessCorePiece) -> Vector2i:
@@ -358,7 +460,7 @@ static func _has_lethal_action(state: ChessCoreState, actions: Array[ChessCoreAc
 	for action in actions:
 		var attacker := state.piece_by_id(action.piece_id)
 		if action.target != king.coordinate or attacker == null: continue
-		if action.kind == ChessCoreAction.Kind.MOVE and attacker.attack_power >= king.current_hp: return true
+		if action.kind == ChessCoreAction.Kind.MOVE and attacker.type_id != &"archer_king" and attacker.attack_power >= king.current_hp: return true
 		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
 			if attacker.type_id == &"arakne_king" and king.current_hp <= 2: return true
 			if attacker.type_id == &"minotaur_king" and king.current_hp <= 2: return true
@@ -367,6 +469,36 @@ static func _has_lethal_action(state: ChessCoreState, actions: Array[ChessCoreAc
 
 static func _material_value(piece: ChessCorePiece) -> float:
 	return float(MATERIAL_VALUES.get(piece.type_id, 1.0))
+
+
+static func _ordered_coordinate_choice(options: Array):
+	var coordinates: Array[Vector2i] = []
+	for option in options:
+		if option is Vector2i:
+			coordinates.append(option)
+	coordinates.sort_custom(func(a: Vector2i, b: Vector2i): return [a.x, a.y] < [b.x, b.y])
+	return coordinates[0] if not coordinates.is_empty() else null
+
+
+static func _best_slime_choice(state: ChessCoreState, choice: ChessCoreChoice):
+	var slime := state.piece_by_id(choice.piece_id)
+	if slime == null:
+		return _ordered_coordinate_choice(choice.options)
+	var snapshot := SlimeCoreRules.engulfed_snapshot(slime)
+	var cargo_color := String(snapshot.get("color", slime.color))
+	var cargo_type := StringName(snapshot.get("type", &"pawn"))
+	var enemy := _other_color(slime.color)
+	var best = null
+	var best_score := -INF
+	for option in choice.options:
+		if not option is Vector2i:
+			continue
+		var target: Vector2i = option
+		var score := SlimePolicy.choice_score(slime.color, choice.kind, target, cargo_color, cargo_type, ClassicChessCore.attackers(state, target, enemy).size(), ClassicChessCore.attackers(state, target, slime.color).size(), FrontlinePolicy.adjacent_empty_in_occupancy(target, state.occupancy))
+		if score > best_score or (is_equal_approx(score, best_score) and (best == null or [target.x, target.y] < [best.x, best.y])):
+			best = target
+			best_score = score
+	return best
 
 
 static func _best_raise_dead_target(state: ChessCoreState, choice: ChessCoreChoice):

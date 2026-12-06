@@ -1,0 +1,175 @@
+NEW KING IMPLEMENTATION GUIDE
+=============================
+
+Purpose
+-------
+
+This is the repeatable path for adding a King without reintroducing duplicated
+game rules. The pure-data core is the sole authority. ModelPiece classes and
+ChessBoardModel present core outcomes; they do not independently decide legal
+actions or resolve mechanics.
+
+Templates live in:
+
+  tools/templates/new_king/
+
+They use {{TOKENS}} and the .template suffix so Godot will not import an
+unfinished scaffold. Copy, rename, replace every token, and delete every
+irrelevant example hook rather than leaving placeholder behavior in production.
+
+
+Completion Levels
+-----------------
+
+1. PLAYABLE
+   The King has presentation identity, serialized state, authoritative legal
+   actions, resolution, and live event projection. Human-versus-human play works.
+
+2. CORE-VALIDATED
+   Pure and live execution agree; custom state round-trips; invalid state is
+   rejected; choices, reactions, delayed effects, RNG, and path identity are
+   characterized as applicable. The mixed-King soak includes the new type.
+
+3. GENERIC DUPRE-COMPATIBLE
+   Dupre can import and simulate the King safely. Its actions have generic
+   tactical descriptions where needed, and characterization proves that no
+   mechanic is silently omitted. This means competent baseline use, not strong
+   strategy.
+
+4. STRATEGICALLY ENHANCED
+   A King AI layer expresses the mechanic's purpose: valuable targets, resource
+   timing, forcing actions, opponent threats, quiescence relevance, reactions,
+   and evaluation effects. Representative games and behavioral fixtures support
+   the policy.
+
+A King need not reach level 4 before it becomes playable. Do not label it as
+Dupre-supported until level 3 is actually demonstrated.
+
+
+Implementation Checklist
+------------------------
+
+A. Specify the mechanic before coding
+
+[ ] Write the movement, active, passive, resource, cooldown, targeting, and
+    timing rules in plain language.
+[ ] State what happens on capture, damage, destruction, turn entry, battle end,
+    interruption, and source removal.
+[ ] Identify interactive choices, automatic reactions, delayed effects,
+    autonomous entities, tile effects, and randomness.
+[ ] Define stable action identity. If the route matters, preserve the full path.
+[ ] Decide which outcomes need semantic events for presentation and analytics.
+
+B. Presentation identity and serialization
+
+[ ] Add or update the King resource/ModelPiece identity under scripts/pieces/.
+[ ] Give every persistent mechanic an explicit serializable field or custom_state
+    entry. Never store Node or Object references in authoritative state.
+[ ] Use stable piece IDs and coordinates for relationships.
+[ ] Update ChessPosition encoding/decoding only if existing generic fields cannot
+    represent the mechanic honestly.
+[ ] Ensure reset, position replacement, replay, and save/load preserve the state.
+
+C. Pure authoritative rules
+
+[ ] Copy king_core_rules.gd.template to
+    scripts/core/pure/<king_name>_core_rules.gd.
+[ ] Implement pure queries and constants with no SceneTree, signal, animation,
+    timer, or ModelPiece dependency.
+[ ] Validate every accepted custom_state key, type, range, and invariant at the
+    import boundary. Reject unsupported state instead of guessing.
+[ ] Normalize defaults deterministically.
+[ ] Register the module in scripts/core/pure/chess_core_king_rules.gd.
+[ ] Add its type ID to ClassicChessCore.SUPPORTED_TYPES.
+[ ] Integrate resolution in classic_chess_core.gd where the mechanic composes
+    with shared combat, turn entry, reactions, choices, hazards, or lifecycle.
+[ ] Use isolated, serializable core RNG for random outcomes.
+[ ] Emit semantic events as descriptions of completed core outcomes. Events must
+    not decide those outcomes.
+[ ] Verify silent simulation reaches the identical state without constructing
+    presentation-only events when those events are not requested.
+
+D. Live projection
+
+[ ] Teach classic_core_live_bridge.gd to project genuinely new semantic events.
+[ ] Reuse generic damage, destruction, movement, summon, cooldown, stun, choice,
+    entity, and tile-effect events where they describe the mechanic accurately.
+[ ] Keep animation waits and completion gates in the facade/presentation layer.
+[ ] Confirm that presentation interruption cannot change authoritative results.
+[ ] Confirm position replacement rebuilds the visual state correctly.
+
+E. Core and conformance tests
+
+[ ] Copy king_core_characterization.gd.template and its .tscn template.
+[ ] Test legal and illegal targets, cooldown/resource boundaries, and the normal
+    successful action.
+[ ] Test damage/capture/destruction and source removal where applicable.
+[ ] Test choices, reactions, delayed settlement, hazards, and RNG where applicable.
+[ ] Test export/import round-trip and malformed/unknown custom state rejection.
+[ ] Execute the same action through ClassicChessCore and ChessBoardModel; compare
+    complete serialized positions, not merely the visible result.
+[ ] Assert zero live projection mismatches and the expected signals/events.
+[ ] Add path-identity assertions for any path-dependent movement.
+[ ] Add the King to cross_king_core_soak.gd and test relevant mixed-mechanic pairs.
+[ ] Run classic core, live authority, live presentation, King-specific, and soak
+    suites before declaring level 2 complete.
+
+F. Dupre compatibility
+
+[ ] Confirm Dupre's pure backend accepts the position with no model fallback.
+[ ] Decide whether ordinary generic move/capture evaluation is sufficient for the
+    first playable version.
+[ ] If the ability has unusual consequences, describe them using stable IDs and
+    coordinates in a ChessKingAiLayer; never duplicate resolution rules there.
+[ ] Register that layer in scripts/ai/chess_king_ai_registry.gd.
+[ ] Mark support GENERIC only after authoritative simulation and mandatory-action
+    preservation are tested; mark ENHANCED only after purposeful policy exists.
+[ ] Cover immediate wins, urgent defenses, resource waste, friendly fire, delayed
+    effects, opponent awareness, timeout fallback, and quiescence as applicable.
+[ ] Add at least one representative-game or behavior fixture that permits several
+    sensible actions instead of requiring a brittle exact move.
+
+G. Final gate
+
+[ ] Human versus human works in the sandbox, including replay and position reset.
+[ ] Ryck and LeMay behavior is unchanged unless support was intentionally added.
+[ ] Dupre's advertised support level matches what tests establish.
+[ ] Existing saved positions either import safely or fail with a clear reason.
+[ ] Reference documents list the new King and any known limitations.
+
+
+Registration Map
+----------------
+
+Authoritative module registry:
+  scripts/core/pure/chess_core_king_rules.gd
+
+Supported serialized piece types and shared resolution:
+  scripts/core/pure/classic_chess_core.gd
+
+Live semantic-event projection:
+  scripts/core/classic_core_live_bridge.gd
+
+Presentation identity:
+  scripts/pieces/
+
+Dupre/Ryck-compatible strategic layers:
+  scripts/ai/chess_king_ai_registry.gd
+  scripts/ai/chess_king_ai_layer.gd
+
+Core and mixed-mechanic tests:
+  tests/headless/*_core_characterization.gd
+  tests/headless/cross_king_core_soak.gd
+
+
+Design Rules Worth Repeating
+----------------------------
+
+* Implement a new rule once, in the pure core.
+* AI policy may estimate purpose and danger; it must not reproduce resolution.
+* Presentation may delay or decorate an outcome; it must not determine it.
+* Reject unknown authoritative state rather than silently dropping it.
+* Stable IDs, coordinates, paths, and explicit RNG cross the simulation boundary;
+  live Object references do not.
+* Add bespoke King AI only where generic concepts cannot express the mechanic.
+

@@ -19,6 +19,7 @@ const CENTER_SQUARES := [
 const MATERIAL_VALUES := {
 	&"pawn": 1,
 	&"bone_pawn": 1,
+	&"slime_pawn": 1,
 	&"knight": 3,
 	&"bishop": 3,
 	&"rook": 5,

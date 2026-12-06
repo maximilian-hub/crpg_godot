@@ -1,0 +1,24 @@
+extends "res://scripts/ai/chess_king_ai_layer.gd"
+class_name {{KING_CLASS}}AiLayer
+
+## Add only policy knowledge that cannot be represented adequately by Dupre's
+## generic tactical concepts. Authoritative consequences belong in the core.
+
+
+func supports(king_type: StringName) -> bool:
+	return king_type == &"{{king_type_id}}"
+
+
+func support_level() -> SupportLevel:
+	return SupportLevel.GENERIC
+
+
+func action_policy_bonus(_model: ChessBoardModel, _action: ChessPrimaryAction, _perspective: String, _tactical_map = null) -> float:
+	# TODO: use a small interpretable bonus only when the action has clear purpose.
+	return 0.0
+
+
+func action_is_forcing(_model: ChessBoardModel, _action: ChessPrimaryAction, _perspective: String) -> bool:
+	# TODO: true only for effects that genuinely constrain an immediate reply.
+	return false
+

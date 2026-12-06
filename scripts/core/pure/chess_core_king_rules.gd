@@ -9,6 +9,7 @@ const CannonRules := preload("res://scripts/core/pure/cannon_core_rules.gd")
 const RhetoricianRules := preload("res://scripts/core/pure/rhetorician_core_rules.gd")
 const WraithRules := preload("res://scripts/core/pure/wraith_core_rules.gd")
 const ArcherRules := preload("res://scripts/core/pure/archer_core_rules.gd")
+const SlimeRules := preload("res://scripts/core/pure/slime_core_rules.gd")
 
 
 static func for_type(type_id: StringName):
@@ -20,7 +21,8 @@ static func for_type(type_id: StringName):
 		&"cannon_king": return CannonRules
 		&"rhetorician_king": return RhetoricianRules
 		&"wraith_king": return WraithRules
-		&"archer_king", &"archer_king_draw", &"archer_king_quiver", &"archer_king_combination", &"archer_king_charge": return ArcherRules
+		&"archer_king": return ArcherRules
+		&"slime_king": return SlimeRules
 		_: return null
 
 

@@ -71,8 +71,8 @@ King-specific rules are divided into:
 * wraith_core_rules.gd — summon, replacement, and pursuit policy data; shared
   core resolution owns capture-square Cursed Marks and projectile-only chained
   movement through marks.
-* archer_core_rules.gd — all Archer variants, ranged attacks, Draw, Quiver,
-  Charge, Volley, arrow effects, and Archer RNG behavior.
+* archer_core_rules.gd — Archer ranged attacks, Draw, Quiver, Volley, arrow
+  effects, and Archer RNG behavior.
 
 Some cross-mechanic resolution necessarily remains in classic_chess_core.gd.
 For example, destruction can queue Necromancer or Minotaur reactions, and turn
@@ -112,12 +112,14 @@ Supported Roster and State
 
 The core currently supports ordinary chess pieces, Bone Pawns, Classic King,
 Arakne, Necromancer, Minotaur, Quarterly Initiative King, Cannon, Rhetorician,
-Wraith, and all current Archer variants.
+Wraith, Archer, and Slime. Slime Pawns share the non-promoting Bone Pawn
+movement contract.
 
 It also represents granted movement types, cooldown state, Cursed Marks,
 Archer arrows, Arc Mortars, Wraith entities, reactions, secondary choices,
 forced passes, promotions, Lunacy, Socratic turns, and the RNG streams used by
-current mechanics.
+current mechanics, plus serialized off-board Engulf cargo, its optional
+first-turn and mandatory second-turn release timing, and Split choices.
 
 
 Measured Baseline

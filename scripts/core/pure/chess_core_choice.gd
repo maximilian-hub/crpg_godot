@@ -8,6 +8,7 @@ var action_type: StringName = &""
 var sequence := 0
 var event_coordinate := Vector2i(-1, -1)
 var options: Array = []
+var remaining_selections := 1
 
 
 func copy() -> ChessCoreChoice:
@@ -19,4 +20,5 @@ func copy() -> ChessCoreChoice:
 	result.sequence = sequence
 	result.event_coordinate = event_coordinate
 	result.options.assign(options)
+	result.remaining_selections = remaining_selections
 	return result

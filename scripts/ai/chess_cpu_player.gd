@@ -182,7 +182,7 @@ func execute_thought() -> bool:
 	elif matching.kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY:
 		accepted = await model.submit_active_ability(matching.piece as KingPiece, matching.target)
 	else:
-		accepted = await model.submit_archer_charge(matching.piece as ArcherKing)
+		accepted = false
 	if accepted and consumes_safety_turn and safety_revision_before_action == _king_safety_revision:
 		king_safety_turns_remaining -= 1
 	if accepted and brain != null:
@@ -287,8 +287,6 @@ func _score_primary_action(action: ChessPrimaryAction) -> float:
 		score += _get_piece_value(target_piece)
 	if action.kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY:
 		score += 0.25
-	elif action.kind == ChessPrimaryAction.Kind.ARCHER_CHARGE:
-		score += 2.0
 	elif action.kind == ChessPrimaryAction.Kind.MOVE:
 		score += _score_movement_path(action.piece, action.path)
 	score += _score_arc_mortar_safety(action)
@@ -458,7 +456,7 @@ func _get_piece_value(piece: ModelPiece) -> float:
 			return 5.0
 		"bishop", "knight":
 			return 3.0
-		"pawn", "bone_pawn":
+		"pawn", "bone_pawn", "slime_pawn":
 			return 1.0
 		_:
 			return 1.0

@@ -4,7 +4,7 @@ class_name DupreEndgamePolicy
 const ENDGAME_BLEND_START := 40.0
 const ENDGAME_FULL := 16.0
 const MATERIAL_VALUES := {
-	&"pawn": 1.0, &"bone_pawn": 1.0, &"knight": 3.0, &"bishop": 3.0,
+	&"pawn": 1.0, &"bone_pawn": 1.0, &"slime_pawn": 1.0, &"knight": 3.0, &"bishop": 3.0,
 	&"rook": 5.0, &"queen": 9.0,
 }
 
@@ -62,7 +62,7 @@ static func analyze(snapshot: Dictionary, perspective: String, technique_enabled
 			continue
 		var value := _material_value(piece.type_id)
 		material[piece.color] = float(material[piece.color]) + value
-		if piece.type_id not in [&"pawn", &"bone_pawn"]:
+		if piece.type_id not in [&"pawn", &"bone_pawn", &"slime_pawn"]:
 			non_pawn_material += value
 	var weight := clampf((ENDGAME_BLEND_START - non_pawn_material) / (ENDGAME_BLEND_START - ENDGAME_FULL), 0.0, 1.0)
 	if weight <= 0.0:

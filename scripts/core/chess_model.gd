@@ -48,6 +48,8 @@ signal board_rebuilt(board: Array)
 signal settled_action_completed()
 signal piece_added(piece: ModelPiece)
 signal piece_summoned(piece: ModelPiece, completion: CompletionGate)
+signal piece_engulfed(king: SlimeKing, piece: ModelPiece, completion: CompletionGate)
+signal piece_released(king: SlimeKing, piece: ModelPiece, completion: CompletionGate)
 signal piece_move_committed(piece: ModelPiece, from: Vector2i, to: Vector2i, presentation)
 signal piece_landed(piece: ModelPiece, from: Vector2i, to: Vector2i, completion: CompletionGate)
 signal skitter_step_started(piece: ArakneKing, from: Vector2i, to: Vector2i)
@@ -544,6 +546,7 @@ func request_movement_type_grant(king: QuarterlyInitiativeKing, target: ModelPie
 	var selected: StringName = await movement_type_selection_resolved
 	return selected
 
+
 func submit_movement_type_grant(movement_type: StringName) -> bool:
 	if pending_movement_type_grant.is_empty():
 		return false
@@ -664,16 +667,6 @@ func submit_active_ability(king: KingPiece, target: Vector2i) -> bool:
 		return false
 	primary_action_committed.emit(ActionCodec.describe(ChessPrimaryAction.new(ChessPrimaryAction.Kind.ACTIVE_ABILITY, king, target)))
 	return await _classic_core_bridge.submit_active_ability(king, target) if _classic_core_bridge != null else false
-
-func submit_archer_charge(archer: ArcherKing) -> bool:
-	if not is_piece_active(archer) or archer.color != current_turn or archer.stunned:
-		return false
-	if action_in_progress or battle_over:
-		return false
-	primary_action_committed.emit(ActionCodec.describe(ChessPrimaryAction.new(ChessPrimaryAction.Kind.ARCHER_CHARGE, archer, archer.coordinate)))
-	return await _classic_core_bridge.submit_archer_charge(archer) if _classic_core_bridge != null else false
-
-
 
 func set_lunacy_random_seed(seed: int) -> void:
 	_projected_random_states[&"lunacy"] = ClassicChessCore.seeded_random_state(seed)

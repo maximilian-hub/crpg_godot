@@ -11,6 +11,8 @@ func _ready() -> void:
 	var necromancer := await _benchmark(&"necromancer")
 	var quarterly := await _benchmark(&"quarterly")
 	var cannon := await _benchmark(&"cannon")
+	var archer := await _benchmark(&"archer")
+	var slime := await _benchmark(&"slime")
 	print("DUPRE SPECIAL KING PERFORMANCE: ", JSON.stringify({
 		"classic": classic,
 		"arakne": arakne,
@@ -19,8 +21,10 @@ func _ready() -> void:
 		"necromancer": necromancer,
 		"quarterly": quarterly,
 		"cannon": cannon,
+		"archer": archer,
+		"slime": slime,
 	}))
-	for result in [classic, arakne, minotaur, rhetorician, necromancer, quarterly, cannon]:
+	for result in [classic, arakne, minotaur, rhetorician, necromancer, quarterly, cannon, archer, slime]:
 		if not bool(result.get("produced_action", false)):
 			failures.append(String(result.label) + " produced no action")
 		if int(result.get("invalid_root_candidates", 0)) > 0:
@@ -96,6 +100,12 @@ func _position(kind: StringName) -> ChessBoardModel:
 			model.global_turn_number = 4
 		&"cannon":
 			white_king = CannonKing.new("white", Vector2i(7, 4))
+			white_king.set_cooldown(0)
+		&"archer":
+			white_king = ArcherKing.new("white", Vector2i(7, 4))
+			white_king.set_cooldown(0)
+		&"slime":
+			white_king = SlimeKing.new("white", Vector2i(7, 4))
 			white_king.set_cooldown(0)
 		_:
 			white_king = ClassicKing.new("white", Vector2i(7, 4))

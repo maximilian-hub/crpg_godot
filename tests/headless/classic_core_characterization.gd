@@ -171,33 +171,29 @@ func _test_unsupported_imports() -> void:
 
 
 func _test_archer_core_rules() -> void:
-	for type_id in ArcherCoreRules.TYPES:
-		var archer := ChessPieceCatalog.create_piece(type_id, "white", Vector2i(4, 4)) as ArcherKing
-		var target := Pawn.new("black", Vector2i(1, 4)); target.max_hp = 2; target.current_hp = 2
-		var model := _model_with([archer, ClassicKing.new("black", Vector2i(0, 7)), target])
-		var imported := ClassicChessCore.import_position(model.capture_position())
-		_expect(imported.ok, "%s imports with variant state" % type_id)
-		if imported.ok and type_id != &"archer_king_charge":
-			var action := _find_core_action(imported.state, archer.piece_id, target.coordinate)
-			_expect(action != null, "%s exposes its ranged target" % type_id)
-			if action != null:
-				var resolved := ClassicChessCore.resolve_action(imported.state, action)
-				var final_target := resolved.state.piece_by_id(target.piece_id)
-				if type_id in ArcherCoreRules.DRAW_TYPES:
-					_expect(final_target.current_hp == 2 and ArcherCoreRules.draw_target(resolved.state.piece_by_id(archer.piece_id)) == target.coordinate, "%s begins Draw without premature damage" % type_id)
-				else:
-					_expect(final_target.current_hp == 1 and resolved.state.piece_by_id(archer.piece_id).coordinate == Vector2i(4, 4), "%s shoots without moving" % type_id)
-				if type_id == &"archer_king_quiver":
-					_expect(resolved.state.has_effect(&"archer_arrow", target.coordinate, archer.piece_id), "%s leaves an authoritative arrow effect" % type_id)
-		elif imported.ok:
-			var charge: ChessCoreAction
-			for candidate in ClassicChessCore.legal_actions(imported.state, "white"):
-				if candidate.kind == ChessCoreAction.Kind.ARCHER_CHARGE: charge = candidate; break
-			_expect(charge != null, "Charge Archer exposes its native charge action")
-			if charge != null:
-				var charged := ClassicChessCore.resolve_action(imported.state, charge)
-				_expect(ArcherCoreRules.charge_level(charged.state.piece_by_id(archer.piece_id)) == 1, "Charge begins at level one")
-		model.free()
+	var archer := ArcherKing.new("white", Vector2i(4, 4))
+	var target := Pawn.new("black", Vector2i(1, 4)); target.max_hp = 2; target.current_hp = 2
+	var attacker := Rook.new("black", Vector2i(4, 0))
+	var model := _model_with([archer, ClassicKing.new("black", Vector2i(0, 7)), target, attacker])
+	var imported := ClassicChessCore.import_position(model.capture_position())
+	_expect(imported.ok, "Archer King imports with Draw and Quiver state")
+	if imported.ok:
+		var action := _find_core_action(imported.state, archer.piece_id, target.coordinate)
+		_expect(action != null, "Archer King exposes its ranged target")
+		if action != null:
+			var resolved := ClassicChessCore.resolve_action(imported.state, action)
+			var core_archer := resolved.state.piece_by_id(archer.piece_id)
+			_expect(resolved.state.piece_by_id(target.piece_id).current_hp == 2 and ArcherCoreRules.draw_target(core_archer) == target.coordinate, "Archer King begins Draw without premature damage")
+			var vulnerable_state := resolved.state.copy()
+			var damage_action := _find_core_action(vulnerable_state, attacker.piece_id, archer.coordinate)
+			var damage_result := ClassicChessCore.resolve_action(vulnerable_state, damage_action)
+			var damage_events := damage_result.events.filter(func(event: ChessCoreEvent): return event.kind == &"piece_damaged" and String(event.data.get("piece_id", "")) == archer.piece_id)
+			_expect(damage_events.size() == 1 and int(damage_events[0].data.get("amount", 0)) == 2 and damage_result.state.piece_by_id(archer.piece_id) == null, "Drawing Bow doubles incoming damage")
+			var events: Array[ChessCoreEvent] = []
+			var released := ClassicChessCore._resolve_archer_turn_entry(resolved.state, "white", events, false)
+			_expect(released and resolved.state.piece_by_id(target.piece_id).current_hp == 1, "Archer King releases its drawn shot at the beginning of its next turn")
+			_expect(ArcherCoreRules.arrows(core_archer) == 1 and resolved.state.has_effect(&"archer_arrow", target.coordinate, archer.piece_id), "Archer King spends and drops an authoritative Quiver arrow")
+	model.free()
 
 
 func _model_with(pieces: Array) -> ChessBoardModel:

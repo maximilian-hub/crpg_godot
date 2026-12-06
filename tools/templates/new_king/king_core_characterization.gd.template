@@ -1,0 +1,99 @@
+extends Node
+
+## Copy to tests/headless/{{king_file}}_core_characterization.gd, replace every
+## token, then expand the cases for the mechanic's choices/reactions/RNG/timing.
+
+var failures: Array[String] = []
+var checks := 0
+
+
+func _ready() -> void:
+	_test_pure_action_and_round_trip()
+	await _test_live_conformance()
+	_test_import_validation()
+	if failures.is_empty():
+		print("{{KING_LABEL}} CORE CHARACTERIZATION: PASS (", checks, " checks)")
+		get_tree().quit(0)
+		return
+	printerr("{{KING_LABEL}} CORE CHARACTERIZATION: FAIL")
+	for failure in failures:
+		printerr(" - ", failure)
+	get_tree().quit(1)
+
+
+func _test_pure_action_and_round_trip() -> void:
+	var king := {{KING_CLASS}}.new("white", {{king_coordinate}})
+	king.set_cooldown(0)
+	king.initial_cooldown_turn_pending = false
+	var model := _model([king, ClassicKing.new("black", {{enemy_king_coordinate}})])
+	var imported = ClassicChessCore.import_position(model.capture_position())
+	_expect(imported.ok, "valid {{KING_LABEL}} position imports into the pure core")
+	if not imported.ok:
+		model.free()
+		return
+	var state: ChessCoreState = imported.state
+	var action := _find_ability(state, king.piece_id, {{ability_target}})
+	_expect(action != null, "expected authoritative ability action is legal")
+	if action != null:
+		var result := ClassicChessCore.resolve_action(state, action)
+		_expect(result.status == ChessCoreStepResult.Status.COMPLETED, "ability settles successfully")
+		_expect(ClassicChessCore.import_position(ClassicChessCore.export_position(result.state)).ok, "resolved state round-trips")
+	model.free()
+
+
+func _test_live_conformance() -> void:
+	var pure_king := {{KING_CLASS}}.new("white", {{king_coordinate}})
+	pure_king.set_cooldown(0)
+	pure_king.initial_cooldown_turn_pending = false
+	var pure_model := _model([pure_king, ClassicKing.new("black", {{enemy_king_coordinate}})])
+	var state: ChessCoreState = ClassicChessCore.import_position(pure_model.capture_position()).state
+	var action := _find_ability(state, pure_king.piece_id, {{ability_target}})
+	var expected := ClassicChessCore.resolve_action(state, action)
+
+	var live_king := {{KING_CLASS}}.new("white", {{king_coordinate}})
+	live_king.set_cooldown(0)
+	live_king.initial_cooldown_turn_pending = false
+	var live_model := _model([live_king, ClassicKing.new("black", {{enemy_king_coordinate}})])
+	_expect(live_model.set_live_authority(ChessBoardModel.LiveAuthority.CLASSIC_CORE), "live facade accepts the pure authority")
+	_expect(await live_model.submit_active_ability(live_king, {{ability_target}}), "live facade accepts the ability")
+	_expect(ChessPositionCodec.to_json(ClassicChessCore.export_position(expected.state), false) == ChessPositionCodec.to_json(live_model.capture_position(), false), "pure and live execution produce identical positions")
+	_expect(live_model.get_live_authority_diagnostics().projection_mismatches == 0, "live projection reports no mismatch")
+	await get_tree().process_frame
+	pure_model.free()
+	live_model.free()
+
+
+func _test_import_validation() -> void:
+	var model := _model([{{KING_CLASS}}.new("white", {{king_coordinate}}), ClassicKing.new("black", {{enemy_king_coordinate}})])
+	var position := model.capture_position()
+	position.pieces[0].custom_state["unknown_template_test_key"] = 1
+	_expect(not ClassicChessCore.import_position(position).ok, "unknown {{KING_LABEL}} custom state is rejected")
+	model.free()
+
+
+func _model(pieces: Array) -> ChessBoardModel:
+	var model := ChessBoardModel.new()
+	model.startup_mode = ChessBoardModel.StartupMode.EMPTY
+	model.diagnostic_logging_enabled = false
+	add_child(model)
+	for _row in range(8):
+		model.board.append([null, null, null, null, null, null, null, null])
+	model.is_initialized = true
+	model.current_turn = "white"
+	for piece in pieces:
+		model.add_piece(piece, piece.coordinate)
+	return model
+
+
+func _find_ability(state: ChessCoreState, piece_id: String, target: Vector2i) -> ChessCoreAction:
+	for action in ClassicChessCore.legal_actions(state, state.current_turn):
+		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and action.piece_id == piece_id and action.target == target:
+			return action
+	return null
+
+
+func _expect(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures.append(message)
+

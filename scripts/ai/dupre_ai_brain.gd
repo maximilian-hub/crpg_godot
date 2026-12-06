@@ -195,6 +195,7 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 		last_profile.selected_repetition_count = int(safe[0].get("repetition_count", 0))
 		last_profile.selected_repetition_penalty = float(safe[0].get("repetition_penalty", 0.0))
 	last_profile.selected_survivable_king_counterattack = last_profile.selected_candidate_reason == &"king_counterattack"
+	last_profile.selected_archer_context = _archer_action_context(selected_action)
 	for record in records:
 		if record.action != selected_action:
 			continue
@@ -675,6 +676,26 @@ func _action_damage(action: ChessPrimaryAction) -> int:
 	return 0
 
 
+func _is_dupre_immediate_win(action: ChessPrimaryAction) -> bool:
+	# An occupied Archer MOVE begins Draw; no damage occurs in this action.
+	if action != null and action.kind == ChessPrimaryAction.Kind.MOVE and action.piece is ArcherKing:
+		var target: ModelPiece = player.model.board[action.target.x][action.target.y]
+		if target != null and target.color != action.piece.color:
+			return false
+	return player._is_immediate_win(action)
+
+
+func _has_dupre_lethal_action(model: ChessBoardModel, actions: Array, defender_color: String) -> bool:
+	var immediate_actions: Array = []
+	for action in actions:
+		if action is ChessPrimaryAction and action.kind == ChessPrimaryAction.Kind.MOVE and action.piece is ArcherKing:
+			var target: ModelPiece = model.board[action.target.x][action.target.y]
+			if target != null and target.color != action.piece.color:
+				continue
+		immediate_actions.append(action)
+	return super._has_lethal_action(model, immediate_actions, defender_color)
+
+
 func _reply_cache_key(reply: Dictionary) -> String:
 	return "%s|%s|%s|%s" % [reply.kind, reply.piece_id, reply.target, reply.path]
 
@@ -935,8 +956,8 @@ func _evaluate_dupre_static(model: ChessBoardModel, cached_actions: Dictionary =
 				score += -penalty if piece.color == player.controlled_color else penalty
 		score -= float(tactical.king_attackers(player.controlled_color).size()) * 25.0
 		score += float(tactical.king_attackers(enemy).size()) * 25.0
-	if generate_actions and _has_lethal_action(model, enemy_actions, player.controlled_color): score -= 500.0
-	if generate_actions and _has_lethal_action(model, own_actions, enemy): score += 500.0
+	if generate_actions and _has_dupre_lethal_action(model, enemy_actions, player.controlled_color): score -= 500.0
+	if generate_actions and _has_dupre_lethal_action(model, own_actions, enemy): score += 500.0
 	var tactical_usec := Time.get_ticks_usec() - component_started
 	last_profile.evaluation_tactical_usec += tactical_usec
 	component_usec += tactical_usec
@@ -1182,6 +1203,7 @@ func _begin_book_profile() -> void:
 	last_profile["opening_book_load_usec"] = 0
 	last_profile["opening_book_data_bytes"] = 0
 	last_profile["opening_book_family_count"] = 0
+	last_profile["opening_book_posture_rejection"] = &""
 	last_profile["tactical_map_build_usec"] = 0
 	last_profile["tactical_map_direct_attack_calls"] = 0
 	last_profile["tactical_projection_count"] = 0
@@ -1271,6 +1293,11 @@ func _begin_book_profile() -> void:
 	last_profile["breadth_screen_rounds"] = 0
 	last_profile["breadth_completion_rounds"] = 0
 	last_profile["timeout_fallback_source"] = &""
+	last_profile["archer_draw_candidate_count"] = 0
+	last_profile["archer_volley_candidate_count"] = 0
+	last_profile["archer_recovery_candidate_count"] = 0
+	last_profile["archer_denial_candidate_count"] = 0
+	last_profile["selected_archer_context"] = &""
 
 
 func _ensure_opening_session() -> void:
@@ -1326,6 +1353,10 @@ func _try_opening_book(actions: Array[ChessPrimaryAction]):
 		for action in actions:
 			if not _descriptor_matches_action(descriptor, action) or not player._is_acceptable_primary_action(action):
 				continue
+			var own_layer = KingAiRegistry.layer_for(action.piece.get_position_type_id()) if action.piece is KingPiece else null
+			if own_layer != null and not own_layer.accepts_opening_book_action(player.model, action):
+				last_profile["opening_book_posture_rejection"] = &"frontline_castle"
+				continue
 			var assessment: Dictionary = policy.action_effect_assessment(action) if policy.action_may_have_effects(action) else {}
 			if (bool(assessment.get("requires_verification", false)) and bool(assessment.get("high_impact", false))) or policy.creates_new_ability_emergency(action):
 				unsafe_book_match = true
@@ -1363,7 +1394,7 @@ func _try_opening_book(actions: Array[ChessPrimaryAction]):
 
 func _has_mandatory_override(actions: Array[ChessPrimaryAction]) -> bool:
 	for action in actions:
-		if player._is_acceptable_primary_action(action) and player._is_immediate_win(action): return true
+		if player._is_acceptable_primary_action(action) and _is_dupre_immediate_win(action): return true
 	for action in actions:
 		if player._is_acceptable_primary_action(action) and _is_direct_king_attack(action): return true
 	var king: ModelPiece = player.model.get_king(player.controlled_color)
@@ -1516,13 +1547,18 @@ func _rank_actions(actions: Array[ChessPrimaryAction], policy) -> Array[Dictiona
 		var action := actions[index]
 		if not player._is_acceptable_primary_action(action):
 			continue
+		match _archer_action_context(action):
+			&"draw": last_profile.archer_draw_candidate_count += 1
+			&"volley": last_profile.archer_volley_candidate_count += 1
+			&"recovery": last_profile.archer_recovery_candidate_count += 1
+			&"denial": last_profile.archer_denial_candidate_count += 1
 		await policy.prepare_action_cooperatively(action, Callable(self, "_cooperate_policy"))
 		var policy_score: float = policy.score(action)
 		ranked.append({
 			"action": action,
 			"policy": policy_score,
 			"index": index,
-			"immediate_win": player._is_immediate_win(action),
+			"immediate_win": _is_dupre_immediate_win(action),
 			"direct_king_attack": _is_direct_king_attack(action),
 			"ability_assessment": policy.action_effect_assessment(action) if policy.action_may_have_effects(action) else {},
 			"endgame_assessment": policy.endgame_action_assessment(action),
@@ -1536,13 +1572,32 @@ func _rank_actions(actions: Array[ChessPrimaryAction], policy) -> Array[Dictiona
 	return ranked
 
 
+func _archer_action_context(action: ChessPrimaryAction) -> StringName:
+	if action == null:
+		return &""
+	if action.piece is ArcherKing:
+		if action.kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY:
+			return &"volley"
+		if action.kind == ChessPrimaryAction.Kind.MOVE:
+			var target: ModelPiece = player.model.board[action.target.x][action.target.y]
+			if target != null and target.color != action.piece.color:
+				return &"draw"
+	if action.kind != ChessPrimaryAction.Kind.MOVE:
+		return &""
+	for effect in player.model.tile_effects:
+		if effect.type_id != &"archer_arrow" or effect.coordinate != action.target:
+			continue
+		return &"recovery" if effect.owner_color == action.piece.color else &"denial"
+	return &""
+
+
 func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 	var selected: Array[Dictionary] = []
 	var selected_keys := {}
 	# Mandatory tactical actions are searched before the ordinary policy slots so
 	# a soft timeout cannot strand an obvious win or check response at the end.
 	for entry in ranked:
-		if bool(entry.get("immediate_win", player._is_immediate_win(entry.action))):
+		if bool(entry.get("immediate_win", _is_dupre_immediate_win(entry.action))):
 			_append_unique(selected, selected_keys, entry, &"immediate_win")
 		await _cooperate()
 	var king: ModelPiece = player.model.get_king(player.controlled_color)
@@ -1578,7 +1633,7 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 	var retained_king_attacks := 0
 	for entry in ranked:
 		if retained_king_attacks >= DIRECT_KING_ATTACK_CAP: break
-		if bool(entry.get("direct_king_attack", _is_direct_king_attack(entry.action))) and not bool(entry.get("immediate_win", player._is_immediate_win(entry.action))):
+		if bool(entry.get("direct_king_attack", _is_direct_king_attack(entry.action))) and not bool(entry.get("immediate_win", _is_dupre_immediate_win(entry.action))):
 			var before := selected.size()
 			_append_unique(selected, selected_keys, entry, &"king_attack")
 			if selected.size() > before: retained_king_attacks += 1

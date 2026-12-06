@@ -1241,10 +1241,6 @@ func _mobile_button_at(position: Vector2) -> Button:
 				continue
 			if button.is_visible_in_tree() and not button.disabled and button.get_global_rect().has_point(position):
 				return button
-	var presentation_adapter: Node = game.get_node_or_null("ChessPresentationAdapter")
-	var archer_draw_button := presentation_adapter.get("archer_draw_button") as Button if presentation_adapter != null else null
-	if archer_draw_button != null and archer_draw_button.is_visible_in_tree() and archer_draw_button.get_global_rect().has_point(position):
-		return archer_draw_button
 	var grant_panel := game.get_node_or_null("LunacyLayer/LunacyUI/MovementGrantPanel")
 	if grant_panel != null:
 		for child in grant_panel.find_children("*", "Button", true, false):
@@ -2113,8 +2109,6 @@ func _execute_recorded_action(raw: Dictionary) -> bool:
 			return await model.submit_move_path(piece, matching.path) if matching.path.size() > 1 else await model.submit_move(piece, matching.target)
 		ChessPrimaryAction.Kind.ACTIVE_ABILITY:
 			return await model.submit_active_ability(piece as KingPiece, matching.target)
-		ChessPrimaryAction.Kind.ARCHER_CHARGE:
-			return await model.submit_archer_charge(piece as ArcherKing)
 	return false
 
 func _validate_replay_turn(source_index: int, target_index: int) -> Dictionary:

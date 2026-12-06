@@ -1048,6 +1048,9 @@ func flash_screen(duration := 1):
 ## Connected to KingPiece.cooldown_changed signal.
 func update_cooldown_display(king: KingPiece, new_cooldown: int):
 	var button = white_cooldown_button if king.color == "white" else black_cooldown_button
+	if king is SlimeKing and not (king as SlimeKing).engulfed_piece.is_empty():
+		button.text = "%s Ready!" % king.get_active_ability_name()
+		return
 	var format_string = "%s CD: %s"
 	button.text = format_string % [king.get_active_ability_name(), new_cooldown]
 
@@ -1061,6 +1064,9 @@ func ready_cooldown_display(king: KingPiece):
 ## Shows that a spent ability is waiting to begin its visible cooldown.
 func pending_cooldown_display(king: KingPiece):
 	var button = white_cooldown_button if king.color == "white" else black_cooldown_button
+	if king is SlimeKing and not (king as SlimeKing).engulfed_piece.is_empty():
+		button.text = "%s Ready!" % king.get_active_ability_name()
+		return
 	button.text = "%s Recharging…" % king.get_active_ability_name()
 
 func update_active_availability_display(king: KingPiece, available: bool, reason: String) -> void:

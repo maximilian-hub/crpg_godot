@@ -258,10 +258,17 @@ Dupre currently registers these king types:
   consequences.
 * Wraith — enhanced summon targeting, travel pressure, replacement cost,
   projectiles, and Cursed Mark consequences.
-* Archer variants — generic rules-compatible support only. Bespoke strategy is
-  intentionally deferred while the final Archer design is unsettled. Registered
-  IDs are archer_king, archer_king_draw, archer_king_quiver,
-  archer_king_combination, and archer_king_charge.
+* Archer — enhanced Draw targeting, pending-shot responses, quiver valuation,
+  safe arrow recovery, modest enemy-arrow denial, and Volley assessment. Its
+  registered ID is archer_king.
+* Slime — enhanced front-line activity, Engulf target selection, allied-piece
+  rescue, controlled Split exposure, cargo-aware release choices, and off-board
+  material accounting. Its registered ID is slime_king.
+
+Slime and Minotaur share a small front-line posture vocabulary. It rewards
+supported activity and ability access while scaling down with lost King HP.
+Their opening layers decline book castling so normal Dupre can evaluate the
+whole position; castling remains legal and available as an emergency move.
 
 The authoritative core defines what these abilities actually do. AI layers add
 strategic descriptions, threat interpretation, move ordering, and policy—not a
@@ -308,7 +315,8 @@ Important Current Limitations
   unverified fallback, even after dangerous replies were screened fairly.
 * Tactical maps and exchange sequences are selective approximations. Final
   legality and simulated consequences always come from the authoritative core.
-* Archer variants have legality support but no finalized bespoke strategy.
+* Archer's delayed attacks and randomized Volley are deliberately evaluated as
+  conditional pressure rather than guaranteed immediate damage.
 * Opponent king knowledge is currently perfect for every supported king. The
   Unknown/Observed/Familiar design in AI_DESIGN_NORTH_STAR.txt is not yet active.
 * Character personalities, opening preferences, risk tolerance, and theatrical

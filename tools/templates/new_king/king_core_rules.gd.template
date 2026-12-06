@@ -1,0 +1,49 @@
+extends RefCounted
+class_name {{KING_CLASS}}CoreRules
+
+## Copy to scripts/core/pure/{{king_file}}_core_rules.gd and replace every token.
+## Keep this module pure: no Nodes, signals, animation, timers, or ModelPieces.
+
+const TYPE_ID := &"{{king_type_id}}"
+const ABILITY_ID := &"{{ability_id}}"
+const BASE_COOLDOWN := {{base_cooldown}}
+
+
+static func base_cooldown() -> int:
+	return BASE_COOLDOWN
+
+
+## Return authoritative target coordinates only. ClassicChessCore converts these
+## into native ChessCoreActions and remains responsible for shared action rules.
+static func active_targets(state: ChessCoreState, piece: ChessCorePiece) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	# TODO: derive legal targets solely from state and piece.
+	return result
+
+
+## Return a small declarative payload consumed by authoritative shared resolution.
+## Do not mutate state here unless the existing integration explicitly requires it.
+static func active_effect(_state: ChessCoreState, piece: ChessCorePiece, _target: ChessCorePiece) -> Dictionary:
+	return {
+		"ability_id": ABILITY_ID,
+		"{{effect_flag}}": true,
+		"piece_id": piece.piece_id,
+	}
+
+
+## Validate serialized input before it becomes authoritative core state. List
+## allowed keys explicitly and validate types, ranges, coordinates, and IDs.
+static func validate_custom_state(piece: ChessPieceState) -> bool:
+	var allowed := ["{{custom_state_key}}"]
+	if piece.custom_state.keys().any(func(key): return String(key) not in allowed):
+		return false
+	return int(piece.custom_state.get("{{custom_state_key}}", {{custom_default}})) >= 0
+
+
+## Produce one deterministic representation so copies, replays, and signatures
+## do not disagree about omitted defaults.
+static func normalize_custom_state(piece: ChessCorePiece) -> void:
+	piece.custom_state = {
+		"{{custom_state_key}}": maxi(0, int(piece.custom_state.get("{{custom_state_key}}", {{custom_default}}))),
+	}
+

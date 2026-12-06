@@ -3,7 +3,7 @@ class_name DupreExchangeAnalyzer
 
 const MAX_SEQUENCE_LENGTH := 6
 const MATERIAL_VALUES := {
-	&"pawn": 1.0, &"bone_pawn": 1.0,
+	&"pawn": 1.0, &"bone_pawn": 1.0, &"slime_pawn": 1.0,
 	&"knight": 3.0, &"bishop": 3.0,
 	&"rook": 5.0, &"queen": 9.0,
 }

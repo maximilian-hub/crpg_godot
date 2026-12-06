@@ -8,7 +8,7 @@ enum Category { QUIET, TACTICAL, CRITICAL }
 
 const MATERIAL_VALUES := {
 	&"pawn": 1.0,
-	&"bone_pawn": 1.0,
+	&"bone_pawn": 1.0, &"slime_pawn": 1.0,
 	&"knight": 3.0,
 	&"bishop": 3.0,
 	&"rook": 5.0,

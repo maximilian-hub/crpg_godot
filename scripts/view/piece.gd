@@ -24,6 +24,8 @@ const PIECE_ART_PROFILES := {
 	&"cannon_king": preload("res://assets/pieces/profiles/cannon_king.tres"),
 	&"quarterly_initiative_king": preload("res://assets/pieces/profiles/quarterly_initiative_king.tres"),
 	&"archer_king": preload("res://assets/pieces/profiles/archer_king.tres"),
+	&"slime_king": preload("res://assets/pieces/profiles/slime_king.tres"),
+	&"slime_pawn": preload("res://assets/pieces/profiles/slime_pawn.tres"),
 }
 const CHUNKY_TEXTURES := {
 	&"pawn": preload("res://assets/pieces/chunky/black_pawn.png"),
@@ -100,8 +102,9 @@ func _apply_piece_art(color: String, requested_type: String) -> void:
 		selected_scale *= standard_skin_scale
 	sprite.texture = selected_texture
 	sprite.scale = Vector2.ONE * selected_scale
-	sprite.material = null
-	if color == "white" and art_profile.white_texture == null and standard_skin != StandardSkin.CHUNKY:
+	var authored_material: Material = art_profile.material_for_color(color)
+	sprite.material = authored_material.duplicate() if authored_material != null else null
+	if sprite.material == null and color == "white" and art_profile.white_texture == null and standard_skin != StandardSkin.CHUNKY:
 		var white_material := ShaderMaterial.new()
 		white_material.shader = WHITE_PALETTE_SHADER
 		sprite.material = white_material

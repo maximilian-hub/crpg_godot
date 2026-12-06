@@ -24,5 +24,4 @@ static func label(descriptor: Dictionary) -> String:
 	var square: String = "(%s, %s)" % [target[0], target[1]] if target is Array and target.size() == 2 else "?"
 	match kind:
 		ChessPrimaryAction.Kind.ACTIVE_ABILITY: return "%s ability → %s" % [piece, square]
-		ChessPrimaryAction.Kind.ARCHER_CHARGE: return "%s charge" % piece
 		_: return "%s → %s" % [piece, square]

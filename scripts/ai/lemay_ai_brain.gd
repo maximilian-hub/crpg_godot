@@ -8,7 +8,7 @@ const DEFAULT_THINK_BUDGET_MSEC := 5000
 const DEFAULT_COMPUTE_SLICE_USEC := 3000
 const MATERIAL_VALUES := {
 	&"pawn": 1.0,
-	&"bone_pawn": 1.0,
+	&"bone_pawn": 1.0, &"slime_pawn": 1.0,
 	&"knight": 3.0,
 	&"bishop": 3.0,
 	&"rook": 5.0,

@@ -898,7 +898,8 @@ func _test_archer_sharpshooter_presentation() -> void:
 	var model: ChessBoardModel = context.model
 	var archer := ArcherKing.new("white", Vector2i(6, 1))
 	var target := Pawn.new("black", Vector2i(3, 4))
-	_reset_battle(model, context.controller, [archer, target])
+	var black_pawn := Pawn.new("black", Vector2i(1, 0))
+	_reset_battle(model, context.controller, [archer, target, black_pawn])
 	var observation := {"projectiles": 0, "markers": 0, "hand_grabs": 0, "knockoffs": 0}
 	context.view.child_entered_tree.connect(func(child: Node):
 		if String(child.name).begins_with("ArcherSharpshooterArrow"): observation.projectiles += 1
@@ -909,6 +910,8 @@ func _test_archer_sharpshooter_presentation() -> void:
 		if piece == target and active: observation.knockoffs += 1
 	)
 	await model.submit_move(archer, target.coordinate)
+	_expect(observation.projectiles == 0 and target.current_hp == 1, "Sharpshooter visibly draws before releasing its shot")
+	await model.submit_move(black_pawn, Vector2i(2, 0))
 	_expect(observation.projectiles == 1 and observation.markers == 1, "Sharpshooter reuses one Spike Burst projectile and hit marker")
 	_expect(observation.hand_grabs == 0 and observation.knockoffs == 1, "Sharpshooter attacks without a hand and knocks a lethally struck piece off the board")
 	await _destroy_game(context.game)

@@ -10,9 +10,10 @@ const QuarterlyLayer = preload("res://scripts/ai/quarterly_initiative_king_ai_la
 const CannonLayer = preload("res://scripts/ai/cannon_king_ai_layer.gd")
 const WraithLayer = preload("res://scripts/ai/wraith_king_ai_layer.gd")
 const ArcherLayer = preload("res://scripts/ai/archer_king_ai_layer.gd")
+const SlimeLayer = preload("res://scripts/ai/slime_king_ai_layer.gd")
 
 static var _legacy_layers: Array = [ClassicLayer.new(), ArakneLayer.new()]
-static var _dupre_layers: Array = _legacy_layers + [MinotaurLayer.new(), RhetoricianLayer.new(), NecromancerLayer.new(), QuarterlyLayer.new(), CannonLayer.new(), WraithLayer.new(), ArcherLayer.new()]
+static var _dupre_layers: Array = _legacy_layers + [MinotaurLayer.new(), RhetoricianLayer.new(), NecromancerLayer.new(), QuarterlyLayer.new(), CannonLayer.new(), WraithLayer.new(), ArcherLayer.new(), SlimeLayer.new()]
 
 
 static func layer_for(king_type: StringName):

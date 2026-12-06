@@ -148,9 +148,22 @@ to a legacy engine. The performance gate compares
 equal fixed work, requires at least 2x throughput before automatic rollout,
 then compares work completed under the same time budget and uninterrupted
 main-thread intervals. Production Dupre uses the direct pure backend for the
-validated roster, including Archer variants.
+validated roster, including Archer.
 
 The live-authority suites cover the mandatory Classic/Arakne/Necromancer/Minotaur/Quarterly/Cannon/Rhetorician/Wraith/Archer authority path.
+
+`slime_core_characterization.tscn` covers Engulf targeting, optional first-turn
+and forced second-turn release, blocked release, off-board identity preservation,
+turn consumption, Split reactions, lethal-damage suppression, import validation,
+live parity, and enhanced Dupre settlement.
+
+`dupre_frontline_characterization.tscn` covers the shared Slime/Minotaur
+front-line posture, soft opening-book castling rejection, HP-scaled aggression,
+Engulf priorities, controlled Slime exposure, and deterministic safe release.
+
+`dupre_archer_core_characterization.tscn` covers enhanced Archer policy, delayed
+Draw semantics, pending-shot defense, arrow recovery/denial, Volley assessment,
+and model/pure-core search parity.
 They verify core-owned legal actions and outcomes, exact model-projection
 lifecycle signals and revisions, movement, HP damage, captures, castling,
 en passant, promotion choice plumbing, King defeat, forced-pass draws, CPU
@@ -167,7 +180,7 @@ and fixed-work performance.
 
 `cross_king_core_soak.tscn` is the bounded all-King conformance gate. It runs
 every ordered pairing of Classic, Arakne, Necromancer, Minotaur, Quarterly
-Initiative, Cannon, Rhetorician, and Wraith with two deterministic seeds and up
+Initiative, Cannon, Rhetorician, Wraith, Archer, and Slime with two deterministic seeds and up
 to 48 settled actions. It compares legal action/path identity, choices,
 serialized state, RNG, and lifecycle settlement while reporting per-phase
 timings and mechanic coverage. Failures write replayable artifacts beneath

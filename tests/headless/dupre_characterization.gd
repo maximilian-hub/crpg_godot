@@ -606,8 +606,8 @@ func _test_ability_effect_contract() -> void:
 	_expect(int(metrics.ability_effect_collections) == 1 and int(metrics.ability_effect_cache_hits) == 1, "ability effects are collected once and reused within a Dupre decision")
 	_cleanup(cpu, model)
 
-	for archer_id in [&"archer_king", &"archer_king_draw", &"archer_king_quiver", &"archer_king_combination", &"archer_king_charge"]:
-		_expect(ChessKingAiRegistry.supports_dupre(archer_id) and ChessKingAiRegistry.dupre_support_level(archer_id) == ChessKingAiLayer.SupportLevel.GENERIC, "experimental Archer variant receives rules-compatible generic Dupre support: %s" % archer_id)
+	_expect(ChessKingAiRegistry.supports_dupre(&"archer_king") and ChessKingAiRegistry.dupre_support_level(&"archer_king") == ChessKingAiLayer.SupportLevel.ENHANCED, "Archer King receives enhanced Dupre support")
+	_expect(ChessKingAiRegistry.supports_dupre(&"slime_king") and ChessKingAiRegistry.dupre_support_level(&"slime_king") == ChessKingAiLayer.SupportLevel.ENHANCED, "Slime King receives enhanced Dupre support")
 
 
 func _test_ability_effect_interpretation() -> void:

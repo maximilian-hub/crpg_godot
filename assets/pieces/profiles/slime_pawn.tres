@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PieceArtProfile" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/view/piece_art_profile.gd" id="1_profile"]
+[ext_resource type="Texture2D" path="res://assets/pieces/standard/black_pawn.png" id="2_texture"]
+[ext_resource type="Shader" path="res://assets/pieces/profiles/slime_pawn_palette.gdshader" id="3_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_black"]
+shader = ExtResource("3_shader")
+shader_parameter/shadow_color = Color(0.02, 0.12, 0.035, 1)
+shader_parameter/highlight_color = Color(0.18, 0.62, 0.16, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_white"]
+shader = ExtResource("3_shader")
+shader_parameter/shadow_color = Color(0.10, 0.30, 0.08, 1)
+shader_parameter/highlight_color = Color(0.58, 1, 0.42, 1)
+
+[resource]
+script = ExtResource("1_profile")
+reference_texture = ExtResource("2_texture")
+black_material = SubResource("ShaderMaterial_black")
+white_material = SubResource("ShaderMaterial_white")
+display_height = 32.0
+grip_anchor = Vector2(0, -29)

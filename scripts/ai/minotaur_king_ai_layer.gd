@@ -2,10 +2,15 @@ extends "res://scripts/ai/chess_king_ai_layer.gd"
 class_name MinotaurKingAiLayer
 
 const EMPTY_WALL_STUN_PENALTY := 6.0
+const FrontlinePolicy = preload("res://scripts/ai/dupre_frontline_policy.gd")
 
 
 func supports(king_type: StringName) -> bool:
 	return king_type == &"minotaur_king"
+
+
+func accepts_opening_book_action(_model: ChessBoardModel, action: ChessPrimaryAction) -> bool:
+	return not (action.kind == ChessPrimaryAction.Kind.MOVE and action.piece is MinotaurKing and FrontlinePolicy.is_castle(action.piece.coordinate, action.target))
 
 
 func active_ability_is_lethal(action: ChessPrimaryAction, target: ModelPiece) -> bool:
@@ -107,8 +112,17 @@ func _charge_targets(model: ChessBoardModel, origin: Vector2i, occupancy: Dictio
 
 
 func action_policy_bonus(model: ChessBoardModel, action: ChessPrimaryAction, _perspective: String, _tactical_map = null) -> float:
-	if action.kind != ChessPrimaryAction.Kind.ACTIVE_ABILITY or not action.piece is MinotaurKing:
+	if not action.piece is MinotaurKing:
 		return 0.0
+	if action.kind == ChessPrimaryAction.Kind.MOVE:
+		var occupancy := _occupancy(model)
+		var origin_space := FrontlinePolicy.adjacent_empty_in_occupancy(action.piece.coordinate, occupancy)
+		var projected := occupancy.duplicate()
+		projected.erase(action.piece.coordinate)
+		projected.erase(action.target)
+		projected[action.target] = action.piece
+		var target_space := FrontlinePolicy.adjacent_empty_in_occupancy(action.target, projected)
+		return FrontlinePolicy.movement_delta(action.piece.color, action.piece.coordinate, action.target, action.piece.current_hp, action.piece.max_hp, origin_space, target_space, 0.0, _open_lane_score(model, action.target, projected))
 	var target: ModelPiece = model.board[action.target.x][action.target.y]
 	if target == null:
 		return -EMPTY_WALL_STUN_PENALTY
@@ -128,9 +142,14 @@ func action_is_forcing(model: ChessBoardModel, action: ChessPrimaryAction, _pers
 
 func evaluation_bonus(model: ChessBoardModel, perspective: String) -> float:
 	var result := 0.0
+	var occupancy := _occupancy(model)
 	for color in [perspective, model.get_other_color(perspective)]:
 		var king: ModelPiece = model.get_king(color)
-		if not king is MinotaurKing or not (king as MinotaurKing).is_active_ability_ready():
+		if not king is MinotaurKing:
+			continue
+		var activity := FrontlinePolicy.coordinate_score(color, king.coordinate, king.current_hp, king.max_hp, FrontlinePolicy.adjacent_empty_in_occupancy(king.coordinate, occupancy), 0.0, _open_lane_score(model, king.coordinate, occupancy))
+		result += activity if color == perspective else -activity
+		if not (king as MinotaurKing).is_active_ability_ready():
 			continue
 		var pressure := 0.0
 		for target_coordinate in (king as MinotaurKing).get_active_ability_targets():
@@ -139,6 +158,28 @@ func evaluation_bonus(model: ChessBoardModel, perspective: String) -> float:
 				pressure = maxf(pressure, 5.0 if target.is_king else minf(_piece_value(target), 3.0))
 		result += pressure if color == perspective else -pressure
 	return result
+
+
+func _occupancy(model: ChessBoardModel) -> Dictionary:
+	var result := {}
+	for row in model.board:
+		for piece in row:
+			if piece != null:
+				result[piece.coordinate] = piece
+	return result
+
+
+func _open_lane_score(model: ChessBoardModel, origin: Vector2i, occupancy: Dictionary) -> float:
+	var lanes := 0.0
+	for direction in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+		var square: Vector2i = origin + direction
+		var empty := 0
+		while model.is_in_bounds(square.x, square.y) and not occupancy.has(square):
+			empty += 1
+			square += direction
+		if empty >= 2:
+			lanes += 1.0
+	return lanes
 
 
 func _piece_value(piece: ModelPiece) -> float:

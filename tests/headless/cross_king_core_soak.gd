@@ -3,7 +3,8 @@ extends Node
 const KING_TYPES: Array[StringName] = [
 	&"classic_king", &"arakne_king", &"necromancer_king", &"minotaur_king",
 	&"quarterly_initiative_king", &"cannon_king", &"rhetorician_king", &"wraith_king",
-	&"archer_king", &"archer_king_draw", &"archer_king_quiver", &"archer_king_combination", &"archer_king_charge",
+	&"archer_king",
+	&"slime_king",
 ]
 const DEFAULT_SEED := 90420261
 const ARTIFACT_DIRECTORY := "/tmp/crpg_cross_king_core_soak"
@@ -276,8 +277,8 @@ func _matchup_position(white_type: StringName, black_type: StringName) -> ChessP
 	var black := _ready_king(ChessPieceCatalog.create_piece(black_type, "black", Vector2i(0, 0)) as KingPiece)
 	return _position([
 		white, black,
-		Rook.new("white", Vector2i(5, 1)), Bishop.new("white", Vector2i(6, 5)), Knight.new("white", Vector2i(4, 6)), Pawn.new("white", Vector2i(5, 4)),
-		Rook.new("black", Vector2i(2, 6)), Queen.new("black", Vector2i(3, 3)), Knight.new("black", Vector2i(3, 1)), Pawn.new("black", Vector2i(2, 3)),
+		Rook.new("white", Vector2i(5, 1)), Bishop.new("white", Vector2i(6, 5)), Knight.new("white", Vector2i(4, 6)), Pawn.new("white", Vector2i(5, 4)), Pawn.new("white", Vector2i(6, 6)),
+		Rook.new("black", Vector2i(2, 6)), Queen.new("black", Vector2i(3, 3)), Knight.new("black", Vector2i(3, 1)), Pawn.new("black", Vector2i(2, 3)), Pawn.new("black", Vector2i(1, 1)),
 	])
 
 
@@ -316,7 +317,6 @@ func _new_model(position: ChessPosition) -> ChessBoardModel:
 
 func _submit_model_action(model: ChessBoardModel, action: ChessPrimaryAction) -> bool:
 	if action.kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY: return await model.submit_active_ability(action.piece, action.target)
-	if action.kind == ChessPrimaryAction.Kind.ARCHER_CHARGE: return await model.submit_archer_charge(action.piece as ArcherKing)
 	if action.path.size() > 1: return await model.submit_move_path(action.piece, action.path)
 	return await model.submit_move(action.piece, action.target)
 

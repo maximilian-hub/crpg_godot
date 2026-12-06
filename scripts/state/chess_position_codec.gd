@@ -177,8 +177,11 @@ static func _normalize_piece_custom_state(piece: ChessPieceState) -> void:
 		var target = piece.custom_state.get("draw_target", [-1, -1])
 		piece.custom_state["draw_target"] = [int(target[0]), int(target[1])] if target is Array and target.size() == 2 else [-1, -1]
 		piece.custom_state["draw_turns_waited"] = int(piece.custom_state.get("draw_turns_waited", 0))
-		piece.custom_state["charge_level"] = int(piece.custom_state.get("charge_level", 0))
 		piece.custom_state["arrows"] = int(piece.custom_state.get("arrows", 2))
+	elif type_id == &"slime_king":
+		var swallowed = piece.custom_state.get("engulfed_piece", {})
+		piece.custom_state["engulfed_piece"] = swallowed.duplicate(true) if swallowed is Dictionary else {}
+		piece.custom_state["engulf_turns_remaining"] = int(piece.custom_state.get("engulf_turns_remaining", 0))
 	elif type_id == &"cannon_king" and piece.custom_state.has("scheduled_arc_cooldown"):
 		piece.custom_state["scheduled_arc_cooldown"] = int(piece.custom_state.scheduled_arc_cooldown)
 

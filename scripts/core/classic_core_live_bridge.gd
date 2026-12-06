@@ -99,10 +99,6 @@ func submit_active_ability(piece: KingPiece, target: Vector2i) -> bool:
 	return await _submit_matching_action(piece, ChessCoreAction.Kind.ACTIVE_ABILITY, target, [])
 
 
-func submit_archer_charge(piece: ArcherKing) -> bool:
-	return await _submit_matching_action(piece, ChessCoreAction.Kind.ARCHER_CHARGE, piece.coordinate, [])
-
-
 func set_cooldowns_disabled(disabled: bool) -> void:
 	if state != null:
 		state.active_ability_cooldowns_disabled = disabled
@@ -137,9 +133,7 @@ func _submit_matching_action(piece: ModelPiece, kind: ChessCoreAction.Kind, targ
 		return false
 	var quarterly_context = null
 	var rhetorician_context = null
-	if action.kind == ChessCoreAction.Kind.ARCHER_CHARGE and piece is ArcherKing:
-		_present_archer_state_events(result.events)
-	elif action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and piece is ArcherKing:
+	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and piece is ArcherKing:
 		await _present_archer_volley(piece as ArcherKing, result.events)
 	elif action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and piece is QuarterlyInitiativeKing:
 		quarterly_context = await _present_quarterly_ability_started(before, result.state, action, piece as QuarterlyInitiativeKing, result.events)
@@ -149,6 +143,8 @@ func _submit_matching_action(piece: ModelPiece, kind: ChessCoreAction.Kind, targ
 		await _present_cannon_ability(before, result.state, action, piece as CannonKing, result.events)
 	elif action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and piece is WraithKing:
 		await _present_wraith_ability(before, result.state, action, piece as WraithKing, result.events)
+	elif action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and piece is SlimeKing:
+		await _present_slime_ability(before, result.state, action, piece as SlimeKing, result.events)
 	elif action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
 		await _present_active_ability(before, result.state, action, piece as KingPiece, result.events)
 	else:
@@ -346,8 +342,42 @@ func _present_wraith_ability(before: ChessCoreState, after: ChessCoreState, acti
 	await context.wait_for_aftermath()
 
 
+func _present_slime_ability(before: ChessCoreState, after: ChessCoreState, action: ChessCoreAction, king: SlimeKing, events: Array[ChessCoreEvent]) -> void:
+	var before_king := before.piece_by_id(king.piece_id)
+	var is_release := SlimeCoreRules.is_engulfing(before_king)
+	var target_core := before.occupant(action.target)
+	var target := model.find_piece_by_id(target_core.piece_id) if target_core != null else null
+	var ability_id := SlimeKing.RELEASE_ABILITY_ID if is_release else SlimeKing.ACTIVE_ABILITY_ID
+	var ability_name := SlimeKing.RELEASE_ABILITY_NAME if is_release else SlimeKing.ACTIVE_ABILITY_NAME
+	var context = TargetedAbilityContext.new(king, ability_id, ability_name, action.target, target)
+	model.targeted_ability_committed.emit(context)
+	context.close_claims()
+	await context.wait_for_impact()
+	if is_release:
+		for event in events:
+			if event.kind == &"piece_released":
+				await _present_released_piece(event)
+				break
+	elif target != null:
+		var origin := king.coordinate
+		model.board[origin.x][origin.y] = null
+		if model.board[action.target.x][action.target.y] == target:
+			model.board[action.target.x][action.target.y] = null
+		var gate := CompletionGate.new()
+		model.piece_engulfed.emit(king, target, gate)
+		gate.close()
+		await gate.wait_until_released()
+		model.unregister_piece(target)
+		await _present_move(king, origin, action.target, true)
+	_sync_piece_from_core(king, after.piece_by_id(king.piece_id))
+	context.report_effect()
+	await context.wait_for_aftermath()
+	if target != null and is_instance_valid(target):
+		target.free()
+
+
 func submit_reaction_selection(coord: Vector2i) -> bool:
-	if not active or state == null or state.pending_choice == null or state.pending_choice.kind != &"raise_dead" or coord not in state.pending_choice.options:
+	if not active or state == null or state.pending_choice == null or state.pending_choice.kind not in [&"raise_dead", &"split", &"engulf_release"] or coord not in state.pending_choice.options:
 		return false
 	var choice_kind: StringName = state.pending_choice.kind
 	model.pending_reaction.clear()
@@ -361,6 +391,19 @@ func submit_reaction_selection(coord: Vector2i) -> bool:
 	pending_completion_events.append_array(result.events)
 	await _present_reaction_events(result.events, true)
 	await _present_turn_entry_consequences(result.events)
+	if result.status == ChessCoreStepResult.Status.PENDING_CHOICE and result.choice.kind == &"promotion":
+		var promoting_piece := model.find_piece_by_id(result.choice.piece_id)
+		var selected := await model.request_promotion_selection(promoting_piece)
+		var promotion_result := ClassicChessCore.resolve_choice(state, selected)
+		if promotion_result.status not in [ChessCoreStepResult.Status.COMPLETED, ChessCoreStepResult.Status.PENDING_CHOICE]:
+			_record_rejection("released pawn promotion failed to resolve")
+			return false
+		resolution_count += 1
+		var pre_promotion := state
+		state = promotion_result.state
+		pending_completion_events.append_array(promotion_result.events)
+		await _present_promotion(pre_promotion, state, promoting_piece)
+		result = promotion_result
 	if result.status == ChessCoreStepResult.Status.PENDING_CHOICE: return true
 	var completed := pending_completion_events.duplicate()
 	pending_completion_events.clear()
@@ -408,20 +451,23 @@ func _present_primary_transition(before: ChessCoreState, after: ChessCoreState, 
 	elif castle:
 		await _present_castle(piece as KingPiece, origin, action.target)
 	elif piece is ArcherKing and defender != null:
-		var damage_event := _first_damage_event(events, defender.piece_id)
-		var presentation := PieceArrivalContext.new([piece], true, true)
-		model.archer_attack_committed.emit(piece, defender, origin, action.target, presentation)
-		presentation.close_claims()
-		await presentation.wait_for_impact()
-		if damage_event != null:
-			var amount := int(damage_event.data.get("amount", 0))
-			defender.current_hp = int(damage_event.data.get("current_hp", defender.current_hp - amount))
-			model.piece_damaged.emit(defender, amount, defender.current_hp, defender.max_hp)
-			if defender.current_hp <= 0: model.destroy_piece(defender, true)
-		elif after.piece_by_id(defender.piece_id) == null:
-			model.destroy_piece(defender, true)
-		await presentation.wait_for_aftermath()
-		_present_archer_state_events(events)
+		var attack_committed := events.any(func(event: ChessCoreEvent):
+			return event.kind == &"archer_attack_committed" and String(event.data.get("attacker_id", "")) == piece.piece_id
+		)
+		if attack_committed:
+			var damage_event := _first_damage_event(events, defender.piece_id)
+			var presentation := PieceArrivalContext.new([piece], true, true)
+			model.archer_attack_committed.emit(piece, defender, origin, action.target, presentation)
+			presentation.close_claims()
+			await presentation.wait_for_impact()
+			if damage_event != null:
+				var amount := int(damage_event.data.get("amount", 0))
+				defender.current_hp = int(damage_event.data.get("current_hp", defender.current_hp - amount))
+				model.piece_damaged.emit(defender, amount, defender.current_hp, defender.max_hp)
+				if defender.current_hp <= 0: model.destroy_piece(defender, true)
+			elif after.piece_by_id(defender.piece_id) == null:
+				model.destroy_piece(defender, true)
+			await presentation.wait_for_aftermath()
 	elif defender != null and defender.current_hp > piece.attack_power:
 		await _present_damage(piece, defender, _first_damage_event(events, defender.piece_id))
 	elif defender != null and after.piece_by_id(defender.piece_id) == null:
@@ -487,6 +533,8 @@ func _present_reaction_events(events: Array[ChessCoreEvent], include_piece_event
 						model.piece_damaged.emit(damaged, amount, damaged.current_hp, damaged.max_hp)
 			&"piece_summoned":
 				if include_piece_events: await _present_summoned_piece(event)
+			&"piece_released":
+				if include_piece_events: await _present_released_piece(event)
 			&"piece_destroyed":
 				if include_piece_events:
 					var destroyed := model.find_piece_by_id(piece_id)
@@ -590,6 +638,28 @@ func _present_summoned_piece(event: ChessCoreEvent) -> void:
 		piece.free()
 		return
 	await model.announce_piece_summoned(piece)
+
+
+func _present_released_piece(event: ChessCoreEvent) -> void:
+	var coordinate: Vector2i = event.data.get("coordinate", Vector2i(-1, -1))
+	var piece_id := String(event.data.get("piece_id", ""))
+	var core_piece := state.piece_by_id(piece_id)
+	if core_piece == null:
+		return
+	var piece := ChessPieceCatalog.create_piece(core_piece.type_id, core_piece.color, coordinate)
+	if piece == null:
+		return
+	piece.piece_id = piece_id
+	_sync_piece_from_core(piece, core_piece)
+	model._reserve_state_id(piece.piece_id)
+	if not model.add_piece(piece, coordinate):
+		piece.free()
+		return
+	var source := model.find_piece_by_id(String(event.data.get("source_piece_id", ""))) as SlimeKing
+	var gate := CompletionGate.new()
+	model.piece_released.emit(source, piece, gate)
+	gate.close()
+	await gate.wait_until_released()
 
 
 func _present_move(piece: ModelPiece, origin: Vector2i, target: Vector2i, self_propelled := false) -> void:
@@ -904,6 +974,17 @@ func _sync_piece_from_core(piece: ModelPiece, core_piece: ChessCorePiece) -> voi
 			(king as CannonKing).scheduled_arc_cooldown = int(core_piece.custom_state.get("scheduled_arc_cooldown", king.base_cooldown))
 		if king is ArcherKing:
 			(king as ArcherKing).restore_custom_state(core_piece.custom_state)
+		if king is SlimeKing:
+			var slime := king as SlimeKing
+			var was_engulfing := not slime.engulfed_piece.is_empty()
+			slime.restore_custom_state(core_piece.custom_state)
+			if was_engulfing != not slime.engulfed_piece.is_empty():
+				if slime.cooldown_reset_pending:
+					slime.cooldown_scheduled.emit(slime)
+				elif slime.current_cooldown > 0:
+					slime.cooldown_changed.emit(slime, slime.current_cooldown)
+				else:
+					slime.cooldown_ready.emit(slime)
 
 
 func _present_turn_entry_consequences(events: Array[ChessCoreEvent]) -> void:

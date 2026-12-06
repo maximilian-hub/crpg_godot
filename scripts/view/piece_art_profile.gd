@@ -7,6 +7,10 @@ class_name PieceArtProfile
 ## Optional finished White-army artwork. When absent, PieceView renders the
 ## reference texture through the standard White palette shader.
 @export var white_texture: Texture2D
+## Optional authored palette materials. These take precedence over the shared
+## White palette fallback and are duplicated per PieceView.
+@export var black_material: Material
+@export var white_material: Material
 ## Intended physical height in PieceView-local board units. Source textures are
 ## scaled uniformly to this height, so art resolution does not change footprint.
 @export_range(1.0, 256.0, 1.0) var display_height := 64.0
@@ -24,6 +28,10 @@ func texture_for_color(color: String) -> Texture2D:
 	if color == "white" and white_texture != null:
 		return white_texture
 	return reference_texture
+
+
+func material_for_color(color: String) -> Material:
+	return white_material if color == "white" else black_material
 
 
 func texture_scale(texture: Texture2D = null) -> float:

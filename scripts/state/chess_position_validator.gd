@@ -35,6 +35,16 @@ static func validate(position: ChessPosition) -> ChessPositionValidation:
 		if not piece.piece_id.is_empty():
 			if piece_ids.has(piece.piece_id): report.structural_errors.append("Duplicate piece id: %s" % piece.piece_id)
 			piece_ids[piece.piece_id] = true
+		if ChessPieceCatalog.normalize_type_id(piece.type_id) == &"slime_king":
+			var swallowed = piece.custom_state.get("engulfed_piece", {})
+			if swallowed is Dictionary and not swallowed.is_empty():
+				var swallowed_id := String(swallowed.get("id", ""))
+				if swallowed_id.is_empty():
+					report.structural_errors.append("Engulfed piece must have a stable ID.")
+				elif piece_ids.has(swallowed_id):
+					report.structural_errors.append("Duplicate piece id: %s" % swallowed_id)
+				else:
+					piece_ids[swallowed_id] = true
 		if piece.max_hp <= 0 or piece.current_hp < 0 or piece.current_hp > piece.max_hp:
 			report.structural_errors.append("Invalid HP at %s" % piece.coordinate)
 		if piece.stun_timer < 0 or piece.current_cooldown < 0:

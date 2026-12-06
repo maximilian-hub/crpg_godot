@@ -101,7 +101,8 @@ func score(action: ChessPrimaryAction) -> float:
 		_record_component(&"score_total", total_started, action)
 		return result
 	component_started = Time.get_ticks_usec() if detailed_metrics_enabled else 0
-	if creates_new_king_threat(action) and not is_survivable_king_counterattack(action):
+	var tolerates_pressure := _layer_tolerates_king_pressure(action)
+	if creates_new_king_threat(action) and not is_survivable_king_counterattack(action) and not tolerates_pressure:
 		result -= NEW_KING_THREAT_PENALTY
 	var origin := action.piece.coordinate
 	var destination := action.target
@@ -140,7 +141,10 @@ func score(action: ChessPrimaryAction) -> float:
 	if was_attacked and not becomes_attacked and piece_value >= 3.0:
 		result += piece_value * SAFE_RESCUE_MULTIPLIER
 	elif becomes_attacked and piece_value >= 3.0:
-		result -= piece_value * HANGING_DESTINATION_MULTIPLIER
+		# Slime's high-reserve Split posture may retain one controlled hit for
+		# simulation. Price it as risky without treating it like a hanging King;
+		# the authoritative replies and HP evaluation remain decisive.
+		result -= 6.0 if action.piece.is_king and tolerates_pressure else piece_value * HANGING_DESTINATION_MULTIPLIER
 
 	var best_threat := 0.0
 	for coordinate in projected.occupancy:
@@ -153,6 +157,18 @@ func score(action: ChessPrimaryAction) -> float:
 	_record_component(&"tactical_exposure", component_started, action)
 	_record_component(&"score_total", total_started, action)
 	return result
+
+
+func _layer_tolerates_king_pressure(action: ChessPrimaryAction) -> bool:
+	if action.kind != ChessPrimaryAction.Kind.MOVE or not action.piece is KingPiece:
+		return false
+	var layer = ChessKingAiRegistry.layer_for(action.piece.get_position_type_id())
+	if layer == null:
+		return false
+	var projected := projected_map(action)
+	var current_attackers := tactical_map.attack_count(action.piece.coordinate, _other_color(action.piece.color))
+	var projected_attackers := projected.attack_count(action.target, _other_color(action.piece.color))
+	return layer.tolerates_projected_king_pressure(model, action, current_attackers, projected_attackers, projected)
 
 
 ## Performs the expensive, independent score ingredients with scheduler
@@ -497,7 +513,13 @@ func _action_key(action: ChessPrimaryAction) -> String:
 func projected_map(action: ChessPrimaryAction) -> DupreTacticalMap:
 	var key := "%s|%s|%s|%s" % [action.piece.piece_id, action.kind, action.target, action.path]
 	if not _projected_maps.has(key):
-		_projected_maps[key] = tactical_map.project(player._project_board_after(action))
+		# A ranged Archer target is a Draw commitment: neither piece moves and
+		# no material is removed until a later authoritative turn entry.
+		var target: ModelPiece = model.board[action.target.x][action.target.y] if action.kind == ChessPrimaryAction.Kind.MOVE else null
+		if action.piece is ArcherKing and target != null and target.color != action.piece.color:
+			_projected_maps[key] = tactical_map.project(tactical_map.occupancy)
+		else:
+			_projected_maps[key] = tactical_map.project(player._project_board_after(action))
 	return _projected_maps[key]
 
 
