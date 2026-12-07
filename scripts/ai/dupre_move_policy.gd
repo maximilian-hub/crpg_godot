@@ -528,7 +528,7 @@ func direct_king_threat_count_after(action: ChessPrimaryAction) -> int:
 	if king == null:
 		return 0
 	var projected := projected_map(action)
-	var coordinate := action.target if action.kind == ChessPrimaryAction.Kind.MOVE and action.piece == king and _projected_piece_is(projected, action.target, king) else king.coordinate
+	var coordinate := _projected_king_coordinate(projected, king)
 	return projected.attack_count(coordinate, _other_color(color))
 
 
@@ -539,13 +539,20 @@ func comprehensive_king_threat_count_after(action: ChessPrimaryAction) -> int:
 	if king == null:
 		return 999
 	var projected := projected_map(action)
-	var coordinate := action.target if action.kind == ChessPrimaryAction.Kind.MOVE and action.piece == king and _projected_piece_is(projected, action.target, king) else king.coordinate
+	var coordinate := _projected_king_coordinate(projected, king)
 	return player._king_threat_count(king, coordinate, projected.occupancy)
 
 
 func _projected_piece_is(projected: DupreTacticalMap, coordinate: Vector2i, piece: ModelPiece) -> bool:
 	var occupant = projected.occupancy.get(coordinate)
 	return occupant is ModelPiece and occupant == piece
+
+
+func _projected_king_coordinate(projected: DupreTacticalMap, king: ModelPiece) -> Vector2i:
+	var coordinate = projected.piece_coordinates.get(king.piece_id)
+	if coordinate is Vector2i and _projected_piece_is(projected, coordinate, king):
+		return coordinate
+	return king.coordinate
 
 
 func capture_material_swing(action: ChessPrimaryAction) -> float:
@@ -620,7 +627,7 @@ func maximum_direct_king_damage_after(action: ChessPrimaryAction) -> int:
 	if king == null:
 		return 999
 	var projected := projected_map(action)
-	var coordinate := action.target if action.kind == ChessPrimaryAction.Kind.MOVE and action.piece == king and _projected_piece_is(projected, action.target, king) else king.coordinate
+	var coordinate := _projected_king_coordinate(projected, king)
 	var result := 0
 	for attacker in projected.attackers(coordinate, _other_color(color)):
 		result = maxi(result, int(attacker.attack_power))

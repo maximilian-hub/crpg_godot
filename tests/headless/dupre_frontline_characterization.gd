@@ -11,6 +11,7 @@ func _ready() -> void:
 	_test_shared_activity_curve()
 	_test_frontliners_decline_book_castling()
 	_test_slime_engulf_priorities()
+	_test_slime_engulf_escape_projection()
 	_test_controlled_slime_exposure()
 	_test_minotaur_activity_policy()
 	_test_pure_slime_choice_safety()
@@ -49,6 +50,40 @@ func _test_slime_engulf_priorities() -> void:
 	var threatened_ally := SlimePolicy.engulf_value(&"rook", "white", "white", true, 4, 0)
 	_expect(enemy_queen > enemy_pawn, "Engulf values temporary removal of a Queen above a disposable Pawn")
 	_expect(safe_ally < 0.0 and threatened_ally > safe_ally, "Engulf avoids safe allies but recognizes a major-piece rescue")
+
+
+func _test_slime_engulf_escape_projection() -> void:
+	var slime := SlimeKing.new("white", Vector2i(4, 4)); slime.set_cooldown(0); slime.initial_cooldown_turn_pending = false
+	var escape_pawn := Pawn.new("white", Vector2i(3, 4))
+	var unsafe_pawn := Pawn.new("white", Vector2i(4, 5))
+	var checking_knight := Knight.new("black", Vector2i(6, 5))
+	var destination_knight := Knight.new("black", Vector2i(6, 4))
+	var model := _model([slime, escape_pawn, unsafe_pawn, checking_knight, destination_knight, ClassicKing.new("black", Vector2i(0, 0))])
+	var cpu := ChessCpuPlayer.new(); cpu.model = model; add_child(cpu); cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, "white")
+	var policy := DupreMovePolicy.new(cpu)
+	var safe_engulf := ChessPrimaryAction.new(ChessPrimaryAction.Kind.ACTIVE_ABILITY, slime, escape_pawn.coordinate)
+	var unsafe_engulf := ChessPrimaryAction.new(ChessPrimaryAction.Kind.ACTIVE_ABILITY, slime, unsafe_pawn.coordinate)
+	var projected := policy.projected_map(safe_engulf)
+	_expect(projected.occupancy.get(escape_pawn.coordinate) == slime and not projected.occupancy.has(Vector2i(4, 4)), "Engulf projection relocates the Slime and removes its target without mutating live coordinates")
+	_expect(slime.coordinate == Vector2i(4, 4) and model.board[3][4] == escape_pawn, "Engulf projection leaves the live game state untouched")
+	_expect(policy.direct_king_threat_count_after(safe_engulf) == 0 and policy.comprehensive_king_threat_count_after(safe_engulf) == 0, "safe Engulf escape evaluates danger at the Slime's projected destination")
+	_expect(policy.direct_king_threat_count_after(unsafe_engulf) > 0 and policy.maximum_direct_king_damage_after(unsafe_engulf) > 0, "Engulf into an attacked destination remains unsafe")
+	cpu.free()
+	model.free()
+
+	var releasing_slime := SlimeKing.new("white", Vector2i(4, 4))
+	var stored_pawn := ChessCorePiece.new(); stored_pawn.type_id = &"pawn"; stored_pawn.piece_id = "stored-pawn"; stored_pawn.color = "white"; stored_pawn.coordinate = Vector2i(4, 5)
+	releasing_slime.engulfed_piece = SlimeCoreRules.snapshot_piece(stored_pawn)
+	var ray_rook := Rook.new("black", Vector2i(4, 7))
+	model = _model([releasing_slime, ray_rook, ClassicKing.new("black", Vector2i(0, 0))])
+	cpu = ChessCpuPlayer.new(); cpu.model = model; add_child(cpu); cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, "white")
+	policy = DupreMovePolicy.new(cpu)
+	var spit_out := ChessPrimaryAction.new(ChessPrimaryAction.Kind.ACTIVE_ABILITY, releasing_slime, Vector2i(4, 5))
+	projected = policy.projected_map(spit_out)
+	_expect(projected.occupancy.get(Vector2i(4, 4)) == releasing_slime and projected.occupancy.get(Vector2i(4, 5)) is ChessCorePiece, "Spit Out projection keeps the Slime in place and adds a lightweight pure-data occupancy blocker")
+	_expect(policy.direct_king_threat_count_after(spit_out) == 0, "Spit Out projection recognizes a released piece blocking an immediate attack ray")
+	cpu.free()
+	model.free()
 
 
 func _test_controlled_slime_exposure() -> void:

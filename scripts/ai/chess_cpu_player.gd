@@ -535,6 +535,21 @@ func _project_board_after(action: ChessPrimaryAction) -> Dictionary:
 		var spike_target: ModelPiece = model.board[action.target.x][action.target.y]
 		if spike_target != null and spike_target.current_hp <= ArakneKing.SPIKE_BURST_DAMAGE:
 			projected.erase(action.target)
+	elif action.piece is SlimeKing:
+		if action.piece.engulfed_piece.is_empty():
+			# Engulf removes the adjacent piece and relocates the Slime King onto
+			# that square.  This cheap projection is used only for tactical
+			# geometry; the authoritative core still decides whether the action
+			# settles and what state it produces.
+			projected.erase(origin)
+			projected.erase(action.target)
+			projected[action.target] = action.piece
+		else:
+			# Spit Out does not move the Slime.  Restore a pure-data occupant so
+			# both legacy visibility and pure-core attack queries see the blocker;
+			# this does not construct a live ModelPiece or add anything to the tree.
+			var released := SlimeCoreRules.restore_snapshot(action.piece.engulfed_piece, action.target)
+			projected[action.target] = released if released != null else {"color": action.piece.engulfed_piece.get("color", action.piece.color)}
 	elif action.piece is MinotaurKing:
 		var charge_target: ModelPiece = model.board[action.target.x][action.target.y]
 		var destination := action.target

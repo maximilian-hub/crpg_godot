@@ -65,7 +65,11 @@ func describe_ability_action(model: ChessBoardModel, action: ChessPrimaryAction,
 	effect.target_coordinate = target.coordinate
 	effect.kind = AbilityEffect.Kind.FORCED_MOVEMENT
 	effect.certainty = AbilityEffect.Certainty.SIMULATION_REQUIRED
-	effect.metadata = {"temporary_removal": true, "high_impact": target.is_king or _piece_value(target) >= 5.0}
+	effect.metadata = {
+		"temporary_removal": true,
+		"source_relocation": action.piece.engulfed_piece.is_empty(),
+		"high_impact": target.is_king or _piece_value(target) >= 5.0,
+	}
 	return [effect]
 
 
