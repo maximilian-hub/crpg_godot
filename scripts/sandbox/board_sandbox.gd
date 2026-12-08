@@ -894,6 +894,8 @@ func _refresh_record_panel() -> void:
 					thinking_ms, replies, rate, int(telemetry.get("exact_root_candidates", 0)),
 					int(telemetry.get("incomplete_root_candidates", 0)), int(telemetry.get("pruned_root_candidates", 0)),
 				]
+				if int(telemetry.get("refuted_root_candidates", 0)) > 0:
+					details += " / %d refuted" % int(telemetry.refuted_root_candidates)
 				details += "\n%s · max uninterrupted %.2f ms%s" % [
 					String(telemetry.get("selected_status", "unknown")),
 					float(telemetry.get("maximum_uninterrupted_usec", 0)) / 1000.0,

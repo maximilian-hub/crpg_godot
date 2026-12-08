@@ -1,0 +1,210 @@
+{
+  "schema": "crpg_dupre_fixed_work_fixture",
+  "version": 1,
+  "source": {
+    "record": "laptop_player_cannon_v_dupre_QI_endgame",
+    "frame": 100
+  },
+  "position": {
+    "autonomous_entities": [
+      {
+        "coordinate": [
+          5,
+          5
+        ],
+        "custom": {
+          "landing_turn": 52
+        },
+        "id": "entity_39",
+        "owner_color": "white",
+        "source_piece_id": "",
+        "target_piece_id": "",
+        "type": "arc_mortar"
+      }
+    ],
+    "battle": {
+      "defeated_king_colors": [],
+      "over": false,
+      "result": ""
+    },
+    "board": {
+      "columns": 8,
+      "rows": 8,
+      "type": "default"
+    },
+    "current_turn": "black",
+    "global_turn_number": 49,
+    "last_move": {
+      "from": [
+        6,
+        4
+      ],
+      "piece_color": "black",
+      "piece_type": "quarterly_initiative_king",
+      "to": [
+        7,
+        4
+      ]
+    },
+    "lunacy": {
+      "black": 0,
+      "socratic_turns": {
+        "black": 0,
+        "white": 0
+      },
+      "white": 0
+    },
+    "next_state_id": 40,
+    "pieces": [
+      {
+        "attack_power": 1,
+        "color": "white",
+        "cooldown_reset_pending": false,
+        "coordinate": [
+          0,
+          2
+        ],
+        "current_cooldown": 0,
+        "current_hp": 1,
+        "custom": {},
+        "granted_movement_types": [],
+        "has_moved": false,
+        "id": "piece_38",
+        "initial_cooldown_turn_pending": false,
+        "max_hp": 1,
+        "stun_timer": 0,
+        "stunned": false,
+        "type": "queen"
+      },
+      {
+        "attack_power": 1,
+        "color": "white",
+        "cooldown_reset_pending": true,
+        "coordinate": [
+          0,
+          3
+        ],
+        "current_cooldown": 0,
+        "current_hp": 1,
+        "custom": {
+          "scheduled_arc_cooldown": 3
+        },
+        "granted_movement_types": [],
+        "has_moved": true,
+        "id": "piece_33",
+        "initial_cooldown_turn_pending": false,
+        "max_hp": 5,
+        "stun_timer": 0,
+        "stunned": false,
+        "type": "cannon_king"
+      },
+      {
+        "attack_power": 1,
+        "color": "white",
+        "cooldown_reset_pending": false,
+        "coordinate": [
+          1,
+          3
+        ],
+        "current_cooldown": 0,
+        "current_hp": 1,
+        "custom": {},
+        "granted_movement_types": [],
+        "has_moved": true,
+        "id": "piece_28",
+        "initial_cooldown_turn_pending": false,
+        "max_hp": 1,
+        "stun_timer": 0,
+        "stunned": false,
+        "type": "queen"
+      },
+      {
+        "attack_power": 1,
+        "color": "white",
+        "cooldown_reset_pending": false,
+        "coordinate": [
+          6,
+          7
+        ],
+        "current_cooldown": 0,
+        "current_hp": 1,
+        "custom": {},
+        "granted_movement_types": [],
+        "has_moved": false,
+        "id": "piece_24",
+        "initial_cooldown_turn_pending": false,
+        "max_hp": 1,
+        "stun_timer": 0,
+        "stunned": false,
+        "type": "pawn"
+      },
+      {
+        "attack_power": 1,
+        "color": "black",
+        "cooldown_reset_pending": false,
+        "coordinate": [
+          7,
+          4
+        ],
+        "current_cooldown": 0,
+        "current_hp": 1,
+        "custom": {},
+        "granted_movement_types": [],
+        "has_moved": true,
+        "id": "piece_34",
+        "initial_cooldown_turn_pending": false,
+        "max_hp": 4,
+        "stun_timer": 0,
+        "stunned": false,
+        "type": "quarterly_initiative_king"
+      }
+    ],
+    "random_states": {
+      "archer_volley": "-3362242260916404402",
+      "lunacy": "-5695496980596697703",
+      "wraith_curse_mark": "-959874806910194989"
+    },
+    "rules": {
+      "active_ability_cooldowns_disabled": false
+    },
+    "schema": "crpg_chess_position",
+    "tile_effects": [],
+    "version": 5
+  },
+  "expected_selected": {
+    "from": [
+      7,
+      4
+    ],
+    "kind": 0,
+    "path": [
+      [
+        7,
+        5
+      ]
+    ],
+    "piece_type": "quarterly_initiative_king",
+    "target": [
+      7,
+      5
+    ]
+  },
+  "fixed_work": {
+    "candidate_limit": 6,
+    "max_reply_leaves": 48,
+    "think_budget_msec": -1
+  },
+  "review_context": {
+    "seed": 1,
+    "settings": {
+      "think_seconds": 7,
+      "unlimited_replies": false,
+      "unlimited_time": false
+    },
+    "settled_history": [],
+    "own_actions": [],
+    "history_label": "position-only boundary regression; recorded pre-decision RNG and king-safety state; book off",
+    "king_safety_turns": 2,
+    "rng_state": "6844932353678761266"
+  }
+}

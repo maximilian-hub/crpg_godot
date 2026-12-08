@@ -186,6 +186,12 @@ static func legal_actions(state: ChessCoreState, color: String) -> Array[ChessCo
 ## command-facing legal_actions(), this may query either color without changing
 ## the state or pretending that color owns the current turn.
 static func analysis_actions(state: ChessCoreState, color: String) -> Array[ChessCoreAction]:
+	return _collect_actions(state, color, false)
+
+
+## The turn-pass check needs only the first witness. Keep its legality, path
+## handling and ability enumeration identical to a normal full query.
+static func _collect_actions(state: ChessCoreState, color: String, first_only: bool) -> Array[ChessCoreAction]:
 	var result: Array[ChessCoreAction] = []
 	if state == null or state.battle_over or state.pending_choice != null or color not in ["white", "black"]:
 		return result
@@ -223,6 +229,7 @@ static func analysis_actions(state: ChessCoreState, color: String) -> Array[Ches
 				action.target = path.back()
 				action.path.assign(path)
 				result.append(action)
+				if first_only: return result
 		else:
 			for path in movement_paths:
 				var target: Vector2i = path.back()
@@ -233,6 +240,7 @@ static func analysis_actions(state: ChessCoreState, color: String) -> Array[Ches
 				action.target = target
 				action.path = [target]
 				result.append(action)
+				if first_only: return result
 		var rules = ChessCoreKingRules.for_type(piece.type_id)
 		if rules != null and _ability_ready(state, piece):
 			for target in rules.active_targets(state, piece):
@@ -243,6 +251,7 @@ static func analysis_actions(state: ChessCoreState, color: String) -> Array[Ches
 				action.from = piece.coordinate
 				action.target = target
 				result.append(action)
+				if first_only: return result
 	return result
 
 
@@ -1581,8 +1590,19 @@ static func _advance_cooldown(state: ChessCoreState, piece: ChessCorePiece, even
 		_append_event(events, emit_events, event_kind, {"piece_id": piece.piece_id, "value": piece.current_cooldown})
 
 
+static func _turn_has_legal_action(state: ChessCoreState) -> bool:
+	var profile := state.performance_metrics != null and state.performance_metrics.detailed_analysis_enabled
+	var started := Time.get_ticks_usec() if profile else 0
+	var actions := _collect_actions(state, state.current_turn, true)
+	if profile:
+		state.performance_metrics.pass_probe_usec += Time.get_ticks_usec() - started
+		state.performance_metrics.pass_probe_count += 1
+		state.performance_metrics.pass_probe_actions_built += actions.size()
+	return not actions.is_empty()
+
+
 static func _resolve_forced_passes(state: ChessCoreState, events: Array[ChessCoreEvent], emit_events := true) -> void:
-	while not state.battle_over and legal_actions(state, state.current_turn).is_empty():
+	while not state.battle_over and not _turn_has_legal_action(state):
 		var created_turn_entry_context := not state.resolution_context.has("action_owner")
 		if created_turn_entry_context:
 			state.resolution_context = {"action_owner": state.current_turn}

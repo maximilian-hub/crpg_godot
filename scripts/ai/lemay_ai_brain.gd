@@ -387,6 +387,7 @@ func _begin_profile(root_action_count: int) -> void:
 		"invalid_root_candidates": 0,
 		"alpha_beta_cutoffs": 0,
 		"yield_count": 0,
+		"cooperative_wait_usec": 0,
 		"fallback_used": false,
 		"selected_status": &"none",
 		"thinking_usec": 0,
@@ -458,7 +459,9 @@ func _cooperate() -> int:
 	await player.get_tree().process_frame
 	_slice_started_usec = Time.get_ticks_usec()
 	if player.decision_trace.is_valid(): player.decision_trace.call(&"resume")
-	return _slice_started_usec - wait_started
+	var waited := _slice_started_usec - wait_started
+	last_profile.cooperative_wait_usec += waited
+	return waited
 
 
 func _budget_exhausted() -> bool:

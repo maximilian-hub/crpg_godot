@@ -4,6 +4,9 @@ class_name ChessCorePerformanceMetrics
 ## Fine-grained timers add Time calls inside hot loops, so normal gameplay keeps
 ## them off. Performance harnesses explicitly enable them.
 var detailed_analysis_enabled := false
+var pass_probe_count := 0
+var pass_probe_actions_built := 0
+var pass_probe_usec := 0
 var state_copy_count := 0
 var state_copy_usec := 0
 var maximum_state_copy_usec := 0
@@ -72,6 +75,9 @@ func record_ordered_pieces(elapsed_usec: int, cache_hit: bool) -> void:
 
 func snapshot() -> Dictionary:
 	return {
+		"pass_probe_count": pass_probe_count,
+		"pass_probe_actions_built": pass_probe_actions_built,
+		"pass_probe_usec": pass_probe_usec,
 		"state_copy_count": state_copy_count,
 		"state_copy_usec": state_copy_usec,
 		"average_state_copy_usec": float(state_copy_usec) / float(state_copy_count) if state_copy_count > 0 else 0.0,

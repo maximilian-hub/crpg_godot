@@ -159,6 +159,23 @@ Non-Negotiable Constraints
 Recommended Next Steps
 ----------------------
 
+Current decision: keep one authoritative GDScript rules core for play and
+simulation, and keep Dupre's policy in GDScript. A full C++ port is not a
+planned milestone. Using a worker to free the main thread and using native
+code to make a calculation cheaper are separate decisions; neither requires
+the other.
+
+Use the existing games in saved_matches/ to find out where
+Dupre needs better judgment and where he needs more work per turn. Use the
+existing telemetry first (tools/REPLAY_PERFORMANCE_TELEMETRY.md); a larger
+analytics system or another batch of recordings is not a prerequisite.
+
+First replay-driven core optimization: turn resolution uses the ordinary
+legal-action generator in first-action-only mode for its forced-pass test.
+Full legal lists, including path identity, remain available to search and
+execution. The benchmark in tools/compare_dupre_reply_cost.py checks search
+equivalence at fixed work separately from coverage at a five-second deadline.
+
 Completed foundation: Dupre now records isolated pure-core state-copy and
 resolution costs per search, including action-kind and king-type buckets, silent
 event counts, and maximum copy duration. Its existing search profile continues
@@ -263,11 +280,13 @@ safe, losing, or lethal.
    locate representative games, form a specific hypothesis, and then add a
    behavioral fixture or controlled experiment.
 
-2. Profile full representative matches and optimize measured hotspots.
-   The next useful sample is not another synthetic architecture migration: run
-   fixed-seed Classic and mixed-king matches, compare endgame and middlegame
-   profiles, and identify whether state copying, resolution, legal generation,
-   tactical maps, or policy projection now dominates actual turns.
+2. Reproduce representative decisions before choosing an optimization.
+   Distinguish three failures: Dupre never considered a sensible move, he
+   considered it but misjudged the outcome, or he ran out of time to verify
+   it. A fallback alone does not establish a blunder. Use fixed-work runs to
+   measure the cost of the same analysis; use fixed-time runs to see which
+   replies he verifies and which move he plays. Compare like settings and
+   use controlled matches to check findings from the recordings.
 
 3. Optimize the GDScript core before porting it.
    Reuse per-state legal actions and tactical summaries, avoid unnecessary
@@ -286,19 +305,19 @@ safe, losing, or lethal.
    in place. Extend them only from observed games, with fixtures which permit
    several sensible moves rather than demanding one brittle exact action.
 
-5. Prototype bounded worker search.
-   Copy one settled position on the main thread, use isolated state and RNG per
-   worker, return data only, cancel on position-revision changes, and retain
-   conservative desktop/mobile worker limits. No worker may touch Nodes.
+5. If main-thread contention remains a problem, try one GDScript worker.
+   Hand it a settled position with private state, RNG, caches and counters.
+   Return data only; cancel stale work and check the position revision before
+   accepting an answer. No worker may touch Nodes. Test several search workers
+   only if one is insufficient; preserve timeout safety and check sustained
+   frame pacing and heat on a real phone.
 
-6. Run one narrow native experiment after profiling.
-   Port only a stable measured hotspot—such as state copying, attack-map
-   construction, or legal movement generation—to a GDExtension. Compare fixed
-   work against optimized GDScript before considering a broader native port.
-
-Do not rewrite the entire core in C++ merely because native code may be faster.
-The GDScript core is currently easier to evolve as king mechanics change. Native
-code should earn its maintenance cost through a focused, reproducible benchmark.
+6. If a stable computation dominates across positions, try one native routine.
+   Compare a GDExtension implementation with optimized GDScript, including
+   the cost of passing data across the boundary. Expand only if whole turns
+   improve materially on desktop and Android and replay/rules parity holds.
+   Faster microbenchmarks alone do not justify another platform build or
+   moving frequently tuned king strategy out of GDScript.
 
 
 Validation Pointers

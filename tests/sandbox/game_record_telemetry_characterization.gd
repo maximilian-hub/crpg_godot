@@ -9,7 +9,8 @@ func _ready() -> void:
 	var profile := {
 		"budget_usec": 5000000, "thinking_usec": 4980000, "root_action_count": 30,
 		"prepared_root_candidates": 10, "exact_root_candidates": 3, "pruned_root_candidates": 2,
-		"incomplete_root_candidates": 5, "invalid_root_candidates": 0,
+		"incomplete_root_candidates": 4, "invalid_root_candidates": 0,
+		"refuted_root_candidates": 1, "refuted_outstanding_replies": 12, "countercapture_extra_replies": 8,
 		"evaluated_reply_count": 120, "total_available_replies": 300,
 		"legal_action_generation_count": 44, "legal_action_generation_usec": 410000,
 		"state_copy_count": 130, "state_copy_usec": 520000, "maximum_state_copy_usec": 9000,
@@ -33,6 +34,8 @@ func _ready() -> void:
 	_check(telemetry_usec < 500000, "compact telemetry extraction remains negligible relative to an AI turn", failures)
 	var frames: Array = [{"ai": {"performance": compact}}, {"ai": {"performance": compact}}]
 	var summary := Telemetry.summarize_frames(frames)
+	_check(summary.refuted_roots == 2 and compact.refuted_outstanding_replies == 12, "refutations remain distinct from exact and ordinary pruned roots", failures)
+	_check(compact.countercapture_extra_replies == 8, "saved turns retain the number of extra defensive verification replies", failures)
 	_check(summary.turns == 2 and summary.search_turns == 2 and summary.evaluated_replies == 240 and summary.fallback_turns == 2 and summary.unverified_turns == 2, "record summary aggregates compact AI turns", failures)
 	_check(is_equal_approx(float(summary.replies_per_second), 240.0 * 1000000.0 / 9960000.0), "record summary reports fixed-budget search throughput", failures)
 

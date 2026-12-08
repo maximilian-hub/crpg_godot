@@ -605,6 +605,32 @@ func captures_current_king_attacker(action: ChessPrimaryAction) -> bool:
 	return false
 
 
+## A search nomination, not a safety proof. Use the king layer's immediate
+## effect and projected landing (Spike Burst needn't move its caster).
+func ability_countercapture(action: ChessPrimaryAction, checkers: Array) -> Dictionary:
+	if checkers.is_empty() or action.kind != ChessPrimaryAction.Kind.ACTIVE_ABILITY or action.piece != model.get_king(color):
+		return {}
+	var target: ModelPiece = model.board[action.target.x][action.target.y]
+	if target == null or target.is_king or target not in checkers: return {}
+	var certain_kill := false
+	for effect in action_effects(action):
+		if (effect.source_piece_id == action.piece.piece_id and effect.target_piece_id == target.piece_id
+				and effect.trigger == DupreAbilityEffect.Trigger.ACTIVE and effect.kind == DupreAbilityEffect.Kind.DAMAGE
+				and effect.certainty == DupreAbilityEffect.Certainty.CERTAIN and effect.ready_in_turn_entries == 0 and effect.lethal):
+			certain_kill = true
+			break
+	if not certain_kill: return {}
+	var projected := projected_map(action)
+	if projected.piece_coordinates.has(target.piece_id) or not projected.piece_coordinates.has(action.piece.piece_id): return {}
+	var landing: Vector2i = projected.piece_coordinates[action.piece.piece_id]
+	var attackers := projected.attackers(landing, _other_color(color))
+	var damage := maximum_direct_king_damage_after(action)
+	if damage >= action.piece.current_hp or (damage > 0 and _piece_value(target) < 3.0): return {}
+	if comprehensive_king_threat_count_after(action) > attackers.size(): return {}
+	return {"checker": target.piece_id, "value": _piece_value(target), "caster": action.piece.piece_id,
+		"hp": action.piece.current_hp, "landing": landing}
+
+
 func is_survivable_king_counterattack(action: ChessPrimaryAction) -> bool:
 	var king: ModelPiece = model.get_king(color)
 	if king == null or action.piece != king or not captures_current_king_attacker(action):

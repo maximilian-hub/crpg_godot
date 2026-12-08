@@ -6,6 +6,8 @@ const VERSION := 1
 const COUNTER_KEYS: Array[StringName] = [
 	&"root_action_count", &"prepared_root_candidates", &"exact_root_candidates",
 	&"pruned_root_candidates", &"incomplete_root_candidates", &"invalid_root_candidates",
+	&"refuted_root_candidates", &"refuted_outstanding_replies",
+	&"countercapture_extra_replies",
 	&"evaluated_reply_count", &"total_available_replies", &"legal_action_generation_count",
 	&"state_copy_count", &"core_resolution_count", &"evaluation_count", &"yield_count",
 	&"silent_event_count", &"policy_reactions_resolved",
@@ -57,6 +59,7 @@ static func summarize_frames(frames: Array) -> Dictionary:
 	var search_thinking_usec := 0
 	var search_replies := 0
 	var exact := 0
+	var refuted := 0
 	var incomplete := 0
 	var fallbacks := 0
 	var unverified := 0
@@ -81,6 +84,7 @@ static func summarize_frames(frames: Array) -> Dictionary:
 			search_thinking_usec += thinking
 			search_replies += replies
 		exact += int(telemetry.get("exact_root_candidates", 0))
+		refuted += int(telemetry.get("refuted_root_candidates", 0))
 		incomplete += int(telemetry.get("incomplete_root_candidates", 0))
 		fallbacks += int(bool(telemetry.get("fallback_used", false)))
 		unverified += int(bool(telemetry.get("unverified", false)))
@@ -102,7 +106,7 @@ static func summarize_frames(frames: Array) -> Dictionary:
 		"evaluated_replies": total_replies, "search_turns": search_turns,
 		"search_thinking_usec": search_thinking_usec, "search_replies": search_replies,
 		"replies_per_second": _rate(search_replies, search_thinking_usec),
-		"exact_roots": exact, "incomplete_roots": incomplete, "fallback_turns": fallbacks,
+		"exact_roots": exact, "refuted_roots": refuted, "incomplete_roots": incomplete, "fallback_turns": fallbacks,
 		"unverified_turns": unverified, "maximum_uninterrupted_usec": maximum_uninterrupted_usec,
 		"component_usec": component_usec, "lowest_throughput_frames": worst,
 	}

@@ -13,6 +13,7 @@ func _ready() -> void:
 	_test_minotaur_charge_and_self_stun()
 	_test_rhetorician_forced_movement()
 	_test_necromancer_summons()
+	_test_core_summon_assessment()
 	_test_positional_and_scheduled_abilities()
 	if failures.is_empty():
 		print("DUPRE QUIESCENCE CHARACTERIZATION: PASS (", checks, " checks)")
@@ -86,6 +87,73 @@ func _test_necromancer_summons() -> void:
 	var block := _classify_ability(danger_model, danger_necro, Vector2i(6, 4))
 	_expect(int(block.category) == QuiescencePolicy.Category.CRITICAL and block.reason == &"emergency_king_block", "Bone Pawn that removes a current King attacker is a critical extension")
 	danger_model.free()
+
+
+func _test_core_summon_assessment() -> void:
+	var model := _empty_model()
+	var necro := NecromancerKing.new("white", Vector2i(7, 0))
+	var arakne := ArakneKing.new("black", Vector2i(3, 5))
+	_add(model, [necro, arakne, Pawn.new("white", Vector2i(4, 7)), Queen.new("black", Vector2i(3, 3))])
+	var state: ChessCoreState = ClassicChessCore.import_position(model.capture_position()).state
+	var king := state.piece_by_id(necro.piece_id)
+	var spider := state.piece_by_id(arakne.piece_id)
+	spider.current_cooldown = 0
+	spider.cooldown_reset_pending = false
+	var snapshot := ChessPositionCodec.to_json(ClassicChessCore.export_position(state), false)
+	# At (4,4) the active pawn forks queen and king, but is undefended
+	# and vulnerable to ready Spike Burst. Neither penalty erases the fork.
+	_check_core_summon(state, king, Vector2i(4, 4), true, -0.24)
+	_check_core_summon(state, king, Vector2i(4, 3), false, -4.64)
+	# The same target square can hold a different piece. Attacking only a
+	# bishop earns placement points but does not force search.
+	var queen := state.occupant(Vector2i(3, 3))
+	queen.type_id = &"bishop"
+	_check_core_summon(state, king, Vector2i(4, 2), false, -2.88)
+	queen.type_id = &"queen"
+	_check_core_summon(state, king, king.coordinate, false, -100000.0)
+	_check_core_summon(state, king, Vector2i(0, 7), false, -100000.0)
+	var reaction := ChessCoreChoice.new()
+	reaction.piece_id = king.piece_id
+	reaction.options = [Vector2i(4, 4), Vector2i(4, 3)]
+	_expect(DupreClassicCoreBackend._best_raise_dead_target(state, reaction) == Vector2i(4, 3),
+		"sick reaction pawn gets no credit for immediately forking the queen and king")
+	_expect(snapshot == ChessPositionCodec.to_json(ClassicChessCore.export_position(state), false),
+		"analyzing multiple projections does not modify the authoritative position")
+	spider.current_cooldown = 1
+	_check_core_summon(state, king, Vector2i(4, 4), true, 5.76)
+	model.free()
+
+	model = _empty_model()
+	necro = NecromancerKing.new("black", Vector2i(0, 4))
+	_add(model, [necro, ClassicKing.new("white", Vector2i(7, 7)), Rook.new("white", Vector2i(7, 4))])
+	state = ClassicChessCore.import_position(model.capture_position()).state
+	king = state.piece_by_id(necro.piece_id)
+	_check_core_summon(state, king, Vector2i(1, 4), true, 26.20)
+	# Symmetric positional scores with no immediate enemy attack: first option wins.
+	reaction.piece_id = king.piece_id
+	reaction.options = [Vector2i(1, 5), Vector2i(1, 2)]
+	_expect(DupreClassicCoreBackend._best_raise_dead_target(state, reaction) == Vector2i(1, 5),
+		"Raise Dead preserves option order for equal scores")
+	reaction.options.reverse()
+	_expect(DupreClassicCoreBackend._best_raise_dead_target(state, reaction) == Vector2i(1, 2),
+		"Raise Dead tie-break is not coordinate sorting")
+	model.free()
+
+
+func _check_core_summon(state: ChessCoreState, king: ChessCorePiece, target: Vector2i, forcing: bool, score: float) -> void:
+	var action := ChessCoreAction.new()
+	action.kind = ChessCoreAction.Kind.ACTIVE_ABILITY
+	action.piece_id = king.piece_id
+	action.color = king.color
+	action.from = king.coordinate
+	action.target = target
+	var classification := DupreClassicCoreBackend.classify_quiescence(state, action)
+	_expect(classification.category == int(forcing) and classification.reason == (&"consequential_summon" if forcing else &"quiet_summon"),
+		"core extension category and reason at %s" % target)
+	_expect(is_equal_approx(float(classification.priority), score + (15000.0 if forcing else 0.0)),
+		"unchanged core summon priority at %s: %s" % [target, classification.priority])
+	_expect(DupreClassicCoreBackend._reply_class(state, action) == int(forcing),
+		"forcing-only ordering agrees with the scored extension at %s" % target)
 
 
 func _test_positional_and_scheduled_abilities() -> void:

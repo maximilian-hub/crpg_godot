@@ -165,6 +165,21 @@ Dupre then advances reply analysis round-robin across root candidates:
 * alpha-beta cutoffs when a candidate is already no better than a completed
   alternative.
 
+A king's active ability can also be a defense: Charge can remove a checking
+queen, and Spike Burst can remove a checker without moving Arakne. If the
+settled simulation confirms the expected removal and landing against a rook
+or queen, one such candidate may earn extra reply checks. Each extra check
+is matched by a reply spent on another candidate in the same breadth round.
+Observed loss stops the extra allocation. Being singled out for examination
+does not increase the move's score or its priority in a timeout fallback.
+
+If a settled opponent reply actually wins the battle, Dupre stops searching
+that candidate immediately. “Refuted” records the winning reply and its path;
+it is not counted as a fully searched candidate. A predicted loss, even a huge
+negative score, isn't enough. If all usable shortlisted moves are refuted, he
+tries an unsearched, policy-ranked legal alternative if available, explicitly
+unverified. With no such alternative he reports a known losing fallback.
+
 This prevents legal-action order from deciding which move happens to receive
 useful analysis before timeout.
 
@@ -204,7 +219,9 @@ is never silently promoted to an exact score.
 
 9. Select an exact result or an honest fallback
 
-An exact candidate has completed all required opponent replies. Dupre chooses
+Dupre marks a candidate exact as soon as its last required reply finishes,
+even if the budget expires before he visits that candidate again. Finishing
+only the forcing replies is not enough if quiet replies remain. Dupre chooses
 among tactically near-equal exact candidates using the purposeful policy, which
 allows chess style and activity to matter after tactical safety is established.
 
@@ -213,6 +230,14 @@ if they were exact. If no root completes, Dupre uses a classified breadth-first
 fallback. Known terminal or severe losses are disfavored; complete forcing-reply
 coverage, mandatory tactical purpose, policy score, and stable source order
 guide the fallback. Diagnostics explicitly mark this choice as unverified.
+
+A narrow exception applies to an ordinary rook or queen hit for one king HP
+when the opposing king still has at least two HP left. If an examined reply
+actually removes the attacker for a net loss of at least three material points,
+Dupre prefers a move of that same piece in the same risk band whose forcing
+replies were screened without a comparable loss. Without that evidence he
+keeps the original priority. This does not change verified choices, emergency
+defenses, or the priority of cheap king damage.
 
 
 Budgets and Main-Thread Responsiveness
@@ -248,7 +273,10 @@ Dupre currently registers these king types:
 * Classic — generic rules-compatible support.
 * Arakne — enhanced Spike Burst threats and path-preserving Skitter simulation.
 * Necromancer — enhanced summon placement, Raise Dead settlement, Bone Pawn
-  consequences, and exchange adjustments.
+  consequences, and exchange adjustments. In pure-core tactical search, a
+  single projected placement supplies both the active summon's score and its
+  forcing classification. Raise Dead still scores placement without immediate
+  pawn pressure because a reaction summon is summoning-sick.
 * Minotaur — enhanced Charge and Retaliating Rage consequences.
 * Quarterly Initiative — enhanced grant selection, HP-sacrifice policy, and
   movement-grant consequences.
@@ -298,7 +326,7 @@ Each Dupre thought exposes a search profile and a bounded candidate report.
 Useful fields include total thinking time, simulation backend, book hit/fallback
 reason, policy and candidate-selection time, legal-action generations, core
 resolutions, replies available and evaluated, forcing coverage, exact/pruned/
-incomplete/invalid roots, quiescence nodes, alpha-beta cutoffs, fallback risk,
+refuted/incomplete/invalid roots, quiescence nodes, alpha-beta cutoffs, fallback risk,
 repetition evidence, cooperative yields, and maximum uninterrupted computation.
 
 These diagnostics are the main reason annotated representative .crpggame files

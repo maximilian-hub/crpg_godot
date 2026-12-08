@@ -27,6 +27,15 @@ func _ready() -> void:
 	var moved_keys := _keys(ClassicChessCore.analysis_actions(state, "white"))
 	_expect(moved_keys != first_keys, "regenerated actions describe the mutated position")
 	_expect(_keys(ClassicChessCore.analysis_actions(copied, "black")) == second_keys, "cached parent references cannot alter a copied state")
+	_check_probe(state, true, "ordinary movement")
+	state.current_turn = "black"
+	_check_probe(state, true, "other color")
+	state.battle_over = true
+	_check_probe(state, false, "terminal")
+	state.battle_over = false
+	state.pending_choice = ChessCoreChoice.new()
+	_check_probe(state, false, "pending choice")
+	_test_trapped_king()
 
 	if failures.is_empty():
 		print("DUPRE CORE ANALYSIS CACHE CHARACTERIZATION: PASS (", checks, " checks)")
@@ -35,6 +44,48 @@ func _ready() -> void:
 	printerr("DUPRE CORE ANALYSIS CACHE CHARACTERIZATION: FAIL")
 	for failure in failures: printerr(" - ", failure)
 	get_tree().quit(1)
+
+
+func _check_probe(state: ChessCoreState, expected: bool, label: String) -> void:
+	var legal := ClassicChessCore.legal_actions(state, state.current_turn)
+	var before := state.performance_metrics.pass_probe_actions_built
+	var result := ClassicChessCore._turn_has_legal_action(state)
+	_expect(result == expected and result == (not legal.is_empty()), label + ": matches full authoritative list")
+	_expect(state.performance_metrics.pass_probe_actions_built - before == int(expected), label + ": at most one action built")
+	_expect(_keys(ClassicChessCore.legal_actions(state, state.current_turn)) == _keys(legal), label + ": full action order/path unchanged")
+
+
+func _test_trapped_king() -> void:
+	var state := ChessCoreState.new()
+	state.performance_metrics = ChessCorePerformanceMetrics.new()
+	state.performance_metrics.detailed_analysis_enabled = true
+	var king := ChessCorePiece.new()
+	king.type_id = &"cannon_king"
+	king.piece_id = "cannon"
+	king.coordinate = Vector2i.ZERO
+	state.add_piece(king)
+	for square in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(1, 1)]:
+		var pawn := ChessCorePiece.new()
+		pawn.coordinate = square
+		pawn.piece_id = str(square)
+		pawn.stunned = true
+		state.add_piece(pawn)
+	_check_probe(state, true, "boxed king with only an active ability")
+	king.current_cooldown = 1
+	_check_probe(state, false, "no moves and ability cooling down")
+	king.granted_movement_types.append(&"knight")
+	_check_probe(state, true, "granted movement is the only escape")
+	king.granted_movement_types.clear()
+	var blocker := state.occupant(Vector2i(1, 1))
+	blocker.type_id = &"rhetorician_king"
+	blocker.color = "black"
+	_check_probe(state, false, "Rhetorician blocks the only apparent capture")
+	state.remove_piece(blocker)
+	king.type_id = &"arakne_king"
+	_check_probe(state, true, "Skitter paths remain in full generation")
+	var paths := ClassicChessCore.legal_actions(state, state.current_turn)
+	_expect(paths.any(func(action: ChessCoreAction): return action.path.size() == 2),
+		"short-circuiting the probe never truncates later legal Skitter paths")
 
 
 func _state() -> ChessCoreState:

@@ -19,6 +19,10 @@ const SlimePolicy := preload("res://scripts/ai/slime_ai_policy.gd")
 const RHETORICIAN_LUNACY_VALUE := 2.0
 const RHETORICIAN_SOCRATIC_TURN_VALUE := 8.0
 
+# All three consumers use the same projected square, but only an active
+# summon can create immediate pawn pressure. Reply ordering needs no score.
+enum SummonUse { ACTIVE_EXTENSION, REPLY_CLASS, RAISE_DEAD }
+
 
 static func action_for_descriptor(state: ChessCoreState, descriptor: Dictionary) -> ChessCoreAction:
 	if state == null: return null
@@ -159,10 +163,10 @@ static func classify_quiescence(state: ChessCoreState, action: ChessCoreAction) 
 		if draw_target != null and draw_target.color != action.color:
 			return {"category": 0, "priority": ArcherPolicy.draw_policy_score(draw_target.type_id, draw_target.current_hp, draw_target.is_king(), ArcherRules.arrows(action_piece)), "reason": &"delayed_draw"}
 	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and action_piece.type_id == &"necromancer_king":
-		var summon_priority := _necromancer_placement_score(state, action_piece, action.target, action.color)
-		if _summon_is_forcing(state, state.piece_by_id(action.piece_id), action.target):
-			return {"category": 1, "priority": 15000.0 + summon_priority, "reason": &"consequential_summon"}
-		return {"category": 0, "priority": summon_priority, "reason": &"quiet_summon"}
+		var placement := _assess_summon(state, action_piece, action.target, SummonUse.ACTIVE_EXTENSION)
+		if placement.forcing:
+			return {"category": 1, "priority": 15000.0 + float(placement.score), "reason": &"consequential_summon"}
+		return {"category": 0, "priority": placement.score, "reason": &"quiet_summon"}
 	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and action_piece.type_id == &"minotaur_king":
 		var charge_target := state.occupant(action.target)
 		if charge_target == null or charge_target.color == action.color:
@@ -226,7 +230,7 @@ static func _reply_class(state: ChessCoreState, action: ChessCoreAction) -> int:
 		if draw_target != null and draw_target.color != action.color:
 			return 1 if draw_target.is_king() or _material_value(draw_target) >= 5.0 else 0
 	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and action_piece != null and action_piece.type_id == &"necromancer_king":
-		return 1 if _summon_is_forcing(state, action_piece, action.target) else 0
+		return 1 if _assess_summon(state, action_piece, action.target, SummonUse.REPLY_CLASS).forcing else 0
 	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and action_piece != null and action_piece.type_id == &"minotaur_king":
 		return 3 if _minotaur_charge_is_forcing(state, action_piece, action.target) else 2
 	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and action_piece != null and action_piece.type_id == &"quarterly_initiative_king":
@@ -508,7 +512,7 @@ static func _best_raise_dead_target(state: ChessCoreState, choice: ChessCoreChoi
 	var best_score := -INF
 	for target in choice.options:
 		if not target is Vector2i: continue
-		var score := _necromancer_placement_score(state, necromancer, target, necromancer.color, false)
+		var score := float(_assess_summon(state, necromancer, target, SummonUse.RAISE_DEAD).score)
 		if score > best_score:
 			best_score = score
 			best = target
@@ -583,22 +587,37 @@ static func _quarterly_grant_targets(state: ChessCoreState, recipient: ChessCore
 	return result
 
 
-static func _necromancer_placement_score(state: ChessCoreState, necromancer: ChessCorePiece, target: Vector2i, perspective: String, include_immediate_pressure := true) -> float:
-	if target.x == (0 if necromancer.color == "white" else 7) or state.occupant(target) != null: return -100000.0
-	var before_attackers := king_attackers(state, necromancer.color).size()
-	var pawn := ChessCorePiece.new(); pawn.type_id = &"bone_pawn"; pawn.color = necromancer.color; pawn.coordinate = target; pawn.piece_id = "dupre_core_bone"
-	var occupancy := state.occupancy.duplicate(); occupancy[target] = pawn
+static func _assess_summon(state: ChessCoreState, necromancer: ChessCorePiece, target: Vector2i, use: SummonUse) -> Dictionary:
+	if target.x == (0 if necromancer.color == "white" else 7) or state.occupant(target) != null:
+		return {"score": -100000.0, "forcing": false}
+	var pawn := ChessCorePiece.new()
+	pawn.type_id = &"bone_pawn"
+	pawn.color = necromancer.color
+	pawn.coordinate = target
+	pawn.piece_id = "dupre_core_bone"
+	var occupancy := state.occupancy.duplicate()
+	occupancy[target] = pawn
+	var before_attackers := 0
 	var after_attackers := 0
 	var own_king: ChessCorePiece
 	for piece in state.pieces:
 		if piece.color == necromancer.color and piece.is_king(): own_king = piece; break
 	if own_king != null:
+		before_attackers = _tactical_attackers(state, own_king.coordinate, _other_color(necromancer.color)).size()
 		for piece in state.pieces:
 			if piece.color != necromancer.color and ClassicChessCore.geometrically_attacks_in_occupancy(piece, piece.coordinate, own_king.coordinate, occupancy): after_attackers += 1
+	var forcing := after_attackers < before_attackers
 	var score := 1.0 + float(before_attackers - after_attackers) * 25.0
-	for piece in state.pieces:
-		if include_immediate_pressure and piece.color != necromancer.color and ClassicChessCore.geometrically_attacks_in_occupancy(pawn, target, piece.coordinate, occupancy):
-			score += 5.0 if piece.is_king() else _material_value(piece) * 0.6
+	if use != SummonUse.RAISE_DEAD:
+		if forcing and use == SummonUse.REPLY_CLASS: return {"forcing": true}
+		for piece in state.pieces:
+			if piece.color == necromancer.color: continue
+			if use == SummonUse.REPLY_CLASS and not piece.is_king() and _material_value(piece) < 5.0: continue
+			if ClassicChessCore.geometrically_attacks_in_occupancy(pawn, target, piece.coordinate, occupancy):
+				if use == SummonUse.REPLY_CLASS: return {"forcing": true}
+				forcing = forcing or piece.is_king() or _material_value(piece) >= 5.0
+				score += 5.0 if piece.is_king() else _material_value(piece) * 0.6
+	if use == SummonUse.REPLY_CLASS: return {"forcing": forcing}
 	var enemy := _other_color(necromancer.color)
 	var enemy_attacks := 0; var own_defenses := 0
 	for piece in state.pieces:
@@ -612,24 +631,7 @@ static func _necromancer_placement_score(state: ChessCoreState, necromancer: Che
 			score -= 6.0
 	var advance := float(7 - target.x) if necromancer.color == "white" else float(target.x)
 	score += advance * 0.08 + (3.5 - absf(float(target.y) - 3.5)) * 0.04
-	return score if necromancer.color == perspective else -score
-
-
-static func _summon_is_forcing(state: ChessCoreState, necromancer: ChessCorePiece, target: Vector2i) -> bool:
-	if _necromancer_placement_score(state, necromancer, target, necromancer.color) <= -100000.0: return false
-	var pawn := ChessCorePiece.new(); pawn.type_id = &"bone_pawn"; pawn.color = necromancer.color; pawn.coordinate = target
-	var occupancy := state.occupancy.duplicate(); occupancy[target] = pawn
-	if king_attackers(state, necromancer.color).size() > 0:
-		var own_king: ChessCorePiece
-		for piece in state.pieces:
-			if piece.color == necromancer.color and piece.is_king(): own_king = piece; break
-		var after := 0
-		for piece in state.pieces:
-			if piece.color != necromancer.color and ClassicChessCore.geometrically_attacks_in_occupancy(piece, piece.coordinate, own_king.coordinate, occupancy): after += 1
-		if after < king_attackers(state, necromancer.color).size(): return true
-	for piece in state.pieces:
-		if piece.color != necromancer.color and (piece.is_king() or _material_value(piece) >= 5.0) and ClassicChessCore.geometrically_attacks_in_occupancy(pawn, target, piece.coordinate, occupancy): return true
-	return false
+	return {"score": score, "forcing": forcing}
 
 
 static func _other_color(color: String) -> String:

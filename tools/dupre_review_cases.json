@@ -1,0 +1,12 @@
+[
+  ["wraith_defense","issue","android_player_QI_v_dupre_wraith_failedtoprotectking",14,"Screen an immediate attack on the king; compare moving, blocking and counterplay.","a199327533a83986075d30f070735b876ad4878fa3b1063a13c37c3eeb3beb29"],
+  ["charge","issue","laptop_player_QI_v_dupre_minotaur_no_charge",24,"Consider invading with Charge if legal; prefer a safer defense if the invasion is unsound.","990e06336fca5b9e362679e2977203057710917608a2454397c28455bd17dfd5"],
+  ["queen","issue","android_player_cannon_v_dupre_rhetorician_queenloss",20,"Compare another nonlethal king hit with saving the queen before she can be taken.","dc0e139289ee1b4338dbb934a2604233aad4c5beff11491b79e3fafe1a723ef0"],
+  ["mortar","issue","android_player_necromancer_v_dupre_cannon_notmovingforward",34,"Compare advancing Cannon with a productive shot from its current square.","258b1cac7ccaa1648a1ae4f2a43fa3bbe2dca26779895ac96bfe9db67721a46d"],
+  ["slime","coverage","laptop_player_arakne_v_dupre_silme",44,"Get Slime out of danger without overlooking a safe Engulf or counterattack.","a7aa27cacee94216eed93948f5b4d195d2b2785f709f60851104abda8667b1ed"],
+  ["summon","coverage","android_player_minotaur_v_dupre_necro_quickloss",13,"Protect Necromancer from the invading Minotaur; consider a summon as well as ordinary defenses.","48b4430d1502dab1e04bf66871fd333c93a25c491515d210e01466bd630dbb09"],
+  ["qi_mobile","coverage","android_brent_first_win_against_slime",49,"Compare safe quarterly king activity with legal attacks or useful grants.","5a289b80b25d67ffa43e4fa1a18df6bcd935cdad69e0a128e71aefb8b88e1d63"],
+  ["quiet","control","android_player_minotaur_v_dupre_necro_quickloss",5,"Develop a minor piece or find another purposeful opening move.","e89ae97f5fd5baee34ab9f2c4a0ca9105acbf588d51ce6cd860ef6b0c397a7d5"],
+  ["win","control","android_player_minotaur_v_dupre_cannon_easyloss",44,"Finish the one-HP Cannon king immediately if legal.","5f9a319d7d22fdca30a0cef12e6ada20e329883b12fcfdf2f7352b6efd215fd3"],
+  ["endgame","control","laptop_player_cannon_v_dupre_QI_endgame",100,"Keep the one-HP Quarterly king alive against Cannon; multiple escapes may be sensible.","4beacfdbbec1359e7df06cb0fcaca0f389118f5b926825add8cd5fa2800987dc"]
+]

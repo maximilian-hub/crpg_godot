@@ -9,6 +9,25 @@ var failures: Array[String] = []
 var checks := 0
 
 
+class CappedReplyBrain extends DupreAiBrain:
+	var cap := 113
+	func _budget_exhausted() -> bool:
+		return int(last_profile.evaluated_reply_count) >= cap or super._budget_exhausted()
+
+
+class LosingShortlistBrain extends CappedReplyBrain:
+	func _select_candidates(ranked: Array[Dictionary], _policy) -> Array[Dictionary]:
+		return ranked.filter(func(e: Dictionary): return e.action.target in [Vector2i(6,3), Vector2i(7,3)])
+
+
+class ScriptedReplyBrain extends DupreAiBrain:
+	func _evaluate_record_reply(_record: Dictionary, reply: Dictionary) -> Dictionary:
+		last_profile.evaluated_reply_count += 1
+		return reply.result
+	func _cooperate() -> int:
+		return 0 # These scripted transitions need neither a game model nor a frame wait.
+
+
 func _ready() -> void:
 	await _test_reset_during_forcing_scan()
 	_test_opening_development_policy()
@@ -24,6 +43,9 @@ func _ready() -> void:
 	await _test_hanging_valuable_piece()
 	await _test_poisoned_capture()
 	await _test_forcing_screen_cache_reuse()
+	await _test_completion_boundary()
+	await _test_reply_completion_states()
+	await _test_refutation_boundaries()
 	await _test_quiescence_capture_extension()
 	await _test_quiescence_stops_when_quiet()
 	await _test_quiescence_timeout_is_incomplete()
@@ -31,6 +53,8 @@ func _ready() -> void:
 	await _test_arakne_ability_victory()
 	await _test_arakne_skitter_path_identity()
 	await _test_minotaur_charge_support()
+	await _test_checking_queen_countercharge()
+	_test_stationary_ability_countercapture()
 	await _test_minotaur_charge_defense()
 	await _test_minotaur_rage_collateral()
 	await _test_rhetorician_compel_support()
@@ -295,6 +319,205 @@ func _test_forcing_screen_cache_reuse() -> void:
 	await get_tree().process_frame
 
 
+func _test_completion_boundary() -> void:
+	var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		"res://tests/fixtures/dupre_replay/quarterly_completion_boundary.json"))
+	var model := ChessBoardModel.new()
+	model.startup_mode = ChessBoardModel.StartupMode.EMPTY
+	add_child(model)
+	if not model.load_position(ChessPositionCodec.from_dictionary(fixture.position).position):
+		_expect(false, "load Quarterly completion-boundary position")
+		model.free()
+		return
+	var cpu := _add_dupre(model)
+	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, model.current_turn)
+	var brain := CappedReplyBrain.new(cpu)
+	cpu.brain = brain
+	brain.think_budget_msec = -1
+	brain.max_reply_leaves = -1
+	brain.max_book_moves = 0
+	var initial := ChessPositionCodec.to_json(model.capture_position())
+	for cap in [112, 113, 114]:
+		brain.cap = cap
+		cpu.set_random_seed(int(fixture.review_context.seed))
+		cpu.rng.state = int(fixture.review_context.rng_state)
+		cpu.king_safety_turns_remaining = int(fixture.review_context.king_safety_turns)
+		var thought = await cpu.think()
+		_expect(thought != null, "Quarterly produces a decision at cap %d" % cap)
+		if thought == null: continue
+		var profile: Dictionary = thought.search_profile
+		_expect(profile.evaluation_usec > 0 and profile.evaluation_usec <= profile.thinking_usec - profile.cooperative_wait_usec,
+			"ordinary core evaluation timing excludes cooperative waits and fits inside the decision")
+		_expect(profile.refuted_root_candidates == 2 and profile.refuted_outstanding_replies == 71,
+			"two witnessed defeats retire immediately without claiming exhaustive coverage")
+		if cap == 112:
+			_expect(profile.exact_root_candidates == 2 and profile.incomplete_root_candidates == 1,
+				"with one reply missing exactly one candidate remains incomplete")
+			continue
+		_expect(thought.target == Vector2i(7, 5) and not profile.unverified_selection,
+			"Quarterly chooses the verified surviving Kf1 at cap %d" % cap)
+		_expect(profile.exact_root_candidates == 3 and profile.incomplete_root_candidates == 0,
+			"three surviving roots are exact without a bookkeeping visit")
+		_expect(profile.evaluated_reply_count == 113 and profile.core_resolution_count == 121,
+			"accepting the last reply adds no simulation")
+	# Verify the model backend identifies the same actual first-reply defeats
+	# as the pure core, not just the same numerical lower bound.
+	for backend in [DupreAiBrain.SimulationBackend.MODEL, DupreAiBrain.SimulationBackend.CLASSIC_CORE]:
+		brain.simulation_backend = backend
+		brain.cap = 5
+		var thought = await cpu.think()
+		var replay := ClassicChessCore.import_position(model.capture_position()).state as ChessCoreState
+		var witnessed := 0
+		for c in thought.candidates:
+			if c.status != "refuted": continue
+			var child := DupreClassicCoreBackend.resolve(replay, _decode_descriptor(c.action))
+			var reply := DupreClassicCoreBackend.resolve(child.state, _decode_descriptor(c.refutation))
+			_expect(c.replies_evaluated == 1 and c.refutation.source == "reply" and not c.selected
+				and reply.status == ChessCoreStepResult.Status.COMPLETED and reply.state.battle_over
+				and reply.state.battle_result == c.refutation.winner and c.refutation.winner == "white",
+				"recorded refutation reproduces a settled loss including the exact reply path")
+			witnessed += 1
+		_expect(witnessed == 2, "both backends cut off both losses in the first round")
+	var losing := LosingShortlistBrain.new(cpu)
+	losing.max_book_moves = 0
+	losing.think_budget_msec = -1
+	var legal := model.get_legal_primary_actions(model.current_turn)
+	var only_losses: Array[ChessPrimaryAction] = legal.filter(func(a: ChessPrimaryAction):
+		return a.target in [Vector2i(6,3), Vector2i(7,3)])
+	for source in [only_losses, legal]:
+		var plan := await losing.choose_plan(source)
+		var exhausted: bool = source.size() == only_losses.size()
+		var expected := &"refuted_fallback" if exhausted else &"unsearched_fallback"
+		_expect(plan.search_profile.selected_status == expected and plan.search_profile.unverified_selection
+			and plan.search_profile.exact_root_candidates == 0 and plan.search_profile.refuted_root_candidates == 2
+			and plan.search_profile.evaluated_reply_count == 2 and (plan.action in only_losses) == exhausted,
+			"refuted shortlist reports an honest fallback with and without an untested legal alternative")
+		_expect(plan.candidates.filter(func(c: Dictionary): return c.selected).size() == 1,
+			"even a fallback outside the shortlist appears once in diagnostics")
+	_expect(ChessPositionCodec.to_json(model.capture_position()) == initial, "refutation search leaves the live board and rules RNG untouched")
+	_cleanup(cpu, model)
+	await get_tree().process_frame
+
+
+func _decode_descriptor(d: Dictionary) -> Dictionary:
+	var path: Array[Vector2i] = []
+	for sq in d.path: path.append(Vector2i(sq[0], sq[1]))
+	return {"kind": d.kind, "piece_id": d.piece_id, "from": Vector2i(d.from[0], d.from[1]),
+		"target": Vector2i(d.target[0], d.target[1]), "path": path}
+
+
+func _test_refutation_boundaries() -> void:
+	var model := _new_empty_model()
+	var cpu := _add_dupre(model)
+	var brain := ScriptedReplyBrain.new(cpu)
+	brain._begin_profile(0)
+	brain._begin_book_profile()
+	for facts in [[true, false, "black"], [true, true, "draw"], [true, true, "white"],
+			[true, true, ""], [false, true, "black"]]:
+		var r := brain._settled_reply_result(facts[0], -1000000.0, "black", facts[1], facts[2])
+		_expect(not r.has("defeated_by"), "no cutoff from projected, drawn, won, unknown or unsettled state: %s" % [facts])
+	_expect(not brain._settled_reply_result(true, -1000000.0, "white", true, "black").has("defeated_by"),
+		"an optional same-side follow-up cannot prove an opponent has a winning reply")
+	var actor := Knight.new("white", Vector2i(2,2))
+	model.add_piece(actor, actor.coordinate)
+	var actions := [ChessPrimaryAction.new(ChessPrimaryAction.Kind.MOVE, actor, Vector2i.ZERO),
+		ChessPrimaryAction.new(ChessPrimaryAction.Kind.MOVE, actor, Vector2i.ONE)]
+	var first := {"action": actions[0], "index": 0, "policy": 9.0}
+	var second := {"action": actions[1], "index": 1, "policy": 0.0}
+	var ranked: Array[Dictionary] = [first, second]
+	var loss := brain._new_candidate_record(first)
+	var unknown := brain._new_candidate_record(second)
+	var records: Array[Dictionary] = [loss]
+	var high := {"forcing":false, "result":{"valid":true, "complete":true, "score":20.0}}
+	var lethal := {"kind":0, "piece_id":"enemy", "from":Vector2i.ZERO, "target":Vector2i.ONE,
+		"path":[Vector2i(0,1), Vector2i.ONE], "forcing":false,
+		"result": brain._settled_reply_result(true, -1000000.0, "black", true, "black")}
+	loss.screen_status = DupreAiBrain.ScreenStatus.READY
+	loss.replies = [lethal, high]
+	await brain._advance_candidate_reply(loss, false, 0.0)
+	_expect(loss.phase == &"refuted" and loss.refutation.path == [[0,1],[1,1]]
+		and not await brain._advance_candidate_reply(loss, false, -INF) and loss.reply_scores.size() == 1,
+		"a quiet terminal reply stops the root even without exhaustion and retains its entire path")
+	_expect(brain._choose_fallback(records, ranked).get("phase") == &"outside_shortlist",
+		"an unsearched acceptable legal alternative beats a refuted shortlist")
+	records.append(unknown)
+	_expect(is_same(brain._choose_fallback(records, ranked), unknown), "a refutation cannot beat an unverified alternative")
+	brain._finish_terminal_root(unknown, "black", -1000000.0)
+	_expect(unknown.refutation.source == "root" and is_same(brain._choose_fallback(records, ranked), loss),
+		"when every move loses, choose a stable witnessed fallback instead of reporting a verified move")
+	var aliases: Array[Dictionary] = [{"action": ChessPrimaryAction.new(ChessPrimaryAction.Kind.MOVE, actor, Vector2i.ZERO), "policy": 9.0}]
+	_expect(is_same(brain._choose_fallback(records, aliases), loss),
+		"a distinct action object for the same move is not an unsearched escape")
+	for winner in ["white", "draw"]:
+		var terminal := brain._new_candidate_record(first)
+		brain._finish_terminal_root(terminal, winner, 0.0 if winner == "draw" else 1000000.0)
+		_expect(terminal.screen_status == DupreAiBrain.ScreenStatus.EXACT and not terminal.has("refutation"),
+			"a win or draw on Dupre's own action stays exact")
+	for valid in [true, false]:
+		var bad := lethal.duplicate(true)
+		bad.result.merge({"valid":valid, "complete":false}, true)
+		unknown = brain._new_candidate_record(second)
+		unknown.screen_status = DupreAiBrain.ScreenStatus.READY
+		unknown.replies = [bad]
+		await brain._advance_candidate_reply(unknown, false, -INF)
+		_expect(unknown.screen_status == (DupreAiBrain.ScreenStatus.INCOMPLETE if valid else DupreAiBrain.ScreenStatus.INVALID),
+			"an invalid or interrupted branch never publishes a refutation")
+	var projected := brain._new_candidate_record(second)
+	projected.screen_status = DupreAiBrain.ScreenStatus.READY
+	projected.replies = [{"forcing":true, "result":brain._settled_reply_result(true, -1000000.0, "black", false, "")}, high]
+	await brain._advance_candidate_reply(projected, true, -INF)
+	_expect(projected.screen_status == DupreAiBrain.ScreenStatus.READY and not projected.has("refutation"),
+		"a terminal-sized heuristic score can raise fallback risk but cannot retire the move")
+	_cleanup(cpu, model)
+	await get_tree().process_frame
+
+
+func _test_reply_completion_states() -> void:
+	var brain := ScriptedReplyBrain.new(null)
+	brain._begin_profile(0)
+	brain._begin_book_profile()
+	var low := {"forcing":true, "result":{"valid":true, "complete":true, "score":-12.0}}
+	var high := {"forcing":false, "result":{"valid":true, "complete":true, "score":8.0}}
+	var entry := {"action":null, "policy":0.0}
+	var root := brain._new_candidate_record(entry)
+	root.screen_status = DupreAiBrain.ScreenStatus.READY
+	root.replies = [low, high]
+	await brain._advance_candidate_reply(root, true, -INF)
+	_expect(root.screen_status == DupreAiBrain.ScreenStatus.READY and root.reply_scores.size() == 1,
+		"finishing the forcing screen is not exact with a quiet reply outstanding")
+	await brain._advance_candidate_reply(root, false, 0.0)
+	_expect(root.screen_status == DupreAiBrain.ScreenStatus.EXACT and root.score == -12.0
+		and brain.last_profile.evaluated_reply_count == 2,
+		"all scores are exact even across alpha on the last reply; screened reply is reused")
+	root = brain._new_candidate_record(entry)
+	root.screen_status = DupreAiBrain.ScreenStatus.READY
+	root.replies = [low]
+	await brain._advance_candidate_reply(root, true, -INF)
+	_expect(root.screen_status == DupreAiBrain.ScreenStatus.EXACT and root.score == -12.0,
+		"an all-forcing set is exact immediately after its last reply")
+	root = brain._new_candidate_record(entry)
+	root.screen_status = DupreAiBrain.ScreenStatus.READY
+	root.replies = [low, high]
+	await brain._advance_candidate_reply(root, false, 0.0)
+	_expect(root.screen_status == DupreAiBrain.ScreenStatus.PRUNED and root.reply_scores.size() == 1
+		and not await brain._advance_candidate_reply(root, false, -INF),
+		"a real cutoff leaves only a bound and cannot be resumed as exact")
+	for valid in [true, false]:
+		root = brain._new_candidate_record(entry)
+		root.screen_status = DupreAiBrain.ScreenStatus.READY
+		root.replies = [low, {"forcing":false, "result":{"valid":valid, "complete":false, "score":999.0}}]
+		await brain._advance_candidate_reply(root, true, -INF)
+		await brain._advance_candidate_reply(root, false, -INF)
+		_expect(root.screen_status == (DupreAiBrain.ScreenStatus.INCOMPLETE if valid else DupreAiBrain.ScreenStatus.INVALID)
+			and root.reply_scores.size() == 1 and root.worst == -12.0,
+			"an interrupted or failed last reply is neither cached nor exact")
+	root = brain._new_candidate_record(entry)
+	brain._last_evaluation_complete = false
+	brain._finish_no_reply_evaluation(root, 42.0)
+	_expect(root.screen_status == DupreAiBrain.ScreenStatus.INCOMPLETE and root.score != 42.0,
+		"a root without replies cannot publish an interrupted evaluation as exact")
+
+
 func _test_quiescence_capture_extension() -> void:
 	var model := _new_empty_model()
 	var rook := Rook.new("white", Vector2i(4, 4))
@@ -402,6 +625,105 @@ func _test_arakne_skitter_path_identity() -> void:
 	var executed := await cpu.execute_thought()
 	_expect(plan != null and chosen_path.size() == 2, "Dupre retains a complete path-aware Skitter action")
 	_expect(executed and landings == chosen_path, "Dupre executes the exact Skitter route it tactically verified")
+	_cleanup(cpu, model)
+
+
+func _test_checking_queen_countercharge() -> void:
+	var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		"res://tests/fixtures/dupre_replay/minotaur_checking_queen.json"))
+	var source: ChessPosition = ChessPositionCodec.from_dictionary(fixture.position).position
+	var model := ChessBoardModel.new()
+	model.startup_mode = ChessBoardModel.StartupMode.EMPTY
+	add_child(model)
+	var cpu := _add_dupre(model)
+	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, "black")
+	var brain := CappedReplyBrain.new(cpu)
+	cpu.brain = brain
+	brain.max_book_moves = 0
+	brain.think_budget_msec = -1
+	brain.max_reply_leaves = -1
+	# Same real position, not different hypothetical lines. At one HP, Rage
+	# never fires because White's immediate hit has already ended the battle.
+	for trial in [[3, 1], [3, 25], [3, 100], [1, 100]]:
+		var pos := source.copy()
+		for p in pos.pieces:
+			if p.type_id == &"minotaur_king": p.current_hp = trial[0]
+		if not model.load_position(pos):
+			_expect(false, "load Minotaur checking-queen fixture")
+			break
+		cpu.set_random_seed(int(fixture.review_context.seed))
+		cpu.rng.state = int(fixture.review_context.rng_state)
+		cpu.king_safety_turns_remaining = int(fixture.review_context.king_safety_turns)
+		var before := ChessPositionCodec.to_json(model.capture_position())
+		brain.cap = trial[1]
+		var thought = await cpu.think()
+		_expect(thought != null, "countercharge fixture produces a decision")
+		if thought == null: continue
+		var charge := {}
+		var others_visited := 0
+		for c in thought.candidates:
+			if int(c.action.kind) == ChessPrimaryAction.Kind.ACTIVE_ABILITY and c.action.target == [6,4]:
+				charge = c
+			elif c.replies_evaluated > 0: others_visited += 1
+		_expect(not charge.is_empty() and before == ChessPositionCodec.to_json(model.capture_position()),
+			"Charge is admitted without changing the live position")
+		if charge.is_empty(): continue
+		var profile: Dictionary = thought.search_profile
+		if trial[0] == 3 and brain.cap == 1:
+			var checker_id: String = charge.countercapture_checker
+			var r := {"countercapture": {"checker": checker_id, "caster": charge.action.piece_id,
+				"landing": Vector2i(6,4), "hp": 3}}
+			var child := pos.copy()
+			child.current_turn = "white"
+			brain._confirm_countercapture(r, child)
+			_expect(not r.get("countercapture_confirmed", false), "a projected kill alone is never enough to buy extra replies")
+			for p in child.pieces.duplicate():
+				if p.piece_id == checker_id: child.pieces.erase(p)
+			brain._confirm_countercapture(r, child)
+			_expect(not r.get("countercapture_confirmed", false), "checker removal without the predicted landing cannot activate focus")
+		if trial[0] == 1:
+			_expect(not charge.selected and charge.status == "refuted" and charge.refutation.winner == "white"
+				and profile.countercapture_extra_replies == 0, "one HP: reject the lethal recapture, without preferential search")
+		elif brain.cap < 40:
+			_expect(not charge.selected and profile.unverified_selection and charge.status != "complete"
+				and charge.countercapture_confirmed and charge.fallback_priority_reason == &"ability_effect",
+				"matching the checking queen does not buy timeout priority or false verification")
+			_expect(profile.countercapture_extra_replies == 0 if brain.cap == 1 else (
+				profile.countercapture_extra_replies > 0 and others_visited >= 5),
+				"extra work starts only after a breadth round, leaving other defenses examined")
+		else:
+			_expect(charge.selected and charge.reason == "ability_counterattack" and charge.status == "complete"
+				and charge.replies_evaluated == 40 and charge.replies_available == 40 and not profile.unverified_selection,
+				"three HP: verify every reply and take the checking queen in the representative reply budget")
+			_expect(others_visited >= 5 and profile.countercapture_extra_replies > 0
+				and profile.countercapture_extra_replies <= profile.evaluated_reply_count - charge.replies_evaluated,
+				"other roots keep at least one reply per extra countercapture slot")
+	_cleanup(cpu, model)
+	await get_tree().process_frame
+
+
+func _test_stationary_ability_countercapture() -> void:
+	var model := _new_empty_model()
+	var spider := ArakneKing.new("white", Vector2i(4,4))
+	var checker := Rook.new("black", Vector2i(4,5))
+	spider.set_cooldown(0)
+	for p in [spider, checker, ClassicKing.new("black", Vector2i(0,0))]: model.add_piece(p,p.coordinate)
+	var cpu := _add_dupre(model)
+	var policy := DuprePolicy.new(cpu)
+	var actions := model.get_legal_primary_actions("white")
+	for a in actions:
+		if a.kind != ChessPrimaryAction.Kind.ACTIVE_ABILITY or a.target != checker.coordinate: continue
+		var checkers := policy.tactical_map.king_attackers("white")
+		var claim := policy.ability_countercapture(a, checkers)
+		_expect(claim.get("checker") == checker.piece_id and claim.get("landing") == spider.coordinate,
+			"Spike Burst can remove a checker without relocating the caster")
+		_expect(policy.ability_countercapture(a, []).is_empty(), "an ordinary ability capture isn't a defensive counterattack")
+		checker.current_hp = ArakneKing.SPIKE_BURST_DAMAGE + 1
+		var durable_policy := DuprePolicy.new(cpu)
+		_expect(durable_policy.ability_countercapture(a, checkers).is_empty(), "nonlethal damage to a checker does not qualify")
+		_cleanup(cpu, model)
+		return
+	_expect(false, "find legal Spike Burst against a checking rook")
 	_cleanup(cpu, model)
 
 
