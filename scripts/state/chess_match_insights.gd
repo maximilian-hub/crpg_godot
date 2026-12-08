@@ -9,6 +9,8 @@ class_name ChessMatchInsights
 
 signal changed(snapshot: Dictionary)
 
+const Tactics := preload("res://scripts/state/chess_insights_tactics.gd")
+const SLICE_USEC := 2000
 const COLORS := ["white", "black"]
 const CENTER_SQUARES := [
 	Vector2i(4, 3), # d4
@@ -37,6 +39,10 @@ var center_controller := ""
 var _pending_action: Dictionary = {}
 var _turn_started_ready := {"white": false, "black": false}
 var _position_metrics: Dictionary = {}
+var _jobs: Array[Tactics] = []
+var _current: Tactics
+## Optional timing probe for the rendered sandbox handoff benchmark.
+var phase_trace: Callable
 
 
 func configure(value: ChessBoardModel) -> void:
@@ -45,6 +51,7 @@ func configure(value: ChessBoardModel) -> void:
 	_disconnect_model()
 	model = value
 	if model == null:
+		reset()
 		return
 	model.primary_action_committed.connect(_on_primary_action_committed)
 	model.settled_action_completed.connect(_on_settled_action_completed)
@@ -53,6 +60,9 @@ func configure(value: ChessBoardModel) -> void:
 
 
 func reset() -> void:
+	_jobs.clear()
+	_current = null
+	set_process(false)
 	ability_uses = {"white": 0, "black": 0}
 	checks_received = {"white": 0, "black": 0}
 	mate_threats_received = {"white": 0, "black": 0}
@@ -64,7 +74,6 @@ func reset() -> void:
 	if model != null:
 		_turn_started_ready[model.current_turn] = _king_ability_ready(model.current_turn)
 	_refresh_position(false)
-	_count_turn_entry_threats()
 	changed.emit(snapshot())
 
 
@@ -80,6 +89,8 @@ func snapshot() -> Dictionary:
 		"ready_turns_unused": ready_turns_unused.duplicate(),
 		"in_check": _position_metrics.get("in_check", {"white": false, "black": false}),
 		"in_checkmate": _position_metrics.get("in_checkmate", {"white": false, "black": false}),
+		"tactics_pending": _current != null,
+		"pending_turns": _jobs.size(),
 	}
 
 
@@ -98,7 +109,6 @@ func _on_settled_action_completed() -> void:
 				ready_turns_unused[owner] = int(ready_turns_unused[owner]) + 1
 	_pending_action.clear()
 	_refresh_position(true)
-	_count_turn_entry_threats()
 	_turn_started_ready[model.current_turn] = _king_ability_ready(model.current_turn)
 	changed.emit(snapshot())
 
@@ -108,9 +118,11 @@ func _on_board_rebuilt(_board: Array) -> void:
 
 
 func _refresh_position(advance_center_streak: bool) -> void:
+	_current = null
 	if model == null:
 		_position_metrics = {}
 		return
+	if phase_trace.is_valid(): phase_trace.call(&"insights_snapshot")
 	var imported := ClassicChessCore.import_position(model.capture_position())
 	if not bool(imported.get("ok", false)):
 		_position_metrics = {}
@@ -131,29 +143,50 @@ func _refresh_position(advance_center_streak: bool) -> void:
 	else:
 		center_controller = next_controller
 		center_control_streak = 0
-	var in_check := {"white": false, "black": false}
-	var in_mate := {"white": false, "black": false}
 	if not state.battle_over and state.current_turn in COLORS:
-		in_check[state.current_turn] = is_king_in_check(state, state.current_turn)
-		in_mate[state.current_turn] = is_king_mate_threatened(state, state.current_turn)
+		_current = Tactics.new(state, state.current_turn)
+		_jobs.append(_current)
+		set_process(true)
+	if phase_trace.is_valid(): phase_trace.call(&"insights_captured")
 	_position_metrics = {
 		"material": material,
 		"center": center,
-		"in_check": in_check,
-		"in_checkmate": in_mate,
+		"in_check": {"white": false, "black": false},
+		"in_checkmate": {"white": false, "black": false},
 	}
 
 
-func _count_turn_entry_threats() -> void:
-	if model == null or model.battle_over or model.current_turn not in COLORS:
+func _process(_delta: float) -> void:
+	if _jobs.is_empty():
+		set_process(false)
 		return
-	var color := model.current_turn
-	var in_check: Dictionary = _position_metrics.get("in_check", {})
-	var in_mate: Dictionary = _position_metrics.get("in_checkmate", {})
-	if bool(in_check.get(color, false)):
-		checks_received[color] = int(checks_received[color]) + 1
-	if bool(in_mate.get(color, false)):
-		mate_threats_received[color] = int(mate_threats_received[color]) + 1
+	var deadline := Time.get_ticks_usec() + SLICE_USEC
+	if phase_trace.is_valid(): phase_trace.call(&"insights_slice_start")
+	var updated := false
+	while not _jobs.is_empty():
+		var job := _jobs[0]
+		job.advance()
+		if job.phase == Tactics.Phase.DONE:
+			_jobs.pop_front()
+			if job.in_check:
+				checks_received[job.color] += 1
+			if job.in_mate:
+				mate_threats_received[job.color] += 1
+			if job == _current:
+				var check := {"white": false, "black": false}
+				var mate := {"white": false, "black": false}
+				check[job.color] = job.in_check
+				mate[job.color] = job.in_mate
+				_position_metrics.in_check = check
+				_position_metrics.in_checkmate = mate
+				_current = null
+			updated = true
+		if Time.get_ticks_usec() >= deadline:
+			break
+	set_process(not _jobs.is_empty())
+	if updated:
+		changed.emit(snapshot())
+	if phase_trace.is_valid(): phase_trace.call(&"insights_slice_end")
 
 
 func _king_ability_ready(color: String) -> bool:
@@ -203,120 +236,21 @@ static func leading_color(counts: Dictionary) -> String:
 	return "white" if white > black else "black"
 
 
+## Synchronous single-query entry points for callers outside the live HUD.
 static func is_king_in_check(state: ChessCoreState, king_color: String) -> bool:
-	if state == null or state.battle_over or _king_in_state(state, king_color) == null:
-		return false
-	var attacker := _other_color(king_color)
-	var attack_turn := state.copy()
-	attack_turn.current_turn = attacker
-	attack_turn.resolution_context.clear()
-	attack_turn.pending_choice = null
-	for action in ClassicChessCore.analysis_actions(attack_turn, attacker):
-		if _action_can_damage_king(attack_turn, action, king_color):
-			return true
-	return false
+	var job := Tactics.new(state, king_color)
+	while job.phase in [Tactics.Phase.START_CHECK, Tactics.Phase.CHECK]:
+		job.advance()
+	return job.in_check
 
 
 static func is_king_mate_threatened(state: ChessCoreState, king_color: String) -> bool:
-	if (
-		state == null
-		or state.battle_over
-		or state.current_turn != king_color
-		or _king_in_state(state, king_color) == null
-	):
-		return false
-	var responses := ClassicChessCore.legal_actions(state, king_color)
-	if responses.is_empty():
-		return _forced_pass_leaves_damage_inevitable(state, king_color)
-	for response in responses:
-		var result := ClassicChessCore.resolve_action(state, response, false)
-		for outcome in _settled_outcomes(result):
-			var king := _king_in_state(outcome, king_color)
-			if king != null and not outcome.battle_over and not _opponent_can_damage_king(outcome, king_color):
-				return false
-			if king != null and outcome.battle_over and outcome.battle_result == king_color:
-				return false
-	return true
-
-
-static func _forced_pass_leaves_damage_inevitable(state: ChessCoreState, king_color: String) -> bool:
-	var result := ClassicChessCore.resolve_forced_passes(state, false)
-	var outcomes := _settled_outcomes(result)
-	if outcomes.is_empty():
-		return false
-	for outcome in outcomes:
-		var king := _king_in_state(outcome, king_color)
-		if king != null and not outcome.battle_over and not _opponent_can_damage_king(outcome, king_color):
-			return false
-		if king != null and outcome.battle_over and outcome.battle_result == king_color:
-			return false
-	return true
-
-
-static func _opponent_can_damage_king(state: ChessCoreState, king_color: String) -> bool:
-	var king := _king_in_state(state, king_color)
-	if king == null:
-		return true
-	if state.battle_over:
-		return false
-	var attacker := _other_color(king_color)
-	if state.current_turn != attacker:
-		return false
-	var actions := ClassicChessCore.legal_actions(state, attacker)
-	if actions.is_empty():
-		var passed := ClassicChessCore.resolve_forced_passes(state, false)
-		for outcome in _settled_outcomes(passed):
-			if _king_took_damage(state, outcome, king_color):
-				return true
-		return false
-	for action in actions:
-		if _action_can_damage_king(state, action, king_color):
-			return true
-	return false
-
-
-static func _action_can_damage_king(state: ChessCoreState, action: ChessCoreAction, king_color: String) -> bool:
-	var result := ClassicChessCore.resolve_action(state, action, false)
-	for outcome in _settled_outcomes(result):
-		if _king_took_damage(state, outcome, king_color):
-			return true
-	return false
-
-
-static func _king_took_damage(before: ChessCoreState, after: ChessCoreState, king_color: String) -> bool:
-	var original := _king_in_state(before, king_color)
-	if original == null:
-		return false
-	var resolved := after.piece_by_id(original.piece_id) if after != null else null
-	return resolved == null or resolved.current_hp < original.current_hp
-
-
-static func _settled_outcomes(result: ChessCoreStepResult) -> Array[ChessCoreState]:
-	var outcomes: Array[ChessCoreState] = []
-	if result == null or result.status in [ChessCoreStepResult.Status.REJECTED, ChessCoreStepResult.Status.UNSUPPORTED]:
-		return outcomes
-	if result.status == ChessCoreStepResult.Status.COMPLETED:
-		outcomes.append(result.state)
-		return outcomes
-	if result.status != ChessCoreStepResult.Status.PENDING_CHOICE or result.choice == null:
-		return outcomes
-	for option in result.choice.options:
-		var resolved := ClassicChessCore.resolve_choice(result.state, option, false)
-		outcomes.append_array(_settled_outcomes(resolved))
-	return outcomes
-
-
-static func _king_in_state(state: ChessCoreState, color: String) -> ChessCorePiece:
-	if state == null:
-		return null
-	for piece in state.pieces:
-		if piece.color == color and piece.is_king():
-			return piece
-	return null
-
-
-static func _other_color(color: String) -> String:
-	return "black" if color == "white" else "white"
+	var job := Tactics.new(state, king_color)
+	if job.phase != Tactics.Phase.DONE:
+		job.phase = Tactics.Phase.START_MATE
+	while job.phase != Tactics.Phase.DONE:
+		job.advance()
+	return job.in_mate
 
 
 static func _empty_side_metric() -> Dictionary:

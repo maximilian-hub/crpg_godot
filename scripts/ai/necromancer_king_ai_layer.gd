@@ -100,10 +100,10 @@ func exchange_policy_adjustment(model: ChessBoardModel, action: ChessPrimaryActi
 	return result
 
 
-func action_is_forcing(model: ChessBoardModel, action: ChessPrimaryAction, perspective: String) -> bool:
+func action_is_forcing(model: ChessBoardModel, action: ChessPrimaryAction, _perspective: String) -> bool:
 	if action.kind != ChessPrimaryAction.Kind.ACTIVE_ABILITY or not action.piece is NecromancerKing:
 		return false
-	return _placement_is_forcing(model, action.piece, action.target, perspective)
+	return _placement_is_forcing(model, action.piece, action.target)
 
 
 func reaction_target_score(model: ChessBoardModel, calling_piece: ModelPiece, action_type: String, _event_data, target: Vector2i, perspective: String, tactical_map = null) -> float:
@@ -113,12 +113,10 @@ func reaction_target_score(model: ChessBoardModel, calling_piece: ModelPiece, ac
 
 
 func placement_score(model: ChessBoardModel, necromancer: ModelPiece, target: Vector2i, perspective: String, tactical_map = null, include_immediate_pressure := true) -> float:
-	if target.x == model.get_back_rank(model.get_other_color(necromancer.color)):
-		return DOOMED_SCORE
 	var base_map: DupreTacticalMap = tactical_map if tactical_map != null else DupreTacticalMap.from_model(model)
-	var occupancy: Dictionary = base_map.occupancy.duplicate()
-	if occupancy.has(target):
+	if _doomed_placement(model, necromancer, target, base_map.occupancy):
 		return DOOMED_SCORE
+	var occupancy: Dictionary = base_map.occupancy.duplicate()
 	var pawn := BonePawnPiece.new(necromancer.color, target)
 	pawn.piece_id = "dupre_projected_bone_%s_%s" % [target.x, target.y]
 	pawn.stunned = not include_immediate_pressure
@@ -161,9 +159,13 @@ func placement_score(model: ChessBoardModel, necromancer: ModelPiece, target: Ve
 	return result
 
 
-func _placement_is_forcing(model: ChessBoardModel, necromancer: ModelPiece, target: Vector2i, perspective: String) -> bool:
+func _doomed_placement(model: ChessBoardModel, necromancer: ModelPiece, target: Vector2i, occupancy: Dictionary) -> bool:
+	return occupancy.has(target) or target.x == model.get_back_rank(model.get_other_color(necromancer.color))
+
+
+func _placement_is_forcing(model: ChessBoardModel, necromancer: ModelPiece, target: Vector2i) -> bool:
 	var tactical := DupreTacticalMap.from_model(model)
-	if placement_score(model, necromancer, target, perspective, tactical) <= DOOMED_SCORE:
+	if _doomed_placement(model, necromancer, target, tactical.occupancy):
 		return false
 	var occupancy := tactical.occupancy.duplicate()
 	var pawn := BonePawnPiece.new(necromancer.color, target)
@@ -171,6 +173,7 @@ func _placement_is_forcing(model: ChessBoardModel, necromancer: ModelPiece, targ
 	occupancy[target] = pawn
 	var projected: DupreTacticalMap = tactical.project(occupancy)
 	if projected.king_attackers(necromancer.color).size() < tactical.king_attackers(necromancer.color).size():
+		pawn.free()
 		return true
 	var enemy_king: ModelPiece = model.get_king(model.get_other_color(necromancer.color))
 	if enemy_king is KingPiece:

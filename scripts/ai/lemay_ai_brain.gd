@@ -454,8 +454,10 @@ func _cooperate() -> int:
 		return 0
 	last_profile.yield_count += 1
 	var wait_started := Time.get_ticks_usec()
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"suspend")
 	await player.get_tree().process_frame
 	_slice_started_usec = Time.get_ticks_usec()
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"resume")
 	return _slice_started_usec - wait_started
 
 

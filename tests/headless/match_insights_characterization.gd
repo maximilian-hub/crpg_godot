@@ -1,5 +1,7 @@
 extends Node
 
+const Oracle := preload("res://tests/headless/match_insights_oracle.gd")
+const Tactics := preload("res://scripts/state/chess_insights_tactics.gd")
 var failures: Array[String] = []
 var checks := 0
 
@@ -9,6 +11,8 @@ func _ready() -> void:
 	_test_check_includes_active_abilities()
 	_test_mate_threat_requires_every_response_to_fail()
 	_test_starting_position_cost()
+	_test_tactical_parity()
+	await _test_queued_positions()
 	await _test_runtime_counters()
 	await _test_panel_scene_wiring()
 	if failures.is_empty():
@@ -112,6 +116,110 @@ func _test_runtime_counters() -> void:
 	_expect(int(move_tracker.ready_turns_unused.white) == 1, "a normal action while the King ability is ready increments ready-turns-unused")
 	move_tracker.queue_free()
 	move_model.queue_free()
+
+
+func _test_tactical_parity() -> void:
+	var minotaur := _piece(&"minotaur_king", "black", Vector2i(0, 4), 3)
+	minotaur.current_cooldown = 0
+	var trapped := _piece(&"classic_king", "white", Vector2i(7, 7))
+	trapped.stunned = true
+	trapped.stun_timer = 2
+	var pass_position := _state([trapped, _piece(&"classic_king", "black", Vector2i.ZERO),
+		_piece(&"queen", "black", Vector2i(5, 5))])
+	var promotion := _state([_piece(&"pawn", "white", Vector2i(1, 1)),
+		_piece(&"classic_king", "white", Vector2i(7, 7)), _piece(&"classic_king", "black", Vector2i(0, 7))])
+	var ability := _state([_piece(&"classic_king", "white", Vector2i(4, 4)), minotaur])
+	var terminal := ability.copy()
+	terminal.battle_over = true
+	var fixtures := [ability, pass_position, promotion, terminal, _state([])]
+	for position: ChessCoreState in fixtures:
+		for color in ["white", "black"]:
+			var work := Tactics.new(position, color)
+			while work.phase != Tactics.Phase.DONE:
+				work.advance()
+			_expect(work.in_check == Oracle.is_king_in_check(position, color)
+				and work.in_mate == Oracle.is_king_mate_threatened(position, color),
+				"incremental queries match original oracle (fixture %d, %s)" % [fixtures.find(position), color])
+	# Exercise every promotion branch, even when a single safe one would stop a mate scan.
+	var moves: Array[ChessCoreAction] = []
+	for action in ClassicChessCore.legal_actions(promotion, "white"):
+		if action.from == Vector2i(1, 1):
+			moves.append(action)
+	var stream := Tactics.Outcomes.new(promotion, moves, false)
+	_expect(stream.advance() == null and not stream.exhausted(), "promotion yields before resolving a choice")
+	var promoted: Array[StringName] = []
+	while not stream.exhausted():
+		var outcome := stream.advance()
+		if outcome != null:
+			promoted.append(outcome.occupant(Vector2i(0, 1)).type_id)
+	_expect(promoted == Array(ClassicChessCore.PROMOTION_OPTIONS), "sliced promotion branches settle once each, in order")
+
+
+func _test_queued_positions() -> void:
+	# Deliver several settled signals without giving the HUD a processing frame.
+	var pawn := Pawn.new("white", Vector2i(6, 3))
+	var rook := Rook.new("black", Vector2i(7, 0))
+	var board := _model([ClassicKing.new("white", Vector2i(7, 7)),
+		ClassicKing.new("black", Vector2i(0, 0)), rook, pawn])
+	var tracker := ChessMatchInsights.new()
+	add_child(tracker)
+	tracker.configure(board)
+	var expected := {"white": 0, "black": 0}
+	var mates := {"white": 0, "black": 0}
+	for i in range(4):
+		if i == 1: _expect(await board.submit_move(pawn, Vector2i(5, 3)), "rapid first white move")
+		if i == 2: _expect(await board.submit_move(rook, Vector2i(7, 1)), "rapid black reply")
+		if i == 3: _expect(await board.submit_move(pawn, Vector2i(4, 3)), "rapid second white move")
+		var pos: ChessCoreState = ClassicChessCore.import_position(board.capture_position()).state
+		expected[board.current_turn] += int(Oracle.is_king_in_check(pos, board.current_turn))
+		mates[board.current_turn] += int(Oracle.is_king_mate_threatened(pos, board.current_turn))
+	var early := tracker.snapshot()
+	_expect(early.pending_turns == 4 and early.tactics_pending and expected.white == 2, "rapid turns queue distinct positions without simulating in the settlement signal")
+	var stale_flags := [false]
+	tracker.changed.connect(func(data: Dictionary):
+		if data.in_check.white:
+			stale_flags[0] = true)
+	var frames := 0
+	while tracker.snapshot().pending_turns and frames < 500:
+		await get_tree().process_frame
+		frames += 1
+	_expect(frames > 1 and frames < 500 and not tracker.snapshot().tactics_pending, "tactical work spans frames and drains")
+	_expect(expected == tracker.checks_received and mates == tracker.mate_threats_received, "each queued position contributes its own side's counters once")
+	_expect(not stale_flags[0] and early.pending_turns == 4 and early.checks_received.white == 0, "late checks never appear as the current turn's flags or mutate an emitted snapshot")
+	var saved := board.capture_position()
+	_expect(await board.submit_move(rook, Vector2i(7, 0)), "create pending work from a different turn before reset")
+	tracker._process(0)
+	_expect(board.load_position(saved), "restore the previous black-to-move position")
+	_expect(tracker.snapshot().pending_turns == 1 and tracker.checks_received.white == 0, "rebuilding discards active and queued results and resets counters")
+	for i in range(500):
+		if tracker.snapshot().pending_turns == 0: break
+		await get_tree().process_frame
+	_expect(tracker.snapshot().pending_turns == 0 and tracker.checks_received.white == 0, "old work cannot publish after a board reset")
+	board.settled_action_completed.emit()
+	tracker.configure(null)
+	_expect(tracker.snapshot().pending_turns == 0 and not tracker.is_processing(), "detaching the tracker releases pending work")
+	var trapped := ClassicKing.new("white", Vector2i(7, 7))
+	trapped.stunned = true
+	trapped.stun_timer = 2
+	var replacement := _model([trapped, ClassicKing.new("black", Vector2i.ZERO),
+		Queen.new("black", Vector2i(5, 5))])
+	tracker.configure(replacement)
+	var pending := tracker.snapshot()
+	var panel := ChessMatchInsightsPanel.new()
+	add_child(panel)
+	panel._on_insights_changed(pending)
+	_expect("Analyzing" in panel.value_labels.danger.text, "HUD distinguishes a pending answer from a safe position")
+	for i in range(500):
+		if tracker.snapshot().pending_turns == 0: break
+		await get_tree().process_frame
+	var finished := tracker.snapshot()
+	_expect(not finished.tactics_pending and finished.in_checkmate.white and finished.mate_threats_received.white == 1,
+		"an unavoidable threat is counted and shown on its matching turn")
+	_expect(not pending.in_checkmate.white and pending.mate_threats_received.white == 0, "completing a job does not modify an earlier published snapshot")
+	panel.queue_free()
+	tracker.queue_free()
+	replacement.queue_free()
+	board.queue_free()
 
 
 func _test_panel_scene_wiring() -> void:

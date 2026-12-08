@@ -114,6 +114,7 @@ var mobile_button_callbacks: Dictionary = {}
 var mobile_board_pointer := -1
 var mobile_ai_visible_before_play := false
 var active_record = GameRecordScript.new()
+var handoff_trace: Callable
 var replay_record
 var replay_mode := false
 var replay_cursor := 0
@@ -867,7 +868,11 @@ func _refresh_record_panel() -> void:
 	for button in record_file_buttons:
 		button.disabled = record_exchange.operation_pending or (mobile_layout and not record_exchange.is_available())
 	_refresh_mobile_watch_controls()
-	var record = replay_record if replay_mode else _record_from_history()
+	# Panel labels need only the live annotations. Building export frames here
+	# copies the whole match on every settled turn, even with the panel closed.
+	var record = replay_record if replay_mode else active_record
+	if not replay_mode and record.flagged_frame >= count:
+		record.flagged_frame = -1
 	var note: String = record.issue_note if record != null else ""
 	if record_note_edit.text != note:
 		record_note_edit.set_text(note)
@@ -1522,11 +1527,15 @@ func _on_edit_committed(_before: ChessPosition, after: ChessPosition, label: Str
 	_refresh_control_states()
 
 func _on_settled_action_completed() -> void:
+	if handoff_trace.is_valid(): handoff_trace.call(&"sandbox_settled")
 	_clear_ai_thoughts()
 	if mode == Mode.PLAY and not restoring_history and not replay_mode:
 		var label: String = ActionCodec.label(pending_action)
 		_invalidate_flag_on_history_branch()
-		history.push(model.capture_position(), label, {
+		if handoff_trace.is_valid(): handoff_trace.call(&"history_capture")
+		var position := model.capture_position()
+		if handoff_trace.is_valid(): handoff_trace.call(&"history_push")
+		history.push(position, label, {
 			"kind": &"gameplay", "action": pending_action.duplicate(true),
 			"transition": &"action" if not pending_action.is_empty() else &"forced_pass",
 			"selections": pending_selections.duplicate(true),
@@ -1535,8 +1544,11 @@ func _on_settled_action_completed() -> void:
 		pending_action.clear()
 		pending_ai.clear()
 		pending_selections.clear()
+	if handoff_trace.is_valid(): handoff_trace.call(&"record_panel")
 	_refresh_record_panel()
+	if handoff_trace.is_valid(): handoff_trace.call(&"controls")
 	_refresh_control_states()
+	if handoff_trace.is_valid(): handoff_trace.call(&"controls_done")
 
 func _on_primary_action_committed(descriptor: Dictionary) -> void:
 	if not replay_mode and not replay_analysis_running:
@@ -2619,6 +2631,11 @@ func _refresh_thought_state() -> void:
 	thought_label.add_theme_color_override("font_color", COLOR_MANUAL)
 
 func _style_button(button: Button, active: bool, color: Color, dark_text := false) -> void:
+	# Thinking signals refresh controls even when the button appearance is identical.
+	var style_key := [active, color, dark_text]
+	if button.get_meta(&"sandbox_style", []) == style_key:
+		return
+	button.set_meta(&"sandbox_style", style_key)
 	var background := color if active else COLOR_INACTIVE
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = background

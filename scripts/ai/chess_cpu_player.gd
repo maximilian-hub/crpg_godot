@@ -36,6 +36,8 @@ var rng := RandomNumberGenerator.new()
 var last_thought
 var last_pre_decision_context: Dictionary = {}
 var is_thinking := false
+## Optional developer probe. Events are buffered by the frame benchmark.
+var decision_trace: Callable
 var king_safety_turns_remaining := 0
 var _king_safety_revision := 0
 
@@ -105,6 +107,7 @@ func set_random_seed(value: int) -> void:
 	clear_thought()
 
 func think():
+	if decision_trace.is_valid(): decision_trace.call(&"clear_thought")
 	clear_thought()
 	if not is_enabled or execution_mode == ExecutionMode.DISABLED or model == null or model.battle_over or not model.is_settled() or model.current_turn != controlled_color:
 		return null
@@ -112,18 +115,25 @@ func think():
 		_set_brain_instance()
 	# Capture this before candidate ordering/search advances the RNG or mutates a
 	# stateful brain, so an exported decision can be reproduced faithfully.
+	if decision_trace.is_valid(): decision_trace.call(&"capture_context")
 	last_pre_decision_context = capture_debug_context()
 	var thinking_brain := brain
 	var starting_revision := model.position_revision
 	is_thinking = true
+	if decision_trace.is_valid(): decision_trace.call(&"thinking_changed_on")
 	thinking_changed.emit(true)
-	var plan: ChessAiPlan = await thinking_brain.choose_plan(model.get_legal_primary_actions(controlled_color))
+	if decision_trace.is_valid(): decision_trace.call(&"legal_actions")
+	var actions := model.get_legal_primary_actions(controlled_color)
+	if decision_trace.is_valid(): decision_trace.call(&"begin_search")
+	var plan: ChessAiPlan = await thinking_brain.choose_plan(actions)
 	is_thinking = false
+	if decision_trace.is_valid(): decision_trace.call(&"thinking_changed_off")
 	thinking_changed.emit(false)
 	if thinking_brain != brain or model == null or model.position_revision != starting_revision:
 		return null
 	if plan == null or plan.action == null:
 		return null
+	if decision_trace.is_valid(): decision_trace.call(&"build_thought")
 	var action := plan.action
 	var thought = ChessAiThoughtData.new()
 	thought.model_revision = model.position_revision
@@ -139,6 +149,7 @@ func think():
 	thought.search_profile = plan.search_profile.duplicate(true)
 	thought.candidates = plan.candidates.duplicate(true)
 	last_thought = thought
+	if decision_trace.is_valid(): decision_trace.call(&"thought_changed")
 	thought_changed.emit(last_thought)
 	return thought
 

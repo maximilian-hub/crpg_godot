@@ -10,6 +10,7 @@ var checks := 0
 
 
 func _ready() -> void:
+	await _test_reset_during_forcing_scan()
 	_test_opening_development_policy()
 	_test_useful_rook_activity_policy()
 	_test_immediate_reversal_policy()
@@ -1156,6 +1157,25 @@ func _test_cooperative_policy_score_identity() -> void:
 func _cooperate_for_policy_test() -> int:
 	await get_tree().process_frame
 	return 0
+
+
+func _test_reset_during_forcing_scan() -> void:
+	var model := _new_empty_model()
+	for piece in [ClassicKing.new("white", Vector2i(7, 4)), ClassicKing.new("black", Vector2i(0, 4)), Rook.new("white", Vector2i(7, 0))]:
+		model.add_piece(piece, piece.coordinate)
+	var cpu := _add_dupre(model)
+	var brain := cpu.brain as DupreAiBrain
+	var replacement := model.capture_position()
+	replacement.current_turn = "black"
+	brain.compute_slice_usec = 0
+	# Deferred replacement lands while the first forcing-scan checkpoint is waiting.
+	cpu.decision_trace = func(phase: StringName):
+		if phase == &"forcing_scan":
+			model.call_deferred("load_position", replacement)
+	var thought = await cpu.think()
+	_expect(model.current_turn == "black" and thought == null and not cpu.is_thinking, "replacing the board during the forcing scan discards the stale decision")
+	cpu.decision_trace = Callable()
+	_cleanup(cpu, model)
 
 
 func _add_dupre(model: ChessBoardModel) -> ChessCpuPlayer:

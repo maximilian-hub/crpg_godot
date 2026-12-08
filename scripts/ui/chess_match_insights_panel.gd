@@ -126,6 +126,8 @@ func _on_insights_changed(snapshot: Dictionary) -> void:
 	var current_check: Dictionary = snapshot.get("in_check", {})
 	var current_mate: Dictionary = snapshot.get("in_checkmate", {})
 	var current_status := _current_danger_status(current_check, current_mate)
+	if snapshot.get("pending_turns", 0) > 0:
+		current_status = "\nAnalyzing…"
 	value_labels.danger.text = "White %d / %d  ·  Black %d / %d%s" % [
 		int(checks.get("white", 0)), int(mates.get("white", 0)),
 		int(checks.get("black", 0)), int(mates.get("black", 0)),

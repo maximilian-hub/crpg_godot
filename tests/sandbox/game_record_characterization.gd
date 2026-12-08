@@ -36,8 +36,11 @@ func _ready() -> void:
 	sandbox._refresh_control_states()
 	_check(not sandbox.replay_flag_button.disabled, "the current live recording frame can be flagged before export", failures)
 	sandbox._flag_replay_frame()
+	sandbox.active_record.issue_note = "Unexpected test behavior"
+	sandbox._refresh_record_panel()
+	_check(sandbox.replay_flag_button.text == "Flagged ✓" and sandbox.record_note_edit.text == sandbox.active_record.issue_note, "live panel reads the current annotations", failures)
+	_check(sandbox.active_record.frames.is_empty(), "live panel refresh leaves export frames unbuilt", failures)
 	var record = sandbox._record_from_history()
-	record.issue_note = "Unexpected test behavior"
 	record.issue_report = {"category": "Tactical mistake", "urgency": "Immediate / tactical", "observed": "Ignored a free queen", "expected": "Capture the queen", "reasoning": "The capture was safe"}
 	_check(record.flagged_frame == 1, "live frame flags are retained by the exported recording", failures)
 	record.frames[1].ai = {

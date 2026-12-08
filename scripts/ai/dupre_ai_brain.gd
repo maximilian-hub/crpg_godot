@@ -35,6 +35,7 @@ var simulation_backend := SimulationBackend.AUTO
 ## Development instrumentation only; disabled in gameplay to avoid hot-loop timers.
 var core_detailed_profiling_enabled := false
 var policy_detailed_profiling_enabled := false
+var policy_slice_usec := DEFAULT_COMPUTE_SLICE_USEC
 ## Internal experiment/rollback switch. Game configurations leave this enabled.
 var endgame_policy_enabled := true
 var endgame_technique_enabled := true
@@ -73,8 +74,10 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 		_finish_profile()
 		return null
 	_root_revision = player.model.position_revision
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"tactical_map")
 	_ensure_tactical_map()
 	_populate_tactical_profile()
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"opening")
 	_ensure_opening_session()
 	var book_metrics := OpeningBook.load_metrics()
 	last_profile["opening_book_load_usec"] = book_metrics.load_usec
@@ -83,8 +86,10 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 	var book_plan = _try_opening_book(actions)
 	if book_plan != null:
 		return book_plan
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"policy_init")
 	var policy := DuprePolicy.new(player, previous_own_actions, _tactical_map, endgame_policy_enabled, endgame_technique_enabled, policy_detailed_profiling_enabled)
 	var phase_started := Time.get_ticks_usec()
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"ranking")
 	var ranked := await _rank_actions(actions, policy)
 	last_profile.policy_ranking_usec += Time.get_ticks_usec() - phase_started
 	if ranked.is_empty():
@@ -92,11 +97,14 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 		_finish_profile()
 		return null
 	phase_started = Time.get_ticks_usec()
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"selection")
 	var candidates := await _select_candidates(ranked, policy)
 	last_profile.candidate_selection_usec += Time.get_ticks_usec() - phase_started
+	if not _search_is_current(): return null
 	_populate_policy_profile(policy)
 	last_profile["policy_candidate_count"] = candidates.size()
 	last_profile["unverified_selection"] = false
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"root_setup")
 	var root_position: ChessPosition = player.model.capture_position()
 	_configure_simulation_backend(root_position)
 	_fallback_reference_score = _fallback_reference_value(player.model, player.controlled_color)
@@ -106,6 +114,7 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 	# Preparation is deliberately breadth-first: every selected action gets a
 	# fallback record before any one candidate is allowed to spend the budget on
 	# opponent-reply evaluation.
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"root_preparation")
 	for record in records:
 		if _budget_exhausted(): break
 		var screen_started := Time.get_ticks_usec()
@@ -116,6 +125,7 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 			break
 		await _cooperate()
 	# First screen one forcing reply per candidate per round.
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"reply_search")
 	while not _budget_exhausted():
 		var advanced := false
 		for record in records:
@@ -455,6 +465,7 @@ func _evaluate_core_record_reply(record: Dictionary, reply: Dictionary) -> Dicti
 	var child: ChessCoreState = record.get("child_state")
 	if child == null: return {"valid": false}
 	var execution_started := Time.get_ticks_usec()
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"reply_resolution")
 	var result := ClassicCoreBackend.resolve(child, reply)
 	_record_phase(&"core_resolution_usec", execution_started)
 	last_profile.core_resolution_count += 1
@@ -788,6 +799,7 @@ func _evaluate_model(model: ChessBoardModel, cached_actions: Dictionary = {}) ->
 
 
 func _evaluate_core_state(state: ChessCoreState) -> float:
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"static_evaluation")
 	_last_evaluation_complete = true
 	var started := Time.get_ticks_usec() if policy_detailed_profiling_enabled else 0
 	var static_result := ClassicCoreBackend.evaluate_static(state, player.controlled_color, _evaluation_context_forcing, true, endgame_policy_enabled, endgame_technique_enabled)
@@ -801,6 +813,7 @@ func _evaluate_core_state(state: ChessCoreState) -> float:
 		return float(static_result.score)
 	var forcing: Array[Dictionary] = []
 	var classification_started := Time.get_ticks_usec()
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"quiescence_classification")
 	for index in range(static_result.own_actions.size()):
 		var action: ChessCoreAction = static_result.own_actions[index]
 		var classification := ClassicCoreBackend.classify_quiescence(state, action)
@@ -824,6 +837,7 @@ func _evaluate_core_state(state: ChessCoreState) -> float:
 		_record_evaluation(started, yielded_usec)
 		return float(static_result.score)
 	var best := float(static_result.score)
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"quiescence_extensions")
 	for entry in forcing:
 		if _dupre_budget_exhausted():
 			_last_evaluation_complete = false
@@ -1592,6 +1606,7 @@ func _archer_action_context(action: ChessPrimaryAction) -> StringName:
 
 
 func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
+	var selection_revision: int = player.model.position_revision
 	var selected: Array[Dictionary] = []
 	var selected_keys := {}
 	# Mandatory tactical actions are searched before the ordinary policy slots so
@@ -1738,7 +1753,11 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 			_append_unique(selected, selected_keys, entry, &"favorable_capture")
 		await _cooperate()
 	var retained_forcing := 0
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"forcing_scan")
 	for entry in ranked:
+		# Rejected summons can cost just as much to classify as retained ones.
+		await _cooperate()
+		if player.model.position_revision != selection_revision: return []
 		if not _entry_layer_forcing(entry):
 			continue
 		if retained_forcing < FORCING_ABILITY_CAP:
@@ -1748,8 +1767,8 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 				retained_forcing += 1
 		else:
 			last_profile.forcing_ability_deferred += 1
-		await _cooperate()
 	last_profile.forcing_ability_retained = retained_forcing
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"finish_selection")
 	if king_danger or not obligations.is_empty() or not hazard_obligations.is_empty():
 		last_profile.danger_class = &"critical"
 	elif retained_forcing > 0 or selected.size() > 0:
@@ -1774,11 +1793,9 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 
 
 func _cooperate_policy() -> int:
-	# Policy stages target a slightly wider slice than the simulation loop. This
-	# still prevents multi-frame stalls while avoiding a frame wait after every
-	# handful of inexpensive cached queries.
+	# Separate threshold for reproducing the previous 10 ms policy experiment.
 	_record_slice()
-	if Time.get_ticks_usec() - _slice_started_usec < 10000:
+	if Time.get_ticks_usec() - _slice_started_usec < policy_slice_usec:
 		return 0
 	return await _cooperate()
 
