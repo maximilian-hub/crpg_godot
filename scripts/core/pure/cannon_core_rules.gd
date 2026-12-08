@@ -7,6 +7,7 @@ const DAMAGE := 1
 const RANGE := 5
 const DELAY_ROUNDS := 3
 const BASE_COOLDOWN := 4
+const ANCHOR_BOARD := Rect2i(0, 0, 7, 7)
 
 
 static func base_cooldown() -> int:
@@ -15,12 +16,15 @@ static func base_cooldown() -> int:
 
 static func active_targets(_state: ChessCoreState, piece: ChessCorePiece) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	for row in range(7):
-		for column in range(7):
-			var anchor := Vector2i(row, column)
-			var delta := anchor - piece.coordinate
-			if maxi(absi(delta.x), absi(delta.y)) <= RANGE: result.append(anchor)
+	var bounds := anchor_bounds(piece.coordinate)
+	for row in range(bounds.position.x, bounds.end.x):
+		for column in range(bounds.position.y, bounds.end.y):
+			result.append(Vector2i(row, column))
 	return result
+
+
+static func anchor_bounds(origin: Vector2i) -> Rect2i:
+	return ANCHOR_BOARD.intersection(Rect2i(origin - Vector2i.ONE * RANGE, Vector2i.ONE * (2 * RANGE + 1)))
 
 
 static func active_effect(state: ChessCoreState, piece: ChessCorePiece, _target: ChessCorePiece) -> Dictionary:

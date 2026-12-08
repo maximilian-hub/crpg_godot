@@ -446,3 +446,50 @@ The paired automated regression uses the [portable position](../tests/fixtures/d
 without historical move memory, plus short-stop and stationary Spike Burst
 controls. For the original recorded context, run
 `python3 tools/review_dupre_matches.py --godot /path/to/Godot --out /tmp/new-charge-review --cases charge --modes recorded extended`.
+
+## Cannon: compare a setup step with shooting now
+
+In the flagged Necromancer–Cannon recording (zero-based action frame 34),
+five of Black's six candidates were mortar shots; the sixth was Nh5.
+Two anchors, g5 and g6, covered exactly the same bishop when launched.
+The longer export has the same position/action prefix through frame 34:
+White immediately played Bxf6 and the g5 blast eventually landed on empty squares.
+This does not prove shooting at g5 had no positional value.
+
+An independent one-reply audit uses authoritative actions and Dupre's existing
+secondary-choice policy. Ke7 and Kf7 kept all five Cannon HP against all 60
+replies each, with the same worst material balance as shooting (−10).
+After **each** reply, a legal next-turn shot could reach the opposing king,
+and one could reach its queen. Before White responds, the d2 blast area
+contains both plus a pawn. Kd7 offers the same range but allows an immediate
+king hit (4 HP floor across 61 replies). Range is an opportunity, **not**
+a prediction of damage three rounds later.
+
+Dupre now swaps at most one ordinary, repeated-target shot for a quiet,
+adjacent king step that newly covers the enemy king plus a queen or rook.
+It skips turns with mandatory candidates, tactical obligations or autonomous
+entities, rejects visible direct and ability dangers, and leaves the policy
+score, safety margin, timeout priority, work limits and verifier unchanged.
+The candidate reason in the recording is `cannon_setup`.
+
+| Replay | Before | After |
+|---|---|---|
+| Flagged turn, recorded unlimited clock / 4,096-leaf cap | g5; 6 roots, 363 replies, 1,569 core resolutions | f5; 6 roots, 363 replies, 1,571 resolutions. Ke7 scored 72.7, f5 68.7, g5 66.6. |
+| Same turn, one five-second trial per version | g5, unverified fallback | Ke7, unverified fallback |
+| Independent laptop Necromancer–Cannon game, frame 16, five seconds | e3 shot | e3 shot. Its original blast covered queen, knight and pawn; the queen escaped but the knight and pawn were still there at impact. |
+
+The completed flag-frame search is conditional on policy-resolved reactions.
+Its five-point tactical margin lets the higher-policy f5 beat Ke7; g5 no
+longer clears the margin. Both runs finished all six roots. This is shortlist
+diversity, not faster simulation, proof of optimal play, or a reason to
+increase the value of every advance.
+
+To reproduce the tactical facts, run `godot --headless --path . --script
+res://tools/audit_cannon_positioning.gd -- res://saved_matches/MATCH.crpggame FRAME`.
+Use `tests/headless/dupre_cannon_positioning.tscn` for the portable regression.
+
+Validation: 20 Cannon positioning checks, 30 Cannon rules checks and 197
+main Dupre checks passed. The older model/core Cannon comparison still fails
+its numeric score equality assertion: 174.65 vs 171.45, same best move and
+140 replies. This also reproduced with setup nomination disabled and with
+the clock removed; that evaluator discrepancy remains open.

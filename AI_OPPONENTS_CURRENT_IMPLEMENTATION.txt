@@ -281,7 +281,10 @@ Dupre currently registers these king types:
 * Quarterly Initiative — enhanced grant selection, HP-sacrifice policy, and
   movement-grant consequences.
 * Cannon — enhanced mortar footprint, friendly fire, scheduled-hazard pressure,
-  and reaction consequences.
+  and reaction consequences. On a quiet turn, if ordinary shots threaten the
+  same pieces, Dupre can use one of those slots to examine a king step that
+  brings the enemy king and a queen or rook into the same clear blast area.
+  This buys a comparison, not extra search time or a bonus for advancing.
 * Rhetorician — enhanced Compel, forced movement/capture, Lunacy, and Socratic
   consequences.
 * Wraith — enhanced summon targeting, travel pressure, replacement cost,

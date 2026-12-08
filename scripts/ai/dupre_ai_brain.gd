@@ -2053,7 +2053,36 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 		if selected.size() > before:
 			ordinary_count += 1
 		await _cooperate()
+	if (king is CannonKing and last_profile.danger_class == &"quiet"
+			and player.model.autonomous_entities.is_empty() and player.model.position_revision == selection_revision):
+		await _consider_cannon_setup(king, ranked, selected, policy, selection_revision)
 	return selected
+
+
+func _consider_cannon_setup(king: CannonKing, ranked: Array[Dictionary], selected: Array[Dictionary], policy, revision: int) -> void:
+	var slot := CannonKingAiLayer.redundant_shot_slot(selected)
+	if slot < 0: return
+	var anchors := CannonKingAiLayer.new_pressure_anchors(player.model, king)
+	if anchors.is_empty(): return
+	# Ranked contains the original legal actions and their paths. The geometry
+	# proposes an idea; both the threat checks and ordinary search still apply.
+	var best := {}
+	for entry in ranked:
+		var action: ChessPrimaryAction = entry.action
+		if action.kind != ChessPrimaryAction.Kind.MOVE or action.piece != king: continue
+		var delta := action.target - king.coordinate
+		if maxi(absi(delta.x), absi(delta.y)) != 1 or player.model.board[action.target.x][action.target.y] != null: continue
+		if not CannonKingAiLayer.reaches_pressure(action.target, anchors): continue
+		await _cooperate()
+		if player.model.position_revision != revision: return
+		if _entry_king_threat_after(entry, policy) > 0 or policy.creates_new_ability_emergency(action): continue
+		# If a safe setup already has an ordinary slot, keep the original list.
+		if entry.get("candidate_reason") == &"policy": return
+		if best.is_empty(): best = entry
+	if not best.is_empty():
+		selected[slot].erase("candidate_reason")
+		best.candidate_reason = &"cannon_setup"
+		selected[slot] = best
 
 
 func _cooperate_policy() -> int:

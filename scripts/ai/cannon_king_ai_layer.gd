@@ -4,6 +4,57 @@ class_name CannonKingAiLayer
 const FRIENDLY_FIRE_MULTIPLIER := 1.5
 
 
+## Only nominate a setup when several ordinary shots compete to threaten the
+## very same pieces. Keep the higher-ranked shot; different anchors may still
+## have different consequences once the opponent moves.
+static func redundant_shot_slot(selected: Array[Dictionary]) -> int:
+	var seen := {}
+	var replace := -1
+	for i in range(selected.size()):
+		var entry := selected[i]
+		var action: ChessPrimaryAction = entry.action
+		if entry.get("candidate_reason") != &"policy" or action.kind != ChessPrimaryAction.Kind.ACTIVE_ABILITY or not action.piece is CannonKing:
+			continue
+		for effect in entry.get("ability_assessment", {}).get("effects", []):
+			if effect.get("ability_id") != CannonCoreRules.ABILITY_ID: continue
+			var ids := PackedStringArray(effect.metadata.affected_piece_ids)
+			if ids.is_empty(): continue
+			ids.sort()
+			var key := JSON.stringify(ids)
+			if seen.has(key): replace = i
+			seen[key] = true
+	return replace
+
+
+## Potential range, not expected damage. Look only at the (at most four)
+## footprints containing the opposing king, without simulating a move.
+static func new_pressure_anchors(model: ChessBoardModel, cannon: CannonKing) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var enemy := model.get_king("white" if cannon.color == "black" else "black")
+	if enemy == null: return result
+	for offset in CannonCoreRules.area(Vector2i.ZERO):
+		var anchor: Vector2i = enemy.coordinate - offset
+		if not CannonCoreRules.ANCHOR_BOARD.has_point(anchor): continue
+		var major := false
+		var friendly := false
+		for square in CannonCoreRules.area(anchor):
+			var p: ModelPiece = model.board[square.x][square.y]
+			if p == null: continue
+			if p.color == cannon.color: friendly = true
+			elif p.type in ["rook", "queen"]: major = true
+		if major and not friendly:
+			if CannonCoreRules.anchor_bounds(cannon.coordinate).has_point(anchor): return []
+			result.append(anchor)
+	return result
+
+
+static func reaches_pressure(target: Vector2i, anchors: Array[Vector2i]) -> bool:
+	var bounds := CannonCoreRules.anchor_bounds(target)
+	for anchor in anchors:
+		if bounds.has_point(anchor) and target not in CannonCoreRules.area(anchor): return true
+	return false
+
+
 func supports(king_type: StringName) -> bool:
 	return king_type == &"cannon_king"
 
