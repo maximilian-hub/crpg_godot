@@ -139,12 +139,13 @@ threat recognition, compelled movement and capture, Lunacy thresholds,
 serialized random Socratic moves, no-move skips, Raise Dead composition,
 randomized differential play, live projection, and Dupre backend parity.
 
-The Dupre core suites force both simulation containers (direct pure data and
-the Node-based live facade) across quiet,
-poisoned-capture, king-danger, promotion, Arakne, Necromancer, Minotaur, Quarterly, and Cannon positions and require exact root
-move/score parity without touching live state. The Node container delegates its
-rules to the same pure core; unsupported imports are rejected rather than sent
-to a legacy engine. The performance gate compares
+Run `dupre_classic_core_characterization.tscn` when changing search evaluation.
+It compares the live model and direct pure-core backends using the same positions,
+seed, shortlist and reply-leaf allowance, with the wall-clock deadline disabled.
+It checks completed work, legal selected paths, agreement on moves and scores,
+and rejection of unsupported data while retaining the prior position.
+
+The performance gate compares
 equal fixed work, requires at least 2x throughput before automatic rollout,
 then compares work completed under the same time budget and uninterrupted
 main-thread intervals. Production Dupre uses the direct pure backend for the
@@ -195,3 +196,15 @@ godot --headless --path . tests/headless/cross_king_core_soak.tscn -- --cross-pr
 Replay with `--cross-replay=<artifact>`. Use `--cross-white=<type>` and
 `--cross-black=<type>` for focused diagnosis; seed count and ply limits can be
 overridden independently.
+
+
+## Sandbox shutdown follow-up
+
+On Godot 4.5.2, opening the board sandbox and quitting after 180 frames leaves
+eight piece-script resources in use. The normal overworld entry point finished
+the same check without a resource warning. Reproduce with:
+
+    godot --verbose --headless --path . scenes/sandbox/board_sandbox.tscn --quit-after 180
+
+Trace the surviving piece instances through sandbox startup and teardown before
+attributing the same warning in individual test scenes to a shared cause.

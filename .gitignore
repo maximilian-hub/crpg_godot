@@ -24,3 +24,6 @@ __pycache__/
 #saved replays
 *.crpggame
 !tests/fixtures/**/*.crpggame
+
+# Optional local editor integration
+/addons/godot_mcp_toolkit/

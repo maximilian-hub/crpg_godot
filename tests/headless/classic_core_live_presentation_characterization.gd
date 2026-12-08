@@ -26,6 +26,7 @@ func _ready() -> void:
 	await _test_wraith_projectile_capture_presentation()
 	await _test_archer_presentation()
 	await _test_minotaur_presentation()
+	await _test_wall_charge_arrival()
 	await _test_quarterly_presentation()
 	await _test_slime_presentation()
 	if failures.is_empty():
@@ -43,9 +44,24 @@ func _test_move_and_capture() -> void:
 	var victim := model.board[4][1] as ModelPiece
 	_expect(await model.submit_move(rook, Vector2i(4, 2)), "presented core quiet move completes")
 	_expect(is_instance_valid(adapter.get_piece_view(rook)) and model.board[4][2] == rook, "quiet presentation retains mover view identity")
-	model.current_turn = "white"; model._classic_core_bridge.state.current_turn = "white"
+	_expect(await model.submit_move(model.board[0][7], Vector2i(0, 6)), "opponent replies before the rook captures")
+	var victim_view := adapter.get_piece_view(victim) as Node2D
+	var hand := adapter.view.get_hand_rig_for_color("white")
+	var stages: Array[StringName] = []
+	var observe_exit := func(stage: StringName):
+		if stage == &"exit" and is_instance_valid(victim_view) and victim_view.is_visible_in_tree() and victim_view.get_parent() == hand.get_node("CapturedPiecePivot"):
+			stages.append(stage)
+	hand.capture_stage_changed.connect(observe_exit)
+	model.piece_destroyed.connect(func(piece):
+		if piece == victim: stages.append(&"destroyed")
+	, CONNECT_ONE_SHOT)
+	hand.move_animation_finished.connect(func(): stages.append(&"finished"), CONNECT_ONE_SHOT)
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.FAST)
 	_expect(await model.submit_move(rook, Vector2i(4, 1)), "presented core capture completes")
+	hand.capture_stage_changed.disconnect(observe_exit)
+	_expect(stages == [&"destroyed", &"exit", &"finished"], "capture removes the defender at pickup and carries its visible view through withdrawal")
 	_expect(model.board[4][1] == rook and not adapter.piece_views.has(victim), "capture presentation removes defender mapping")
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.INSTANT)
 
 
 func _test_castle() -> void:
@@ -59,8 +75,17 @@ func _test_castle() -> void:
 func _test_promotion() -> void:
 	_load([ClassicKing.new("white", Vector2i(7, 7)), ClassicKing.new("black", Vector2i(0, 7)), Pawn.new("white", Vector2i(1, 0))])
 	var pawn := model.board[1][0] as ModelPiece
+	var hand := adapter.view.get_hand_rig_for_color("white")
+	var releases: Array[String] = []
+	var on_release := func(piece_view): releases.append(piece_view.model.type)
+	hand.piece_released.connect(on_release)
+	model.turn_changed.connect(func(color): releases.append(color), CONNECT_ONE_SHOT)
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.FAST)
 	model.promotion_selection_requested.connect(func(_piece, _options): model.call_deferred("submit_promotion_selection", &"knight"), CONNECT_ONE_SHOT)
 	_expect(await model.submit_move(pawn, Vector2i(0, 0)), "presented core promotion completes")
+	hand.piece_released.disconnect(on_release)
+	_expect(releases == ["pawn", "knight", "black"], "promotion releases the pawn and replacement before handing over the turn")
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.INSTANT)
 	var promoted := model.board[0][0] as ModelPiece
 	_expect(promoted is Knight and is_instance_valid(adapter.get_piece_view(promoted)) and not adapter.piece_views.has(pawn), "promotion presentation replaces the visual mapping")
 
@@ -166,6 +191,28 @@ func _test_archer_presentation() -> void:
 	_expect(await model.submit_move(model.board[1][0], Vector2i(2, 0)), "opponent reply advances the pending Draw")
 	_expect(committed_shots[0] == 1 and live_target.current_hp == 1 and adapter.get_piece_view(live_target) == target_view, "next-turn Archer shot damages the target exactly once")
 	_expect(not adapter.archer_targeting_visuals.has(archer) and &"drawing" not in archer_view.status_icons.statuses, "shot release clears the Draw arc and sweat icon")
+
+
+func _test_wall_charge_arrival() -> void:
+	var source := MinotaurKing.new("white", Vector2i(4, 0))
+	source.set_cooldown(0)
+	source.initial_cooldown_turn_pending = false
+	_load([source, ClassicKing.new("black", Vector2i(0, 0))])
+	var king := model.board[4][0] as MinotaurKing
+	var king_view := adapter.get_piece_view(king) as Node2D
+	var target := Vector2i(4, 7)
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.FAST)
+	adapter._begin_ability_windup(king, true, king.get_active_ability_targets())
+	adapter._on_ability_targeting_ended(king, MinotaurKing.ACTIVE_ABILITY_NAME, "confirmed")
+	_expect(adapter.pending_charge_aura_impacts.has(king) and not adapter.view._get_descendant_effects_in_group(king_view, &"aura").is_empty(), "confirmed Charge has an aura waiting for impact")
+	var arrival := {"stars": false, "dispersing": false}
+	model.piece_landed.connect(func(_piece, _from, _to, _gate):
+		arrival.stars = king_view.position.is_equal_approx(adapter.view.grid_to_screen(target.x, target.y)) and adapter.view._get_descendant_effects_in_group(king_view, &"stun").size() == 1
+		arrival.dispersing = not adapter.pending_charge_aura_impacts.has(king)
+	, CONNECT_ONE_SHOT)
+	_expect(await model.submit_active_ability(king, target), "wall Charge completes")
+	_expect(arrival.stars and arrival.dispersing, "wall Charge shows stun stars and begins aura dispersal at landing")
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.INSTANT)
 
 
 func _test_minotaur_presentation() -> void:

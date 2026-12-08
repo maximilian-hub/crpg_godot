@@ -1,6 +1,10 @@
 extends RefCounted
 class_name ClassicCoreLiveBridge
 
+## Owns the pure-core state for a live ChessBoardModel. Submits commands to
+## ClassicChessCore and projects resolved events onto live pieces at their
+## presentation cues. Callers submit actions through ChessBoardModel.
+
 const PieceArrivalContext := preload("res://scripts/core/chess_piece_arrival_context.gd")
 const TargetedAbilityContext := preload("res://scripts/core/chess_targeted_ability_presentation_context.gd")
 
@@ -46,9 +50,15 @@ func capture_position() -> ChessPosition:
 
 
 func legal_actions(color: String) -> Array[ChessPrimaryAction]:
+	if not active or state == null or state.current_turn != color:
+		return []
+	return analysis_actions(color)
+
+
+func analysis_actions(color: String) -> Array[ChessPrimaryAction]:
 	var result: Array[ChessPrimaryAction] = []
 	if not active or state == null: return result
-	for core_action in ClassicChessCore.legal_actions(state, color):
+	for core_action in ClassicChessCore.analysis_actions(state, color):
 		var piece := model.find_piece_by_id(core_action.piece_id)
 		if piece != null:
 			result.append(ChessPrimaryAction.new(core_action.kind as ChessPrimaryAction.Kind, piece, core_action.target, core_action.path))
@@ -662,7 +672,7 @@ func _present_released_piece(event: ChessCoreEvent) -> void:
 	await gate.wait_until_released()
 
 
-func _present_move(piece: ModelPiece, origin: Vector2i, target: Vector2i, self_propelled := false) -> void:
+func _present_move(piece: ModelPiece, origin: Vector2i, target: Vector2i, self_propelled := false, arrival_stun_duration := 0) -> void:
 	model.board[origin.x][origin.y] = null
 	model.board[target.x][target.y] = piece
 	piece.coordinate = target
@@ -671,6 +681,10 @@ func _present_move(piece: ModelPiece, origin: Vector2i, target: Vector2i, self_p
 	model.piece_move_committed.emit(piece, origin, target, presentation)
 	presentation.close_claims()
 	await presentation.wait_for_arrival(piece)
+	if arrival_stun_duration > 0:
+		piece.stunned = true
+		piece.stun_timer = arrival_stun_duration
+		model.piece_stunned.emit(piece, arrival_stun_duration)
 	await model._announce_piece_landed(piece, origin, target)
 	await presentation.wait_for_aftermath()
 
@@ -735,10 +749,12 @@ func _present_damage(attacker: ModelPiece, defender: ModelPiece, damage_event: C
 func _present_charge_effect(before: ChessCoreState, after: ChessCoreState, action: ChessCoreAction, minotaur: MinotaurKing, target: ModelPiece, events: Array[ChessCoreEvent]) -> void:
 	var target_core := before.occupant(action.target)
 	if target_core == null:
-		await _present_move(minotaur, action.from, action.target)
-		minotaur.stunned = true
-		minotaur.stun_timer = MinotaurCoreRules.SELF_STUN_DURATION
-		model.piece_stunned.emit(minotaur, minotaur.stun_timer)
+		var stun_duration := 0
+		for event in events:
+			if event.kind == &"piece_stunned" and event.data.piece_id == minotaur.piece_id:
+				stun_duration = int(event.data.duration)
+				break
+		await _present_move(minotaur, action.from, action.target, false, stun_duration)
 		return
 	if target_core.max_hp <= 1:
 		await _present_capture(minotaur, target, action.from, action.target, action.target, events)

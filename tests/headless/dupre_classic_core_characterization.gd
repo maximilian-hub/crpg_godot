@@ -5,6 +5,7 @@ var checks := 0
 
 
 func _ready() -> void:
+	_test_off_turn_analysis()
 	for scenario in [&"quiet", &"poisoned", &"king_danger", &"promotion"]:
 		await _compare_completed_search(scenario)
 	await _compare_arakne_search()
@@ -17,7 +18,7 @@ func _ready() -> void:
 	await _test_cannon_core_routing()
 	await _compare_rhetorician_search()
 	await _test_rhetorician_core_routing()
-	await _test_forced_core_rejection_fallback()
+	await _test_unsupported_position_rejection()
 	if failures.is_empty():
 		print("DUPRE CLASSIC CORE CHARACTERIZATION: PASS (", checks, " checks)")
 		get_tree().quit(0)
@@ -141,12 +142,28 @@ func _compare_rhetorician_search() -> void:
 	_expect(model_result.before == model_result.after and core_result.before == core_result.after, "Rhetorician speculative search preserves live RNG and position state")
 
 
-func _test_forced_core_rejection_fallback() -> void:
-	var modified := _position(&"quiet")
+func _test_off_turn_analysis() -> void:
+	var model := _model_from_position(_rhetorician_position())
+	_expect(model.get_legal_primary_actions("black").is_empty(), "Black cannot submit a move on White's turn")
+	_expect(not model.get_analysis_actions("black").is_empty() and model.current_turn == "white", "search can inspect Black's mobility without changing sides")
+	var state: ChessCoreState = ClassicChessCore.import_position(model.capture_position()).state
+	var queen := model.board[3][3] as ModelPiece
+	var attackers := DupreClassicCoreBackend.king_attackers(state, "white")
+	_expect(not attackers.has(state.piece_by_id(queen.piece_id)), "the adjacent queen cannot threaten a protected Rhetorician by direct attack")
+	model.queue_free()
+
+
+func _test_unsupported_position_rejection() -> void:
+	var model := _model_from_position(_position(&"quiet"))
+	var before := model.capture_position()
+	var modified := before.copy()
 	modified.pieces[0].granted_movement_types.append(&"teleport")
-	var result := await _think(modified, DupreAiBrain.SimulationBackend.CLASSIC_CORE)
-	_expect(result.thought != null, "forced core mode safely produces a decision for unsupported modified state")
-	_expect(String(result.profile.simulation_backend) == "model" and String(result.profile.simulation_backend_fallback_reason) == "unsupported_position", "forced core mode falls back before search when import rejects the position")
+	var imported := ClassicChessCore.import_position(modified)
+	_expect(not imported.ok, "pure import rejects unsupported movement")
+	_expect(not model.load_position(modified), "live import rejects unsupported movement")
+	_expect(ChessPositionCodec.to_json(model.capture_position(), false) == ChessPositionCodec.to_json(before, false), "rejection preserves the prior valid position")
+	model.queue_free()
+	await get_tree().process_frame
 
 
 func _think(position: ChessPosition, backend: int) -> Dictionary:
@@ -161,15 +178,22 @@ func _think_on_model(model: ChessBoardModel, backend: int) -> Dictionary:
 	var brain: DupreAiBrain = cpu.brain
 	brain.max_book_moves = 0
 	brain.simulation_backend = backend
-	# Keep this parity gate bounded: two policy-leading roots are enough to prove
-	# backend identity without turning a characterization test into a long soak.
-	brain.think_budget_msec = 4000
-	brain.max_reply_leaves = 256
+	# Allow mandatory tactical roots in addition to the two policy candidates.
+	# A fixed leaf cap keeps machine speed out of backend comparisons.
+	brain.think_budget_msec = -1
+	brain.max_reply_leaves = 4096
 	brain.candidate_limit = 2
 	var before := ChessPositionCodec.to_json(model.capture_position(), false)
 	var thought = await cpu.think()
+	var profile := brain.get_last_profile()
+	_expect(int(profile.incomplete_root_candidates) == 0 and int(profile.invalid_root_candidates) == 0, "bounded fixture finishes search without incomplete or invalid roots")
+	var legal := model.get_legal_primary_actions(model.current_turn)
+	var matches_thought := func(action: ChessPrimaryAction) -> bool:
+		return (action.kind == thought.action_kind and action.piece.coordinate == thought.piece_coordinate
+			and action.target == thought.target and action.path == thought.path)
+	_expect(thought != null and legal.any(matches_thought), "search returns a legal action including its path")
 	var output := {
-		"thought": thought, "action": _thought_key(thought), "profile": brain.get_last_profile(),
+		"thought": thought, "action": _thought_key(thought), "profile": profile,
 		"before": before, "after": ChessPositionCodec.to_json(model.capture_position(), false),
 	}
 	cpu.queue_free(); model.queue_free(); await get_tree().process_frame
@@ -254,6 +278,7 @@ func _position_from_pieces(pieces: Array) -> ChessPosition:
 	add_child(model)
 	for _row in range(8): model.board.append([null, null, null, null, null, null, null, null])
 	model.is_initialized = true; model.current_turn = "white"
+	model.set_lunacy_random_seed(771991)
 	for piece in pieces: model.add_piece(piece, piece.coordinate)
 	var result := model.capture_position()
 	model.queue_free()

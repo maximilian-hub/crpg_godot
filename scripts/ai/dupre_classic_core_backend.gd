@@ -643,7 +643,7 @@ static func _tactical_attackers(state: ChessCoreState, target: Vector2i, color :
 	var started := Time.get_ticks_usec() if profiling else 0
 	var result: Array[ChessCorePiece] = []
 	for piece in state.pieces:
-		if (color.is_empty() or piece.color == color) and ClassicChessCore.geometrically_attacks_in_occupancy(piece, piece.coordinate, target, state.occupancy):
+		if (color.is_empty() or piece.color == color) and ClassicChessCore.directly_attacks_square(state, piece, target):
 			result.append(piece)
 	if profiling:
 		state.performance_metrics.record_tactical_attackers(Time.get_ticks_usec() - started, false)

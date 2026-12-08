@@ -1,25 +1,26 @@
-# Phase 0 characterization
+# Phase 0 battle scenarios
 
-This directory records the behavior that the MVC migration must preserve. The
-test scene instantiates the real `chess_game.tscn`, including its current Model,
-Controller, View, animations, effects, and UI wiring. It intentionally does not
-provide a headless substitute for any of those dependencies.
+The original scene records choreography from the MVC migration. Its setup writes
+removed model fields and several cases call retired action methods. Use these
+current entry points for demo changes, from the project root.
 
-Run the automated characterization scene with Godot 4.4 or newer:
+    godot --headless --path . tests/headless/classic_core_live_presentation_characterization.tscn
+    godot --headless --path . tests/headless/classic_core_live_authority_characterization.tscn
+    godot --headless --path . tests/headless/minotaur_core_characterization.tscn
 
-```sh
-godot --headless --path . tests/phase0/phase0_characterization.tscn
-```
+## Coverage map
 
-The process exits with status 0 after printing `PHASE 0 CHARACTERIZATION: PASS`,
-or status 1 after listing failures.
+| Phase 0 scenarios | Current coverage |
+| --- | --- |
+| Ordinary hand capture, promotion exchange, wall Charge | Live presentation checks the defender through hand exit, pawn and replacement release before the next turn, and stun stars plus aura dispersal at landing. |
+| Basic move, castle, promotion choice, ability damage, battle end | Classic core, live authority and live presentation suites exercise rules and resulting views. |
+| Rage, Raise Dead, Skitter, Spike Burst, volley | King-specific core suites cover legal outcomes and reactions. The live presentation suite samples staged movement, summons and projectile effects. |
+| CPU control modes and turn scheduling | CPU player characterization covers scheduling and battle completion. |
+| Placement variation, near/far hand layering, grip offsets, capture sounds, cooldown art, exact projectile/death timing, skull-anchor placement | Preserve the original scene as a reference. The suites above provide partial coverage. Use a sandbox visual/audio pass when editing these details. |
 
-Known baseline diagnostic: explosion instances currently call `play("explode")`,
-while `effects/explosion.tscn` contains an animation named `default`. Rage and
-destruction scenarios therefore log Godot animation errors even when all rule
-assertions pass. Phase 0 records this existing behavior and does not repair it.
+## Original scenario checklist
 
-The automated checks preserve these current contracts:
+The original scenarios cover these behaviors:
 
 - battle control supports player-vs-player, player-vs-CPU, and CPU-vs-CPU;
 - the default board initializes with 32 pieces and White to move;

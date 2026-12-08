@@ -1,6 +1,9 @@
-#~~~~~~~~NEW FILE: chess_model.gd~~~~~~~~~~~~
 extends Node
 class_name ChessBoardModel
+
+## Live battle facade. Controllers submit moves, abilities and choices here.
+## The pure core resolves them. The live bridge projects the results onto pieces
+## and emits signals for presentation. A threatened king may stay in check.
 
 enum StartupMode { DEFAULT_BATTLE, EMPTY }
 enum LiveAuthority { CLASSIC_CORE }
@@ -10,11 +13,6 @@ const PieceArrivalContext := preload("res://scripts/core/chess_piece_arrival_con
 const ArcherKing := preload("res://scripts/pieces/archer_king.gd")
 const LineOfSight := preload("res://scripts/core/chess_line_of_sight.gd")
 const ActionCodec := preload("res://scripts/state/chess_action_codec.gd")
-
-## Serves as the Model layer of our chess games.
-# You may notice a lack of Checking; this is intentional.
-# We believe that if you don't see that your King is threatened,
-# he should just die.
 
 const BOARD_TYPE = "default"
 var board: Array = []
@@ -591,12 +589,16 @@ func get_legal_primary_actions(color: String) -> Array[ChessPrimaryAction]:
 
 ## Rule-only action enumeration used while the public command surface is locked.
 func _collect_legal_primary_actions(color: String) -> Array[ChessPrimaryAction]:
-	var actions: Array[ChessPrimaryAction] = []
-	if color != current_turn or battle_over:
-		return actions
-	if _classic_core_bridge != null and _classic_core_bridge.active:
-		actions.assign(_classic_core_bridge.legal_actions(color))
-	return actions
+	if color != current_turn or battle_over or _classic_core_bridge == null:
+		return []
+	return _classic_core_bridge.legal_actions(color)
+
+
+## Enumerates hypothetical actions for either side without advancing the turn.
+func get_analysis_actions(color: String) -> Array[ChessPrimaryAction]:
+	if _classic_core_bridge == null:
+		return []
+	return _classic_core_bridge.analysis_actions(color)
 
 
 func has_legal_primary_action(color: String) -> bool:

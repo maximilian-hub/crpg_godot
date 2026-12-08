@@ -299,10 +299,7 @@ func _evaluate_terminal(model: ChessBoardModel) -> float:
 
 func _collect_actions_for(model: ChessBoardModel, color: String) -> Array:
 	var started := Time.get_ticks_usec()
-	var original_turn := model.current_turn
-	model.current_turn = color
-	var actions := model._collect_legal_primary_actions(color)
-	model.current_turn = original_turn
+	var actions := model.get_analysis_actions(color)
 	_record_legal_generation(started)
 	return actions
 

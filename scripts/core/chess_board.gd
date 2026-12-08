@@ -1,15 +1,14 @@
-#~~~~~~~~NEW FILE: chess_board.gd~~~~~~~~~~~~
 extends Node2D
 class_name ChessBoardView
+
+## Renders the battle board and anchors piece views, effects and hands.
+## ChessPresentationAdapter calls this view as model events arrive. The view
+## reports square input to the controller and animation timing to the adapter.
 
 const BoardMaterialSurface := preload("res://scripts/view/chess_board_material_surface.gd")
 const KingDeathEffect := preload("res://scripts/view/chess_king_death_effect.gd")
 const KingDeathProfile := preload("res://scripts/view/chess_king_death_profile.gd")
 const CaptureClackEffect := preload("res://scripts/view/chess_capture_clack_effect.gd")
-
-## This node serves as the main View component of the chess game.
-# It receives signals from the Model,
-# and renders the scene accordingly.
 
 signal rage_intro_animation_completed()
 signal square_selected(coordinate: Vector2i)
