@@ -14,6 +14,9 @@ class_name PieceArtProfile
 ## Intended physical height in PieceView-local board units. Source textures are
 ## scaled uniformly to this height, so art resolution does not change footprint.
 @export_range(1.0, 256.0, 1.0) var display_height := 64.0
+## Displacement from the projected footprint anchor, in local board units.
+## Positive X is screen-right and positive Y is toward the viewer.
+@export var board_offset := Vector2.ZERO
 ## Position at which a hand should hold the piece, relative to its ground origin.
 @export var grip_anchor := Vector2.ZERO
 ## Optional screen-space adjustments from the shared body anchor for unusual silhouettes.

@@ -32,6 +32,10 @@ King rule            Start with NEW_KING_IMPLEMENTATION_GUIDE.txt and the king's
                      facade. AI policy in scripts/ai/ evaluates the consequences.
                      Try the ability in the sandbox and run its core test.
 
+2x2 king art         Run tools/dev_chess_king_placement/chess_king_placement_lab.tscn
+                     to tune Leviathan's height and offsets alongside its armies.
+                     Publish to Game writes the placement to its shared art profile.
+
 Board effect         Start with the scene in effects/, the corresponding method
                      in scripts/core/chess_board.gd (ChessBoardView), and its
                      caller in scripts/view/chess_presentation_adapter.gd.

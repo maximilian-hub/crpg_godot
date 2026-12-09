@@ -458,25 +458,28 @@ func _on_autonomous_entity_removed(entity: ChessAutonomousEntityState, _reason: 
 		_clear_wraith_replacement_preview()
 	if is_instance_valid(sprite): sprite.queue_free()
 
-func _on_leviathan_contact(king: ModelPiece, anchor: Vector2i, defeated: Array, advance: bool, gate: CompletionGate) -> void:
+func _on_leviathan_contact(king: LeviathanKing, anchor: Vector2i, defeated: Array[ModelPiece], advance: bool, presentation: ChessPieceArrivalContext) -> void:
 	var body := get_piece_view(king) as PieceView
 	if body == null: return
-	var start := body.position
-	var destination := view.get_piece_rest_position(body, anchor)
-	if advance: body.coordinate = anchor
-	if presentation_policy.should_hold_completion_gate():
-		gate.hold()
-		await view._tween_piece_to(body, destination)
-		for victim in defeated:
-			if not victim.is_king:
-				silently_removed_piece_views[victim] = true
-				await view.knock_off_piece(get_piece_view(victim), start, destination)
-		if not advance: await view._tween_piece_to(body, start)
-		view._update_piece_depth(body)
-		gate.release()
-	elif advance:
-		body.position = destination
-		view._update_piece_depth(body)
+	if not presentation_policy.should_hold_completion_gate():
+		if advance:
+			view.clear_piece_placement(body)
+			view.snap_piece_node(body, anchor, false)
+		return
+
+	var magic := _get_king_magic(king) as ChessKingMagicController
+	var knocked_off: Array[PieceView] = []
+	for victim in defeated:
+		var defender := get_piece_view(victim) as PieceView
+		if defender != null and not victim.is_king:
+			retained_capture_piece_views[victim] = true
+			knocked_off.append(defender)
+	presentation.claim()
+	await magic.play_contact(king.coordinate, anchor, knocked_off, advance,
+		presentation.mark_impact, func(): presentation.mark_arrived(king))
+	for defender in knocked_off:
+		_finalize_retained_capture_view(defender.model, defender, false)
+	presentation.finish_aftermath()
 
 
 func _on_wave_rank(row: int, file: int, gate: CompletionGate) -> void:

@@ -462,28 +462,10 @@ func _present_primary_transition(before: ChessCoreState, after: ChessCoreState, 
 	if piece is LeviathanKing:
 		for event in events:
 			if event.kind != &"leviathan_step": continue
-			var defeated: Array = []
-			for id in event.data.victims:
-				var victim := model.find_piece_by_id(id)
-				var hit := _first_damage_event(events, id)
-				if hit == null or victim == null: continue
-				victim.current_hp = int(hit.data.current_hp)
-				model.piece_damaged.emit(victim, int(hit.data.amount), victim.current_hp, victim.max_hp)
-				if victim.current_hp <= 0: defeated.append(victim)
 			if event.data.victims.is_empty():
 				await _present_move(piece, origin, action.target)
 			else:
-				var gate := CompletionGate.new()
-				model.leviathan_contact.emit(piece, action.target, defeated, event.data.advance, gate)
-				gate.close()
-				await gate.wait_until_released()
-				for victim in defeated: model.destroy_piece(victim, true)
-				if event.data.advance:
-					model.clear_live_piece(piece)
-					piece.coordinate = action.target
-					piece.has_moved = true
-					model.index_live_piece(piece)
-					await model._announce_piece_landed(piece, origin, action.target)
+				await _present_leviathan_contact(piece, action.target, event, events)
 			break
 	elif action.path.size() == 2 and piece is ArakneKing:
 		var intermediate: Vector2i = action.path[0]
@@ -718,6 +700,38 @@ func _present_move(piece: ModelPiece, origin: Vector2i, target: Vector2i, self_p
 		piece.stun_timer = arrival_stun_duration
 		model.piece_stunned.emit(piece, arrival_stun_duration)
 	await model._announce_piece_landed(piece, origin, target)
+	await presentation.wait_for_aftermath()
+
+
+func _present_leviathan_contact(king: LeviathanKing, anchor: Vector2i, step: ChessCoreEvent, events: Array[ChessCoreEvent]) -> void:
+	var origin := king.coordinate
+	var hits := {}
+	var defeated: Array[ModelPiece] = []
+	for id in step.data.victims:
+		var victim := model.find_piece_by_id(id)
+		var hit := _first_damage_event(events, id)
+		if victim == null or hit == null: continue
+		hits[victim] = hit
+		if hit.data.current_hp <= 0: defeated.append(victim)
+
+	var presentation := PieceArrivalContext.new([king], true)
+	model.leviathan_contact.emit(king, anchor, defeated, step.data.advance, presentation)
+	presentation.close_claims()
+	await presentation.wait_for_impact()
+	for victim: ModelPiece in hits:
+		var hit: ChessCoreEvent = hits[victim]
+		victim.current_hp = int(hit.data.current_hp)
+		model.piece_damaged.emit(victim, int(hit.data.amount), victim.current_hp, victim.max_hp)
+		if victim in defeated:
+			_present_capture_reactions_at_impact(events, victim.coordinate)
+			model.destroy_piece(victim, true)
+	await presentation.wait_for_arrival(king)
+	if step.data.advance:
+		model.clear_live_piece(king)
+		king.coordinate = anchor
+		king.has_moved = true
+		model.index_live_piece(king)
+		await model._announce_piece_landed(king, origin, anchor)
 	await presentation.wait_for_aftermath()
 
 

@@ -294,7 +294,13 @@ Dupre currently registers these king types:
   registered ID is archer_king.
 * Slime — enhanced front-line activity, Engulf target selection, allied-piece
   rescue, controlled Split exposure, cargo-aware release choices, and off-board
-  material accounting. Its registered ID is slime_king.
+  material accounting. Live play and pure search use the same Split chooser:
+  it compares the two pawn placements together, favoring a shield against
+  existing direct attackers and the best single playable pawn hit. It does not
+  count two captures in one turn, or assume a shield remains after its pawn
+  moves. Doomed last-rank squares are used only when forced. If the opponent
+  moves next, attacked pieces count as pressure, not immediate captures.
+  Its registered ID is slime_king.
 * Leviathan — generic support for orthogonal steps, two-target attacks, threats
   to any of its four squares, and delayed Tidal Wave collisions including
   friendly fire. Dupre skips traditional opening lines for this army. Its

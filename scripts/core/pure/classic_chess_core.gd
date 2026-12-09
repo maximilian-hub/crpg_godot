@@ -1304,6 +1304,7 @@ static func _resolve_split_choice(source: ChessCoreState, option, emit_events: b
 		next_choice.sequence = choice.sequence
 		next_choice.event_coordinate = choice.event_coordinate
 		next_choice.remaining_selections = choice.remaining_selections - 1
+		next_choice.previous_split_square = option
 		next_choice.options.assign(targets)
 		state.pending_choice = next_choice
 		result.choice = next_choice.copy()

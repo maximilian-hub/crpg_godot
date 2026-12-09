@@ -288,23 +288,38 @@ func play_followup_move(to: Vector2i, arrival_callback: Callable = Callable()) -
 
 
 func play_capture(from: Vector2i, to: Vector2i, defender: PieceView, arrival_callback: Callable = Callable()) -> void:
+	var knocked_off: Array[PieceView] = []
+	if is_instance_valid(defender): knocked_off.append(defender)
+	await play_contact(from, to, knocked_off, true, Callable(), arrival_callback)
+
+
+func play_attack(from: Vector2i, target: Vector2i, contact_callback := Callable()) -> void:
+	var defender := board.get_piece_node(target) as PieceView
+	var contact := defender.position if is_instance_valid(defender) and not defender.model is LeviathanKing else board.grid_to_screen(target.x, target.y)
+	await play_contact(from, target, [], false, contact_callback, Callable(), contact)
+
+
+## One hand command and one impact beat, regardless of the number of defenders.
+## The caller supplies the resolved knockoffs and whether the attacker advances.
+func play_contact(from: Vector2i, to: Vector2i, knocked_off: Array[PieceView], advance: bool, contact_callback: Callable, arrival_callback := Callable(), destination := Vector2.INF) -> void:
 	await _begin_gesture(from, to)
-	king.coordinate = to
-	board.clear_piece_placement(king)
-	await _travel_with_knockoff(board.grid_to_screen(to.x, to.y), defender, from, to, arrival_callback)
-	board._update_piece_depth(king)
-	await _end_gesture()
-
-
-func play_attack(_from: Vector2i, target: Vector2i, contact_callback := Callable()) -> void:
-	await _begin_gesture(_from, target)
 	var origin := king.position
-	var defender := board.get_piece_node(target) as Node2D
-	var target_position := defender.position if is_instance_valid(defender) and not defender.model is LeviathanKing else board.grid_to_screen(target.x, target.y)
-	await _travel_king(target_position, profile.movement_profile.travel_duration)
-	if contact_callback.is_valid(): contact_callback.call()
-	await _travel_king(origin, profile.movement_profile.attack_rebound_duration)
+	if advance:
+		king.coordinate = to
+		board.clear_piece_placement(king)
+	if destination == Vector2.INF:
+		destination = board.get_piece_rest_position(king, to)
+	var flights: Tween
+	if knocked_off.is_empty():
+		await _travel_king(destination, profile.movement_profile.travel_duration)
+		if contact_callback.is_valid(): contact_callback.call()
+	else:
+		flights = await _travel_with_knockoff(destination, knocked_off, to, contact_callback)
+	if not advance:
+		await _travel_king(origin, profile.movement_profile.attack_rebound_duration)
 	board._update_piece_depth(king)
+	if arrival_callback.is_valid(): arrival_callback.call()
+	if flights != null and flights.is_running(): await flights.finished
 	await _end_gesture()
 
 
@@ -446,55 +461,46 @@ func _travel_skitter_king(target: Vector2, duration: float) -> void:
 	king.z_index = original_z
 
 
-func _travel_with_knockoff(target: Vector2, defender: PieceView, from: Vector2i, to: Vector2i, arrival_callback: Callable = Callable()) -> void:
-	if not is_instance_valid(defender):
-		await _travel_king(target, profile.movement_profile.travel_duration)
-		if arrival_callback.is_valid(): arrival_callback.call()
-		return
+func _travel_with_knockoff(target: Vector2, defenders: Array[PieceView], to: Vector2i, contact_callback: Callable) -> Tween:
 	var move: Resource = profile.movement_profile
-	var king_start := king.position
-	var defender_start := defender.position
+	var origin := king.position
+	var fraction := clampf(move.capture_impact_fraction, 0.1, 0.95)
+	var duration: float = move.travel_duration * board.animation_duration_scale
+	var depths := capture_collision_depths(origin, target, board.get_piece_rest_depth(king, to))
+	king.z_index = depths.king
+	for defender in defenders:
+		defender.z_index = depths.defender
+	var travel := func(progress: float): king.position = _arc(origin, target, progress, move.lift_height)
+	var approach := create_tween()
+	approach.tween_method(travel, 0.0, fraction, duration * fraction)
+	await approach.finished
+
+	var flights := create_tween().set_parallel(true)
+	for defender in defenders:
+		_add_capture_flight(flights, defender, origin, target)
+		board.spawn_capture_clack(defender, defender == defenders.front())
+		capture_impact.emit(defender)
+	if contact_callback.is_valid(): contact_callback.call()
+
+	var landing := create_tween()
+	landing.tween_method(travel, fraction, 1.0, duration * (1.0 - fraction))
+	await landing.finished
+	return flights
+
+
+func _add_capture_flight(flights: Tween, defender: PieceView, king_start: Vector2, king_target: Vector2) -> void:
+	var move: Resource = profile.movement_profile
+	var start := defender.position
+	var start_rotation := defender.rotation
 	var world_scale := board.get_world_scale()
 	var knockoff := build_ballistic_knockoff(
-		king_start, target, defender_start, board.get_viewport_rect().size,
+		king_start, king_target, start, board.get_viewport_rect().size,
 		piece_visual_radius(defender), move.knockoff_horizontal_speed * world_scale,
 		move.knockoff_upward_speed * world_scale, move.knockoff_gravity * world_scale, rng)
-	var side: int = knockoff.side
-	var king_duration: float = move.travel_duration
-	var knock_duration: float = knockoff.duration
-	var impact_fraction: float = clampf(move.capture_impact_fraction, 0.1, 0.95)
-	var approach_duration := king_duration * impact_fraction
-	var finish_duration := king_duration - approach_duration
-	var capture_depths := capture_collision_depths(king_start, target, board.get_piece_depth(to))
-	king.z_index = capture_depths.king
-	defender.z_index = capture_depths.defender
-	var start_rotation := defender.rotation
-	var approach := create_tween()
-	approach.tween_method(func(progress: float): king.position = _arc(king_start, target, progress * impact_fraction, move.lift_height), 0.0, 1.0, approach_duration * board.animation_duration_scale)
-	await approach.finished
-	king.position = _arc(king_start, target, impact_fraction, move.lift_height)
-	board.spawn_capture_clack(defender, true)
-	capture_impact.emit(defender)
-	var total: float = maxf(finish_duration, knock_duration)
-	var arrival_state := {"reported": false}
-	var impact := create_tween()
-	impact.tween_method(func(elapsed: float):
-		var kp := impact_fraction + (1.0 - impact_fraction) * clampf(elapsed / maxf(finish_duration, 0.001), 0.0, 1.0)
-		var flight_time := minf(elapsed, knock_duration)
-		king.position = _arc(king_start, target, kp, move.lift_height)
-		defender.position = ballistic_position(defender_start, knockoff.initial_velocity, knockoff.gravity, flight_time)
-		defender.rotation = start_rotation + deg_to_rad(move.knockoff_angular_speed * side) * flight_time
-		if not arrival_state.reported and elapsed + 0.0001 >= finish_duration:
-			arrival_state.reported = true
-			board._update_piece_depth(king)
-			if arrival_callback.is_valid(): arrival_callback.call()
-	, 0.0, total, total * board.animation_duration_scale)
-	await impact.finished
-	king.position = target
-	board._update_piece_depth(king)
-	if not arrival_state.reported:
-		arrival_state.reported = true
-		if arrival_callback.is_valid(): arrival_callback.call()
+	flights.tween_method(func(time: float):
+		defender.position = ballistic_position(start, knockoff.initial_velocity, knockoff.gravity, time)
+		defender.rotation = start_rotation + deg_to_rad(move.knockoff_angular_speed * knockoff.side) * time
+	, 0.0, knockoff.duration, knockoff.duration * board.animation_duration_scale)
 
 
 func disable_effects() -> void:

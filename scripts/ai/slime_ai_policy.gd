@@ -29,18 +29,14 @@ static func engulf_value(target_type: StringName, target_color: String, slime_co
 	return score
 
 
-static func choice_score(color: String, action_type: StringName, target: Vector2i, cargo_color: String, cargo_type: StringName, enemy_attackers: int, defenders: int, adjacent_empty: int) -> float:
+static func release_score(color: String, target: Vector2i, cargo_color: String, cargo_type: StringName, enemy_attackers: int, defenders: int) -> float:
 	var advance := float(7 - target.x) if color == "white" else float(target.x)
 	var center := 3.5 - absf(float(target.y) - 3.5)
 	var score := advance * 0.10 + center * 0.04
-	if action_type == &"split":
-		score += float(adjacent_empty) * 0.08
-	else:
-		var cargo_value := material_value(cargo_type)
-		# Put allied cargo somewhere active and safe. Place enemy cargo less
-		# actively, while still avoiding a square that attacks the Slime for free.
-		var cargo_sign := 1.0 if cargo_color == color else -0.35
-		score += cargo_sign * (advance * 0.08 + center * 0.04) * minf(cargo_value, 5.0) / 3.0
+	var cargo_value := material_value(cargo_type)
+	# Put allied cargo somewhere active and safe. Place enemy cargo less actively.
+	var cargo_sign := 1.0 if cargo_color == color else -0.35
+	score += cargo_sign * (advance * 0.08 + center * 0.04) * minf(cargo_value, 5.0) / 3.0
 	score += FrontlinePolicy.supported_pressure_adjustment(enemy_attackers, defenders)
 	return score
 

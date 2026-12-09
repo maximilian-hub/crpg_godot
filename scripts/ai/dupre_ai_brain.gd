@@ -2,6 +2,7 @@ extends LeMayAiBrain
 class_name DupreAiBrain
 
 const DuprePolicy = preload("res://scripts/ai/dupre_move_policy.gd")
+const SlimeSplitPolicy = preload("res://scripts/ai/slime_split_policy.gd")
 const TacticalMap = preload("res://scripts/ai/dupre_tactical_map.gd")
 const OpeningBook = preload("res://scripts/ai/dupre_opening_book.gd")
 const OpeningSession = preload("res://scripts/ai/dupre_opening_session.gd")
@@ -1265,6 +1266,11 @@ func _dupre_budget_exhausted() -> bool:
 func choose_reaction_target(model: ChessBoardModel, calling_piece: ModelPiece, action_type: String, event_data, targets: Array):
 	if targets.is_empty():
 		return null
+	if action_type == "split" and calling_piece is SlimeKing:
+		var state := model.copy_pending_choice_state()
+		if state == null or state.pending_choice.kind != &"split" or state.pending_choice.piece_id != calling_piece.piece_id:
+			return null
+		return SlimeSplitPolicy.choose(state, state.pending_choice, targets)
 	var layer = KingAiRegistry.layer_for(calling_piece.get_position_type_id())
 	if layer == null:
 		return null

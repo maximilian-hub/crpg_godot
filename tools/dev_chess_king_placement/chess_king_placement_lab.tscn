@@ -1,0 +1,60 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://tools/dev_chess_king_placement/chess_king_placement_lab.gd" id="1_lab"]
+[ext_resource type="Script" path="res://scripts/core/chess_board.gd" id="2_board"]
+[ext_resource type="PackedScene" path="res://scenes/board_body.tscn" id="3_body"]
+[ext_resource type="Script" path="res://scripts/view/chess_environment_surface.gd" id="4_environment"]
+
+[node name="ChessKingPlacementLab" type="HBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+script = ExtResource("1_lab")
+
+[node name="Panel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(284, 0)
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Margin"]
+horizontal_scroll_mode = 0
+
+[node name="Controls" type="VBoxContainer" parent="Panel/Margin/Scroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Stage" type="SubViewportContainer" parent="."]
+size_flags_horizontal = 3
+stretch = true
+mouse_filter = 2
+
+[node name="Preview" type="SubViewport" parent="Stage"]
+unique_name_in_owner = true
+disable_3d = true
+handle_input_locally = false
+
+[node name="Table" type="MeshInstance2D" parent="Stage/Preview"]
+unique_name_in_owner = true
+script = ExtResource("4_environment")
+
+[node name="ChessBoard" type="Node2D" parent="Stage/Preview"]
+unique_name_in_owner = true
+texture_filter = 1
+script = ExtResource("2_board")
+viewport_height_width_ratio = 1.0
+viewport_width_cap_ratio = 0.90
+scale_world_with_projection = true
+
+[node name="BoardBody" parent="Stage/Preview/ChessBoard" instance=ExtResource("3_body")]
+
+[node name="Squares" type="Node2D" parent="Stage/Preview/ChessBoard"]
+
+[node name="Pieces" type="Node2D" parent="Stage/Preview/ChessBoard"]

@@ -84,12 +84,12 @@ func set_sprite(sprite_name: String) -> void: # "white_queen"
 		type = sprite_name.trim_prefix("black_")
 	_apply_piece_art(color, type)
 
-func update_sprite() -> void:
-	_apply_piece_art(model.color, model.type)
+func update_sprite(profile_override: Resource = null) -> void:
+	_apply_piece_art(model.color, model.type, profile_override)
 
-func _apply_piece_art(color: String, requested_type: String) -> void:
+func _apply_piece_art(color: String, requested_type: String, profile_override: Resource = null) -> void:
 	var art_id := _get_art_id(requested_type)
-	art_profile = PIECE_ART_PROFILES.get(art_id, PIECE_ART_PROFILES[&"pawn"])
+	art_profile = profile_override if profile_override != null else PIECE_ART_PROFILES.get(art_id, PIECE_ART_PROFILES[&"pawn"])
 	var selected_texture: Texture2D = art_profile.texture_for_color(color)
 	var selected_scale: float = art_profile.texture_scale(selected_texture)
 	if standard_skin == StandardSkin.CHUNKY and CHUNKY_TEXTURES.has(art_id):

@@ -9,6 +9,9 @@ func _ready() -> void:
 	_test_engulf_targeting()
 	_test_blocked_release_waits_for_space()
 	_test_split_reaction()
+	await _test_dupre_split_pair("white")
+	await _test_dupre_split_pair("black")
+	_test_dupre_split_tradeoffs()
 	_test_lethal_damage_does_not_split()
 	_test_import_validation()
 	_test_dupre_generic_support()
@@ -131,6 +134,104 @@ func _test_lethal_damage_does_not_split() -> void:
 	var state: ChessCoreState = ClassicChessCore.import_position(model.capture_position()).state
 	var result := ClassicChessCore.resolve_action(state, _find_action(state, attacker.piece_id, ChessCoreAction.Kind.MOVE, slime.coordinate))
 	_expect(result.status == ChessCoreStepResult.Status.COMPLETED and result.state.battle_over and result.state.pending_choice == null, "lethal damage ends battle without Split")
+	model.free()
+
+
+func _test_dupre_split_pair(side: String) -> void:
+	var flip := func(row, column): return Vector2i(row if side == "white" else 7-row, column)
+	var enemy := "black" if side == "white" else "white"
+	var slime := SlimeKing.new(side, flip.call(4,4))
+	var rook := Rook.new(enemy, flip.call(4,7))
+	var queen := Queen.new(enemy, flip.call(2,2))
+	var model := _model([slime, rook, queen, ClassicKing.new(enemy, flip.call(0,0))], enemy)
+	_expect(model.set_live_authority(ChessBoardModel.LiveAuthority.CLASSIC_CORE), "load Split pair fixture")
+	var root: ChessCoreState = ClassicChessCore.import_position(model.capture_position()).state
+	var hit := _find_action(root, rook.piece_id, ChessCoreAction.Kind.MOVE, slime.coordinate)
+	var r := ClassicChessCore.resolve_action(root, hit)
+	var settled := DupreClassicCoreBackend.resolve(root, DupreClassicCoreBackend.describe(hit))
+	_expect(settled.status == ChessCoreStepResult.Status.COMPLETED and settled.resolved_reaction_colors == [side,side], "Dupre simulation settles and accounts for both Split selections")
+	_expect(await model.submit_move(rook, slime.coordinate), "live rook hit triggers Split")
+	var brain := DupreAiBrain.new(null)
+	var placements: Array[Vector2i] = []
+	for _i in range(2):
+		var live := model.get_pending_reaction()
+		if live.is_empty() or r.status != ChessCoreStepResult.Status.PENDING_CHOICE:
+			_expect(false, "pending Split for both selectors"); break
+		var expected = DupreClassicCoreBackend._best_slime_choice(r.state, r.choice)
+		var actual = brain.choose_reaction_target(model, slime, "split", live.event_data, live.targets)
+		_expect(actual is Vector2i and actual in live.targets and actual == expected, "%s: live and simulated Split agree" % side)
+		if not actual is Vector2i: break
+		placements.append(actual)
+		_expect(await model.submit_reaction_selection(actual), "live placement accepted")
+		r = ClassicChessCore.resolve_choice(r.state, actual)
+	var shield: Vector2i = flip.call(4,5)
+	var counter: Vector2i = flip.call(3,3)
+	_expect(shield in placements and counter in placements, "%s blocks the rook and prepares to take the checking queen" % side)
+	var pawn: ChessCorePiece = settled.state.occupant(counter)
+	if pawn != null:
+		var take := _find_action(settled.state, pawn.piece_id, ChessCoreAction.Kind.MOVE, queen.coordinate)
+		_expect(take != null and settled.state.current_turn == side and settled.state.piece_by_id(queen.piece_id) != null, "queen capture is immediately playable, not automatic")
+		if take != null:
+			var after := ClassicChessCore.resolve_action(settled.state, take)
+			_expect(after.state.piece_by_id(queen.piece_id) == null and ClassicChessCore.attackers(after.state, slime.coordinate, enemy).is_empty(), "queen really falls and neither of the two attackers can hit Slime")
+	_expect(root.occupant(shield) == null and root.occupant(counter) == null, "speculative Split never edits the parent position")
+	model.free()
+
+
+func _test_dupre_split_tradeoffs() -> void:
+	var slime := SlimeKing.new("white", Vector2i(4,4))
+	var rook := Rook.new("black", Vector2i(4,7))
+	var knight := Knight.new("black", Vector2i(2,4))
+	var model := _model([slime, rook, knight, Queen.new("black", Vector2i(3,6)), ClassicKing.new("black", Vector2i(0,0))], "black")
+	var state: ChessCoreState = ClassicChessCore.import_position(model.capture_position()).state
+	var choice := ChessCoreChoice.new()
+	choice.kind = &"split"; choice.piece_id = slime.piece_id
+	choice.options = [Vector2i(4,5), Vector2i(3,3)]
+	var pick := func(): return DupreClassicCoreBackend._best_slime_choice(state, choice)
+	# f4 blocks the rook but taking the queen from there reopens its line.
+	var bishop := ChessCorePiece.new()
+	bishop.type_id = &"bishop"; bishop.color = "black"; bishop.coordinate = Vector2i(2,2); bishop.piece_id = "split-bishop"
+	state.add_piece(bishop)
+	var valuable := state.occupant(Vector2i(3,6))
+	# The knight would be taken from d5, reopening the bishop's line too;
+	# use a durable knight to test that merely damaging it leaves the block.
+	var durable := state.piece_by_id(knight.piece_id)
+	durable.max_hp = 2; durable.current_hp = 2
+	_expect(pick.call() == Vector2i(3,3), "do not count a queen capture and the shield it abandons as simultaneous")
+	state.remove_piece(bishop); state.remove_piece(state.piece_by_id(rook.piece_id))
+	_expect(pick.call() == Vector2i(4,5), "with no rook to shield against, prefer capturing a queen to chipping another piece")
+	state.remove_piece(valuable)
+	durable.max_hp = 1; durable.current_hp = 1
+	var queen2 := ChessCorePiece.new()
+	queen2.type_id = &"queen"; queen2.color = "black"; queen2.coordinate = Vector2i(3,6); queen2.piece_id = "queen2"
+	state.add_piece(queen2)
+	_expect(pick.call() == Vector2i(4,5), "an immediately capturable queen outranks an immediately capturable knight")
+	model.free()
+
+	slime = SlimeKing.new("white", Vector2i(4,4))
+	rook = Rook.new("black", Vector2i(4,7))
+	var enemy_king := ClassicKing.new("black", Vector2i(2,6))
+	enemy_king.current_hp = 1
+	model = _model([slime, rook, enemy_king], "white")
+	state = ClassicChessCore.import_position(model.capture_position()).state
+	# A one-HP king on g6 is a winning hit from f5 unless Black acts first.
+	choice.piece_id = slime.piece_id; choice.options = [Vector2i(4,5), Vector2i(3,5)]
+	_expect(DupreClassicCoreBackend._best_slime_choice(state, choice) == Vector2i(4,5), "when Black gets the next move, block the rook over a speculative winning hit")
+	state.current_turn = "black"
+	_expect(DupreClassicCoreBackend._best_slime_choice(state, choice) == Vector2i(3,5), "when White acts next, the immediate winning hit beats blocking")
+	state.current_turn = "white"; state.resolution_context["turn_switched"] = true
+	_expect(DupreClassicCoreBackend._best_slime_choice(state, choice) == Vector2i(3,5), "a turn-entry Split uses the already-switched side")
+	state.socratic_turns_by_color["white"] = 1
+	_expect(DupreClassicCoreBackend._best_slime_choice(state, choice) == Vector2i(4,5), "do not bank a chosen capture on a forced Socratic turn")
+	model.free()
+
+	slime = SlimeKing.new("white", Vector2i(1,4))
+	model = _model([slime, ClassicKing.new("black", Vector2i(7,0))], "black")
+	state = ClassicChessCore.import_position(model.capture_position()).state
+	choice.piece_id = slime.piece_id; choice.options = [Vector2i(0,4), Vector2i(2,4)]
+	_expect(DupreClassicCoreBackend._best_slime_choice(state, choice) == Vector2i(2,4), "avoid a terminal-rank summon that immediately vanishes")
+	choice.options = [Vector2i(0,4)]
+	_expect(DupreClassicCoreBackend._best_slime_choice(state, choice) == Vector2i(0,4), "mandatory doomed-only choice still resolves")
 	model.free()
 
 

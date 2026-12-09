@@ -55,7 +55,7 @@ signal piece_castling_committed(king: KingPiece, rook: ModelPiece, king_from: Ve
 signal piece_capture_committed(attacker: ModelPiece, defender: ModelPiece, from: Vector2i, to: Vector2i, captured_at: Vector2i, presentation)
 signal piece_attack_committed(attacker: ModelPiece, defender: ModelPiece, from: Vector2i, to: Vector2i, completion: CompletionGate)
 signal archer_attack_committed(attacker: ArcherKing, defender: ModelPiece, from: Vector2i, to: Vector2i, presentation)
-signal leviathan_contact(king: ModelPiece, anchor: Vector2i, defeated: Array, advance: bool, gate: CompletionGate)
+signal leviathan_contact(king: ModelPiece, anchor: Vector2i, defeated: Array[ModelPiece], advance: bool, presentation: PieceArrivalContext)
 signal wave_rank(row: int, file: int, gate: CompletionGate)
 signal wave_knockoff(piece: ModelPiece, direction: int, gate: CompletionGate)
 signal piece_promotion_committed(old_piece: ModelPiece, new_piece: ModelPiece, completion: CompletionGate)
@@ -852,6 +852,14 @@ func has_pending_reaction() -> bool:
 
 func get_pending_reaction() -> Dictionary:
 	return pending_reaction.duplicate(true)
+
+## A pending position can't be serialized as a settled ChessPosition. Give
+## analysis an isolated snapshot including the actual interrupted-turn context.
+func copy_pending_choice_state() -> ChessCoreState:
+	if _classic_core_bridge == null or not _classic_core_bridge.active:
+		return null
+	var state := _classic_core_bridge.state
+	return state.copy() if state != null and state.pending_choice != null else null
 
 func submit_reaction_selection(coord: Vector2i) -> bool:
 	return await _classic_core_bridge.submit_reaction_selection(coord) if _classic_core_bridge != null else false

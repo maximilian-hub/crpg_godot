@@ -9,6 +9,8 @@ var sequence := 0
 var event_coordinate := Vector2i(-1, -1)
 var options: Array = []
 var remaining_selections := 1
+## For evaluating both halves of one Split, not other nearby Slime Pawns.
+var previous_split_square := Vector2i(-1, -1)
 
 
 func copy() -> ChessCoreChoice:
@@ -21,4 +23,5 @@ func copy() -> ChessCoreChoice:
 	result.event_coordinate = event_coordinate
 	result.options.assign(options)
 	result.remaining_selections = remaining_selections
+	result.previous_split_square = previous_split_square
 	return result

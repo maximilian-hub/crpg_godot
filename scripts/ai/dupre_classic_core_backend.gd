@@ -17,6 +17,7 @@ const ArcherPolicy := preload("res://scripts/ai/archer_ai_policy.gd")
 const EndgamePolicy := preload("res://scripts/ai/dupre_endgame_policy.gd")
 const FrontlinePolicy := preload("res://scripts/ai/dupre_frontline_policy.gd")
 const SlimePolicy := preload("res://scripts/ai/slime_ai_policy.gd")
+const SlimeSplitPolicy := preload("res://scripts/ai/slime_split_policy.gd")
 const RHETORICIAN_LUNACY_VALUE := 2.0
 const RHETORICIAN_SOCRATIC_TURN_VALUE := 8.0
 
@@ -68,6 +69,7 @@ static func resolve(state: ChessCoreState, descriptor: Dictionary) -> ChessCoreS
 		elif result.choice.kind in [&"split", &"engulf_release"]:
 			option = _best_slime_choice(result.state, result.choice)
 			if option == null: return ChessCoreStepResult.rejected(state, "Dupre could not settle the Slime choice.")
+			if result.choice.kind == &"split": reaction_colors.append(result.state.piece_by_id(result.choice.piece_id).color)
 		else:
 			return ChessCoreStepResult.rejected(state, "Dupre does not support this pure-core choice.")
 		result = ClassicChessCore.resolve_choice(result.state, option, false)
@@ -505,6 +507,8 @@ static func _ordered_coordinate_choice(options: Array):
 
 
 static func _best_slime_choice(state: ChessCoreState, choice: ChessCoreChoice):
+	if choice.kind == &"split":
+		return SlimeSplitPolicy.choose(state, choice, choice.options)
 	var slime := state.piece_by_id(choice.piece_id)
 	if slime == null:
 		return _ordered_coordinate_choice(choice.options)
@@ -518,7 +522,7 @@ static func _best_slime_choice(state: ChessCoreState, choice: ChessCoreChoice):
 		if not option is Vector2i:
 			continue
 		var target: Vector2i = option
-		var score := SlimePolicy.choice_score(slime.color, choice.kind, target, cargo_color, cargo_type, ClassicChessCore.attackers(state, target, enemy).size(), ClassicChessCore.attackers(state, target, slime.color).size(), FrontlinePolicy.adjacent_empty_in_occupancy(target, state.occupancy))
+		var score := SlimePolicy.release_score(slime.color, target, cargo_color, cargo_type, ClassicChessCore.attackers(state, target, enemy).size(), ClassicChessCore.attackers(state, target, slime.color).size())
 		if score > best_score or (is_equal_approx(score, best_score) and (best == null or [target.x, target.y] < [best.x, best.y])):
 			best = target
 			best_score = score

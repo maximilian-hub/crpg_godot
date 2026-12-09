@@ -7,6 +7,10 @@ var failures: Array[String] = []
 func _ready() -> void:
 	_formation()
 	await _melee()
+	await _animated_contact("white", [1])
+	await _animated_contact("black", [1, 1])
+	await _animated_contact("white", [2, 1])
+	await _animated_contact("black", [2])
 	await _waves()
 	await _flank()
 	await _area_and_immunity()
@@ -63,6 +67,72 @@ func _melee() -> void:
 		_expect(ChessPositionCodec.to_json(model.capture_position(), false) == ChessPositionCodec.to_json(ClassicChessCore.export_position(silent.state), false), "silent and live double hit agree")
 		_expect(model.get_live_authority_diagnostics().projection_mismatches == 0, "live projection agrees")
 		model.queue_free()
+
+
+func _animated_contact(side: String, defender_hp: Array[int]) -> void:
+	var game := preload("res://scenes/chess_game.tscn").instantiate() as ChessGame
+	game.play_opening_presentation = false
+	game.control_mode = ChessGame.ControlMode.PLAYER_VS_PLAYER
+	add_child(game)
+	await get_tree().process_frame
+	var model := game.model
+	var board := game.get_node("CanvasLayer/ChessBoard") as ChessBoardView
+	var adapter := game.get_node("ChessPresentationAdapter") as ChessPresentationAdapter
+	var position := ChessPositionPresets.empty()
+	var enemy := "black" if side == "white" else "white"
+	var origin := Vector2i(4, 2)
+	var anchor := origin + Vector2i(0, 1)
+	position.current_turn = side
+	ChessPositionPresets._add(position, &"leviathan_king", side, origin)
+	ChessPositionPresets._add(position, &"classic_king", enemy, Vector2i(0, 7))
+	for i in defender_hp.size():
+		ChessPositionPresets._add(position, &"rook", enemy, Vector2i(4 + i, 4))
+		position.pieces.back().max_hp = defender_hp[i]
+		position.pieces.back().current_hp = defender_hp[i]
+	_expect(model.load_position(position), "animated contact fixture loads")
+	var king := model.get_king(side)
+	var body := adapter.get_piece_view(king) as PieceView
+	var start := body.position
+	var magic: ChessKingMagicController = adapter.king_magic_controllers[king]
+	magic.profile = magic.profile.duplicate(true)
+	var move: Resource = magic.profile.movement_profile
+	move.knockoff_upward_speed = 0.0
+	move.knockoff_gravity = 1.0
+	move.knockoff_horizontal_speed = 3000.0
+	move.knockoff_angular_speed = 0.0
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.FAST)
+
+	var seen := {"commands": 0, "clacks": 0, "sounds": 0, "flights": 0, "hits": 0}
+	var impact_frames: Array[int] = []
+	magic.hand_command_reached.connect(func(): seen.commands += 1)
+	magic.capture_impact.connect(func(defender: PieceView):
+		impact_frames.append(Engine.get_process_frames())
+		var launch := defender.position
+		defender.tree_exiting.connect(func():
+			seen.flights += 1
+			_expect(absf(defender.position.y - launch.y) < 2.0 and is_zero_approx(defender.rotation), "flight uses the configured gravity and spin")
+			_expect(not board.get_viewport_rect().has_point(defender.position), "captured view clears the viewport")
+		, CONNECT_ONE_SHOT))
+	board.child_entered_tree.connect(func(node: Node):
+		if node is ChessCaptureClackEffect: seen.clacks += 1
+		if node.name == "MagicalCaptureSound": seen.sounds += 1)
+	model.piece_damaged.connect(func(_victim, _amount, _hp, _max_hp):
+		seen.hits += 1
+		_expect(not body.position.is_equal_approx(start), "damage is presented at contact"))
+	_expect(await model.submit_move(king, anchor), "real action plays the contact animation")
+	await get_tree().process_frame
+	var kills := defender_hp.count(1)
+	var advances := kills == defender_hp.size()
+	_expect(seen.commands == 1, "one magical hand command per attack")
+	_expect(seen.clacks == kills and seen.sounds == mini(kills, 1), "one marker per captured defender and one clack per impact")
+	_expect(seen.flights == kills and seen.hits == defender_hp.size(), "each defender receives its own outcome")
+	_expect(impact_frames.size() == kills, "one magical impact per captured defender")
+	if impact_frames.size() == 2:
+		_expect(impact_frames[0] == impact_frames[1], "both knockoffs start on the same frame")
+	_expect(body.position.is_equal_approx(board.get_piece_rest_position(body, anchor) if advances else start), "king lands or rebounds at its authored footprint position")
+	_expect(model.get_live_authority_diagnostics().projection_mismatches == 0, "animated contact preserves core and live parity")
+	game.queue_free()
+	await get_tree().process_frame
 
 
 func _waves() -> void:
@@ -194,7 +264,8 @@ func _sandbox_controls() -> void:
 	for color in ["white", "black"]:
 		board.set_viewing_color(color)
 		var center := (board.grid_to_screen(6, 3) + board.grid_to_screen(7, 4)) * 0.5
-		_expect(body.position.distance_to(center) < 1.5, "body centered in " + color + " orientation")
+		var rest: Vector2 = center + body.art_profile.board_offset * board.get_world_scale()
+		_expect(body.position.distance_to(rest) < 1.5, "body uses its authored offset from center in " + color + " orientation")
 	_expect(body.sprite.texture.resource_path.ends_with("white_leviathan.png"), "White uses authored Leviathan art")
 	_expect(board.get_piece_node(Vector2i(1, 4)).sprite.texture.resource_path.ends_with("black_leviathan.png"), "Black uses authored Leviathan art")
 	controller.configure_player_controlled_colors(["white", "black"])

@@ -81,12 +81,12 @@ func action_is_forcing(model: ChessBoardModel, action: ChessPrimaryAction, _pers
 
 
 func reaction_target_score(model: ChessBoardModel, calling_piece: ModelPiece, action_type: String, _event_data, target: Vector2i, _perspective: String, tactical_map = null) -> float:
-	if not calling_piece is SlimeKing or action_type not in ["split", "engulf_release"]:
+	if not calling_piece is SlimeKing or action_type != "engulf_release":
 		return -INF
 	var tactical: DupreTacticalMap = tactical_map if tactical_map != null else DupreTacticalMap.from_model(model)
 	var enemy := model.get_other_color(calling_piece.color)
 	var cargo: Dictionary = calling_piece.engulfed_piece
-	return SlimePolicy.choice_score(calling_piece.color, StringName(action_type), target, String(cargo.get("color", calling_piece.color)), StringName(cargo.get("type", &"pawn")), tactical.attack_count(target, enemy), tactical.attack_count(target, calling_piece.color), FrontlinePolicy.adjacent_empty_in_occupancy(target, tactical.occupancy))
+	return SlimePolicy.release_score(calling_piece.color, target, String(cargo.get("color", calling_piece.color)), StringName(cargo.get("type", &"pawn")), tactical.attack_count(target, enemy), tactical.attack_count(target, calling_piece.color))
 
 
 func evaluation_bonus(model: ChessBoardModel, perspective: String) -> float:

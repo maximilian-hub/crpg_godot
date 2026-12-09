@@ -277,7 +277,7 @@ func roll_hand_placement(piece_node: Node2D, coordinate: Vector2i) -> Vector2:
 		reference_offset = profile.sample_reference_offset(random)
 	if piece_model != null:
 		_piece_placement_offsets[piece_model] = reference_offset
-	return _piece_rest_position_from_offset(coordinate, reference_offset, piece_model)
+	return _piece_rest_position_from_offset(coordinate, reference_offset, piece_node as PieceView)
 
 func ensure_hand_placement(piece_node: Node2D, coordinate: Vector2i) -> Vector2:
 	var piece_model: ModelPiece = piece_node.get("model") if is_instance_valid(piece_node) else null
@@ -300,17 +300,19 @@ func ensure_all_hand_placements() -> void:
 func get_piece_rest_position(piece_node: Node2D, coordinate: Vector2i) -> Vector2:
 	var piece_model: ModelPiece = piece_node.get("model") if is_instance_valid(piece_node) else null
 	var reference_offset: Vector2 = _piece_placement_offsets.get(piece_model, Vector2.ZERO)
-	return _piece_rest_position_from_offset(coordinate, reference_offset, piece_model)
+	return _piece_rest_position_from_offset(coordinate, reference_offset, piece_node as PieceView)
 
 func _placement_random(color: String) -> RandomNumberGenerator:
 	if not _piece_placement_randoms.has(color):
 		set_piece_placement_seed(_piece_placement_seed)
 	return _piece_placement_randoms[color]
 
-func _piece_rest_position_from_offset(coordinate: Vector2i, reference_offset: Vector2, piece: ModelPiece) -> Vector2:
+func _piece_rest_position_from_offset(coordinate: Vector2i, reference_offset: Vector2, piece: PieceView) -> Vector2:
 	var anchor := grid_to_screen(coordinate.x, coordinate.y)
-	if piece is LeviathanKing:
+	if is_instance_valid(piece) and piece.model is LeviathanKing:
 		anchor = (anchor + grid_to_screen(coordinate.x + 1, coordinate.y + 1)) * 0.5
+	if is_instance_valid(piece) and piece.art_profile != null:
+		anchor += piece.art_profile.board_offset * get_world_scale()
 	if reference_offset.is_zero_approx():
 		return anchor
 	var polygon := projection.get_cell_polygon(coordinate)
@@ -534,9 +536,13 @@ static func calculate_world_scale(near_edge_width: float) -> float:
 	return maxf(near_edge_width / PIECE_REFERENCE_NEAR_EDGE_WIDTH, 0.01)
 
 func _update_piece_depth(piece_node: Node2D) -> void:
-	piece_node.z_index = get_piece_depth(piece_node.coordinate)
+	piece_node.z_index = get_piece_rest_depth(piece_node, piece_node.coordinate)
+
+func get_piece_rest_depth(piece_node: Node2D, coordinate: Vector2i) -> int:
+	var depth := get_piece_depth(coordinate)
 	if piece_node.get("model") is LeviathanKing:
-		piece_node.z_index = maxi(piece_node.z_index, get_piece_depth(piece_node.coordinate + Vector2i.ONE))
+		depth = maxi(depth, get_piece_depth(coordinate + Vector2i.ONE))
+	return depth
 
 func get_piece_depth(coordinate: Vector2i) -> int:
 	return projection.get_display_coordinate(coordinate).x * BOARD_DEPTH_STRIDE
