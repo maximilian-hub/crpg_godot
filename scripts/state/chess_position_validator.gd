@@ -27,11 +27,12 @@ static func validate(position: ChessPosition) -> ChessPositionValidation:
 			report.structural_errors.append("Unknown piece type: %s" % piece.type_id)
 		if piece.color not in ["white", "black"]:
 			report.structural_errors.append("Invalid piece color: %s" % piece.color)
-		if piece.coordinate.x < 0 or piece.coordinate.y < 0 or piece.coordinate.x >= position.board_size.x or piece.coordinate.y >= position.board_size.y:
-			report.structural_errors.append("Piece coordinate out of bounds: %s" % piece.coordinate)
-		if occupied.has(piece.coordinate):
-			report.structural_errors.append("Duplicate occupancy at %s" % piece.coordinate)
-		occupied[piece.coordinate] = true
+		for square in ChessPieceCatalog.footprint(piece.type_id, piece.coordinate):
+			if not Rect2i(Vector2i.ZERO, position.board_size).has_point(square):
+				report.structural_errors.append("Piece coordinate out of bounds: %s" % square)
+			if occupied.has(square):
+				report.structural_errors.append("Duplicate occupancy at %s" % square)
+			occupied[square] = true
 		if not piece.piece_id.is_empty():
 			if piece_ids.has(piece.piece_id): report.structural_errors.append("Duplicate piece id: %s" % piece.piece_id)
 			piece_ids[piece.piece_id] = true

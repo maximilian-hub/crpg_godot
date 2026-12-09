@@ -18,11 +18,7 @@ var _position: ChessAttackPosition
 
 
 static func from_model(model: ChessBoardModel) -> DupreTacticalMap:
-	var pieces := {}
-	for row in model.board:
-		for piece in row:
-			if piece != null:
-				pieces[piece.coordinate] = piece
+	var pieces := ChessAttackPosition.from_board(model.board).occupancy
 	return _build(Vector2i(model.board.size(), model.board[0].size() if not model.board.is_empty() else 0), pieces, model.position_revision)
 
 
@@ -35,7 +31,7 @@ static func _build(size: Vector2i, pieces: Dictionary, source_revision := -1) ->
 	result._position = ChessAttackPosition.from_occupancy(size, pieces)
 	for origin in pieces:
 		var piece = pieces[origin]
-		if piece is ModelPiece:
+		if piece is ModelPiece and not result.piece_coordinates.has(piece.piece_id):
 			result.piece_coordinates[piece.piece_id] = origin
 	result.build_usec = Time.get_ticks_usec() - started
 	return result
@@ -94,6 +90,12 @@ func king_attackers(color: String) -> Array:
 	for coordinate in occupancy:
 		var piece = occupancy[coordinate]
 		if piece is ModelPiece and piece.color == color and piece.is_king:
+			if piece is LeviathanKing:
+				var result := []
+				for cell in ChessPieceCatalog.footprint(piece.type, piece_coordinates[piece.piece_id]):
+					for enemy in attackers(cell, _other_color(color)):
+						if enemy not in result: result.append(enemy)
+				return result
 			return attackers(coordinate, _other_color(color))
 	return []
 
@@ -140,7 +142,7 @@ func _ensure_attackers(square: Vector2i) -> void:
 	var result: Array = []
 	for origin in occupancy:
 		var piece = occupancy[origin]
-		if not piece is ModelPiece or piece.stunned:
+		if not piece is ModelPiece or piece.stunned or origin != piece_coordinates[piece.piece_id]:
 			continue
 		direct_attack_calls += 1
 		if piece.can_directly_attack_square(origin, square, _position):

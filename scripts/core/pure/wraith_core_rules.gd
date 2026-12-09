@@ -23,7 +23,7 @@ static func active_targets(state: ChessCoreState, piece: ChessCorePiece) -> Arra
 			unavailable[entity.target_piece_id] = true
 	for candidate in state.pieces:
 		if candidate.current_hp > 0 and candidate.color != piece.color and not unavailable.has(candidate.piece_id):
-			result.append(candidate.coordinate)
+			result.append_array(ChessPieceCatalog.footprint(candidate.type_id, candidate.coordinate))
 	result.sort_custom(func(a: Vector2i, b: Vector2i): return [a.x, a.y] < [b.x, b.y])
 	return result
 

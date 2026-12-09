@@ -73,6 +73,8 @@ King-specific rules are divided into:
   movement through marks.
 * archer_core_rules.gd — Archer ranged attacks, Draw, Quiver, Volley, arrow
   effects, and Archer RNG behavior.
+* leviathan_core_rules.gd — two-file wave targeting, four-square placement,
+  and leading-edge contact. Shared turn resolution advances each due wave.
 
 Some cross-mechanic resolution necessarily remains in classic_chess_core.gd.
 For example, destruction can queue Necromancer or Minotaur reactions, and turn
@@ -112,8 +114,13 @@ Supported Roster and State
 
 The core currently supports ordinary chess pieces, Bone Pawns, Classic King,
 Arakne, Necromancer, Minotaur, Quarterly Initiative King, Cannon, Rhetorician,
-Wraith, Archer, and Slime. Slime Pawns share the non-promoting Bone Pawn
+Wraith, Archer, Slime, and Leviathan. Slime Pawns share the non-promoting Bone Pawn
 movement contract.
+
+Leviathan has one piece ID, one HP pool, and one saved anchor at the minimum
+row and file of its footprint. All four occupied squares resolve to this ID.
+A pending Tidal Wave stores the casting piece ID, owner, home-rank square of
+the first file, and landing turn in an autonomous entity.
 
 It also represents granted movement types, cooldown state, Cursed Marks,
 Archer arrows, Arc Mortars, Wraith entities, reactions, secondary choices,

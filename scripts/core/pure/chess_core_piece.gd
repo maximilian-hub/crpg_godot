@@ -79,4 +79,4 @@ func to_piece_state() -> ChessPieceState:
 
 
 func is_king() -> bool:
-	return type_id in [&"classic_king", &"arakne_king", &"necromancer_king", &"minotaur_king", &"quarterly_initiative_king", &"cannon_king", &"rhetorician_king", &"wraith_king", &"archer_king", &"slime_king"]
+	return type_id in [&"classic_king", &"arakne_king", &"necromancer_king", &"minotaur_king", &"quarterly_initiative_king", &"cannon_king", &"rhetorician_king", &"wraith_king", &"archer_king", &"slime_king", &"leviathan_king"]

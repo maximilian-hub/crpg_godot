@@ -279,6 +279,12 @@ func _is_acceptable_primary_action(action: ChessPrimaryAction) -> bool:
 
 
 func _is_immediate_win(action: ChessPrimaryAction) -> bool:
+	if action.piece is LeviathanKing and action.kind == ChessPrimaryAction.Kind.MOVE:
+		for square in ChessPieceCatalog.footprint(action.piece.type, action.target):
+			var defender: ModelPiece = model.board[square.x][square.y]
+			if defender != null and defender.color != action.piece.color and defender.is_king and defender.current_hp <= action.piece.attack_power:
+				return true
+		return false
 	var target := _get_target_piece(action)
 	if target == null or not target.is_king or target.color == action.piece.color:
 		return false
@@ -524,13 +530,25 @@ func _project_board_after(action: ChessPrimaryAction) -> Dictionary:
 	var origin := action.piece.coordinate
 	if action.kind == ChessPrimaryAction.Kind.MOVE:
 		var defender: ModelPiece = model.board[action.target.x][action.target.y]
+		if action.piece is LeviathanKing:
+			var advance := true
+			for cell in ChessPieceCatalog.footprint(action.piece.type, action.target):
+				var victim: ModelPiece = projected.get(cell)
+				if victim == null or victim == action.piece: continue
+				if victim.current_hp <= action.piece.attack_power:
+					for occupied in ChessPieceCatalog.footprint(victim.type, victim.coordinate): projected.erase(occupied)
+				if victim.current_hp > action.piece.attack_power or (victim.is_king and victim.max_hp > 1): advance = false
+			if advance:
+				for cell in ChessPieceCatalog.footprint(action.piece.type, origin): projected.erase(cell)
+				for cell in ChessPieceCatalog.footprint(action.piece.type, action.target): projected[cell] = action.piece
+			return projected
 		# Durable defenders take damage without yielding their square, so the
 		# attacker does not change the board's threat geometry.
 		if defender != null and defender.color != action.piece.color and defender.current_hp > action.piece.attack_power:
 			return projected
 		projected.erase(origin)
 		if defender != null:
-			projected.erase(action.target)
+			for cell in ChessPieceCatalog.footprint(defender.type, defender.coordinate): projected.erase(cell)
 		elif action.piece.type == "pawn" and origin.y != action.target.y:
 			projected.erase(Vector2i(origin.x, action.target.y))
 		projected[action.target] = action.piece

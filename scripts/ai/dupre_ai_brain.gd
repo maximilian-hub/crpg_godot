@@ -826,9 +826,10 @@ func _is_quiet_root_action(action: ChessPrimaryAction) -> bool:
 
 func _fallback_reference_value(model: ChessBoardModel, perspective: String) -> float:
 	var result := 0.0
-	for row in model.board:
-		for piece in row:
-			if piece == null: continue
+	for r in range(model.board.size()):
+		for c in range(model.board[r].size()):
+			var piece: ModelPiece = model.board[r][c]
+			if piece == null or piece.coordinate != Vector2i(r, c): continue
 			var sign_value := 1.0 if piece.color == perspective else -1.0
 			if piece.is_king: result += sign_value * float(piece.current_hp) * 50.0
 			else:
@@ -1173,10 +1174,10 @@ func _evaluate_dupre_static(model: ChessBoardModel, cached_actions: Dictionary =
 	var enemy := model.get_other_color(player.controlled_color)
 	var component_started := Time.get_ticks_usec()
 	var score := 0.0
-	for row in model.board:
-		for piece in row:
-			if piece == null:
-				continue
+	for r in range(model.board.size()):
+		for c in range(model.board[r].size()):
+			var piece: ModelPiece = model.board[r][c]
+			if piece == null or piece.coordinate != Vector2i(r, c): continue
 			var sign_value := 1.0 if piece.color == player.controlled_color else -1.0
 			if piece.is_king:
 				score += sign_value * float(piece.current_hp) * 50.0

@@ -1,0 +1,48 @@
+Leviathan King
+==============
+
+Army setup and controls
+-----------------------
+
+In the sandbox choose the White King and Black King independently, then apply
+Normal Start. A side using Leviathan fields 13 pieces. White occupies d1, e1,
+d2 and e2. Black occupies d8, e8, d7 and e7. The starting queen and the d-
+and e-pawns are omitted. The editor still allows those pieces in custom games.
+
+Select any of the four squares. Select either square on the leading edge to
+move one square horizontally or vertically. On touch, tap once to preview
+the whole destination and again on the same leading edge to confirm. To cast
+Tidal Wave, select the active ability and choose the first of two adjacent
+files on the caster's home rank. A home-rank marker at g selects g and h.
+The marked files stay visible until impact.
+
+Combat and timing
+-----------------
+
+Ancient One gives the king one 9 HP pool and immunity to forced movement.
+A friendly piece on the leading edge blocks a step. Each distinct enemy on
+the leading edge takes the king's attack damage once. A multi-HP defender
+triggers attack-and-return, including on a finishing blow. The other defender
+still takes its hit. A single area pulse that reaches several body squares damages the
+king once. Distinct projectiles resolve individually. Leviathan cannot castle.
+
+Tidal Wave has a six-turn cooldown. A cast on the owner's turn N lands on
+entry to that side's turn N+2. It visits each rank from the caster's side,
+processing both files before advancing to the next rank. It attempts to push
+each piece, friendly or enemy, once. A blocked or off-board push deals one
+damage to the piece being pushed. The blocker gets its own turn in the sweep.
+An immovable king stays in place and blocks pieces behind it. A pawn pushed
+to its promotion rank follows its ordinary promotion rules.
+
+Implementation and art
+----------------------
+
+The core indexes four occupied squares to one piece with one saved anchor.
+The live bridge presents core outcomes by piece ID. Positions and match frames
+serialize the scheduled wave, including its chosen files and landing turn.
+The mixed-king soak and leviathan_core_characterization.tscn exercise these
+rules. Dupre has generic support for the new formation, contact attacks and
+delayed wave. See NEW_KING_IMPLEMENTATION_GUIDE.txt for the validation tiers.
+
+The two team sprites are transparent 192×128 PNGs. Their art profile sets a
+display height of 64 board units and places one sprite over the four squares.

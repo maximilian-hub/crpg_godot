@@ -29,10 +29,9 @@ func _test_round_trip_and_mutations() -> void:
 	model.initialize_battle()
 	var original := model.capture_position()
 	_expect(original.pieces.size() == 32, "default model captures 32 pieces")
-	var pawn: ModelPiece = model.board[6][0]
-	pawn.current_hp = 1
-	pawn.has_moved = true
-	var customized := model.capture_position()
+	var customized: ChessPosition = ChessPositionEditor.update_piece_state(
+		original, Vector2i(6, 0), {"current_hp": 1, "has_moved": true}
+	).position
 	_expect(model.load_position(customized), "settled position loads")
 	_expect(model.board[6][0].has_moved, "piece state restores")
 	_expect(model.board[6][0].model == model, "piece dependency restores")

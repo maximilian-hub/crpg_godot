@@ -102,6 +102,17 @@ func _remove_drag_ghost() -> void:
 	drag_ghost = null
 
 func _update_drag_cursor() -> void:
+	if editor.editor_enabled:
+		var anchor := hovered
+		var preview := dragged_type_id == &"leviathan_king" if drag_source == DragSource.PALETTE_PIECE else editor.has_selected_piece_tool() and editor.selected_type_id == &"leviathan_king"
+		if drag_source == DragSource.BOARD_PIECE:
+			var moving: ModelPiece = model.board[dragging_from.x][dragging_from.y]
+			preview = moving is LeviathanKing
+			if preview: anchor -= dragging_from - moving.coordinate
+		if preview and hovered.x >= 0:
+			board_view.preview_area(ChessPieceCatalog.footprint(&"leviathan_king", anchor))
+		else:
+			board_view.clear_area_preview()
 	if drag_source == DragSource.NONE:
 		return
 	if hovered.x < 0:
@@ -116,6 +127,7 @@ func _set_cursor_shape(shape: Input.CursorShape) -> void:
 	Input.set_default_cursor_shape(shape)
 
 func _cancel_drag() -> void:
+	if is_instance_valid(board_view): board_view.clear_area_preview()
 	_remove_drag_ghost()
 	drag_source = DragSource.NONE
 	dragging_from = Vector2i(-1, -1)

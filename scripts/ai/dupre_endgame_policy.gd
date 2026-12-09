@@ -11,9 +11,10 @@ const MATERIAL_VALUES := {
 
 static func snapshot_from_model(model: ChessBoardModel) -> Dictionary:
 	var pieces: Array[Dictionary] = []
-	for row in model.board:
-		for piece in row:
-			if piece is ModelPiece:
+	for r in range(model.board.size()):
+		for c in range(model.board[r].size()):
+			var piece: ModelPiece = model.board[r][c]
+			if piece != null and piece.coordinate == Vector2i(r, c):
 				pieces.append(_model_piece_record(piece, piece.coordinate))
 	return _snapshot(pieces, model.current_turn, Vector2i(model.board.size(), model.board[0].size() if not model.board.is_empty() else 0))
 
@@ -22,7 +23,7 @@ static func snapshot_from_tactical_map(tactical: DupreTacticalMap, current_turn 
 	var pieces: Array[Dictionary] = []
 	for coordinate in tactical.occupancy:
 		var piece = tactical.occupancy[coordinate]
-		if piece is ModelPiece:
+		if piece is ModelPiece and coordinate == tactical.piece_coordinates.get(piece.piece_id):
 			pieces.append(_model_piece_record(piece, coordinate))
 	return _snapshot(pieces, current_turn, tactical.board_size)
 
@@ -173,7 +174,10 @@ static func transition_bonus_from_analysis(before_analysis: Dictionary, after: D
 
 static func _snapshot(pieces: Array[Dictionary], current_turn := "white", board_size := Vector2i(8, 8)) -> Dictionary:
 	var occupancy := {}
-	for piece in pieces: occupancy[piece.coordinate] = piece
+	for piece in pieces:
+		occupancy[piece.coordinate] = piece
+		if piece.type_id == &"leviathan_king":
+			for cell in ChessPieceCatalog.footprint(piece.type_id, piece.coordinate): occupancy[cell] = piece
 	return {"pieces": pieces, "occupancy": occupancy, "current_turn": current_turn, "board_size": board_size}
 
 

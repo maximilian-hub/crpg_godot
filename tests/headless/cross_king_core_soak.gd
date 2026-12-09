@@ -4,7 +4,7 @@ const KING_TYPES: Array[StringName] = [
 	&"classic_king", &"arakne_king", &"necromancer_king", &"minotaur_king",
 	&"quarterly_initiative_king", &"cannon_king", &"rhetorician_king", &"wraith_king",
 	&"archer_king",
-	&"slime_king",
+	&"slime_king", &"leviathan_king",
 ]
 const DEFAULT_SEED := 90420261
 const ARTIFACT_DIRECTORY := "/tmp/crpg_cross_king_core_soak"
@@ -273,8 +273,8 @@ func _state_parity(model: ChessBoardModel, core: ChessCoreState, context: String
 
 
 func _matchup_position(white_type: StringName, black_type: StringName) -> ChessPosition:
-	var white := _ready_king(ChessPieceCatalog.create_piece(white_type, "white", Vector2i(7, 7)) as KingPiece)
-	var black := _ready_king(ChessPieceCatalog.create_piece(black_type, "black", Vector2i(0, 0)) as KingPiece)
+	var white := _ready_king(ChessPieceCatalog.create_piece(white_type, "white", Vector2i(6, 2) if white_type == &"leviathan_king" else Vector2i(7, 7)) as KingPiece)
+	var black := _ready_king(ChessPieceCatalog.create_piece(black_type, "black", Vector2i(0, 4) if black_type == &"leviathan_king" else Vector2i(0, 0)) as KingPiece)
 	return _position([
 		white, black,
 		Rook.new("white", Vector2i(5, 1)), Bishop.new("white", Vector2i(6, 5)), Knight.new("white", Vector2i(4, 6)), Pawn.new("white", Vector2i(5, 4)), Pawn.new("white", Vector2i(6, 6)),

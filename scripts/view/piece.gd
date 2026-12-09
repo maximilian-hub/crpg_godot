@@ -24,6 +24,7 @@ const PIECE_ART_PROFILES := {
 	&"cannon_king": preload("res://assets/pieces/profiles/cannon_king.tres"),
 	&"quarterly_initiative_king": preload("res://assets/pieces/profiles/quarterly_initiative_king.tres"),
 	&"archer_king": preload("res://assets/pieces/profiles/archer_king.tres"),
+	&"leviathan_king": preload("res://assets/pieces/profiles/leviathan_king.tres"),
 	&"slime_king": preload("res://assets/pieces/profiles/slime_king.tres"),
 	&"slime_pawn": preload("res://assets/pieces/profiles/slime_pawn.tres"),
 }

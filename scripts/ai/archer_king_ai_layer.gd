@@ -156,19 +156,16 @@ func _pending_enemy_draw_response_bonus(model: ChessBoardModel, action: ChessPri
 func _volley_expected_score_model(model: ChessBoardModel, archer: ArcherKing) -> float:
 	var enemy_color := model.get_other_color(archer.color)
 	var rear_rank := model.get_back_rank(enemy_color)
-	var furthest_rank := rear_rank
-	for row in model.board:
-		for piece in row:
-			if piece == null or piece.color != enemy_color: continue
-			furthest_rank = mini(furthest_rank, piece.coordinate.x) if enemy_color == "white" else maxi(furthest_rank, piece.coordinate.x)
+	var occupancy := _model_occupancy(model)
+	var furthest_rank := ArcherCoreRules.volley_front_rank(occupancy, enemy_color)
 	var square_count := (absi(furthest_rank - rear_rank) + 1) * 8
 	var probability := minf(1.0, float(ArcherKing.VOLLEY_SQUARE_COUNT) / float(maxi(1, square_count)))
 	var score := 0.0
-	for row in model.board:
-		for piece in row:
-			if piece == null or piece.coordinate.x < mini(rear_rank, furthest_rank) or piece.coordinate.x > maxi(rear_rank, furthest_rank): continue
-			var value := ArcherPolicy.damage_value(piece.get_position_type_id(), piece.current_hp, piece.max_hp, piece.is_king) * probability / 10.0
-			score += value if piece.color != archer.color else -value * ArcherPolicy.FRIENDLY_VOLLEY_DAMAGE_MULTIPLIER
+	for cell: Vector2i in occupancy:
+		if cell.x < mini(rear_rank, furthest_rank) or cell.x > maxi(rear_rank, furthest_rank): continue
+		var piece: ModelPiece = occupancy[cell]
+		var value := ArcherPolicy.damage_value(piece.get_position_type_id(), piece.current_hp, piece.max_hp, piece.is_king) * probability / 10.0
+		score += value if piece.color != archer.color else -value * ArcherPolicy.FRIENDLY_VOLLEY_DAMAGE_MULTIPLIER
 	return score
 
 
@@ -219,8 +216,4 @@ func _coordinate_by_id(occupancy: Dictionary, piece_id: String) -> Vector2i:
 
 
 func _model_occupancy(model: ChessBoardModel) -> Dictionary:
-	var result := {}
-	for row in model.board:
-		for piece in row:
-			if piece != null: result[piece.coordinate] = piece
-	return result
+	return ChessAttackPosition.from_board(model.board).occupancy

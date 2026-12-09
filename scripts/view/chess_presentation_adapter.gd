@@ -102,6 +102,7 @@ func _ready() -> void:
 	if presentation_policy == null:
 		presentation_policy = PresentationPolicy.new()
 	_apply_presentation_policy()
+	view.projection_changed.connect(_refresh_wave_markers)
 	model.board_initialized.connect(_on_board_initialized)
 	model.board_rebuilt.connect(_on_board_rebuilt)
 	model.piece_added.connect(_on_piece_added)
@@ -136,6 +137,9 @@ func _ready() -> void:
 	model.autonomous_entity_added.connect(_on_autonomous_entity_added)
 	model.autonomous_entity_moved.connect(_on_autonomous_entity_moved)
 	model.autonomous_entity_removed.connect(_on_autonomous_entity_removed)
+	model.leviathan_contact.connect(_on_leviathan_contact)
+	model.wave_rank.connect(_on_wave_rank)
+	model.wave_knockoff.connect(_on_wave_knockoff)
 	model.arc_mortar_impact.connect(_on_arc_mortar_impact)
 	model.settled_action_completed.connect(_on_archer_board_state_settled)
 	controller.ability_targeting_started.connect(_on_ability_targeting_started)
@@ -192,12 +196,10 @@ func present_playable_turn(color: String) -> void:
 func _on_board_initialized(board: Array) -> void:
 	_clear_all_archer_targeting()
 	piece_views = view.draw_board(board)
-	for row in board:
-		for piece in row:
-			if piece != null:
-					_register_piece(piece, view.get_piece_node(piece.coordinate))
-					if piece is ArcherKing:
-						(piece_views[piece] as PieceView).refresh_status_icons()
+	for piece in piece_views:
+		_register_piece(piece, piece_views[piece])
+		if piece is ArcherKing:
+			(piece_views[piece] as PieceView).refresh_status_icons()
 	_rebuild_nonphysical_views()
 
 func _on_board_rebuilt(board: Array) -> void:
@@ -218,12 +220,9 @@ func _on_board_rebuilt(board: Array) -> void:
 	selection_effect_piece = null
 	player_move_submission_active = false
 	piece_views = view.rebuild_board(board)
-	for row in board:
-		for piece in row:
-			if piece != null:
-				_register_piece(piece, view.get_piece_node(piece.coordinate))
-				if piece.stunned:
-					view.spawn_stun_stars(piece_views.get(piece))
+	for piece in piece_views:
+		_register_piece(piece, piece_views[piece])
+		if piece.stunned: view.spawn_stun_stars(piece_views[piece])
 	if result_view != null:
 		result_view.reset_result()
 	_rebuild_nonphysical_views()
@@ -304,6 +303,20 @@ func _on_tile_effect_removed(effect: ChessTileEffectState) -> void:
 
 func _create_autonomous_entity_view(entity: ChessAutonomousEntityState) -> Node2D:
 	if autonomous_entity_views.has(entity.entity_id): return autonomous_entity_views[entity.entity_id]
+	if entity.type_id == &"tidal_wave":
+		var marker := Node2D.new()
+		for square in LeviathanCoreRules.area(entity.coordinate.y):
+			var cell := Polygon2D.new()
+			cell.color = Color(0.05, 0.60, 0.92, 0.30)
+			marker.add_child(cell)
+		var arrow := Polygon2D.new()
+		arrow.color = Color(0.65, 0.94, 1.0, 0.85)
+		marker.add_child(arrow)
+		_layout_wave_marker(marker, entity)
+		marker.z_index = -1
+		view.add_child(marker)
+		autonomous_entity_views[entity.entity_id] = marker
+		return marker
 	if entity.type_id == &"arc_mortar":
 		var marker := Node2D.new()
 		marker.name = "ArcMortar_%s" % entity.entity_id
@@ -339,6 +352,25 @@ func _create_autonomous_entity_view(entity: ChessAutonomousEntityState) -> Node2
 	_start_wraith_idle_float(sprite)
 	autonomous_entity_views[entity.entity_id] = sprite
 	return sprite
+
+func _refresh_wave_markers() -> void:
+	for entity in model.autonomous_entities:
+		if entity.type_id == &"tidal_wave" and autonomous_entity_views.has(entity.entity_id):
+			_layout_wave_marker(autonomous_entity_views[entity.entity_id], entity)
+
+
+func _layout_wave_marker(marker: Node2D, entity: ChessAutonomousEntityState) -> void:
+	var area := LeviathanCoreRules.area(entity.coordinate.y)
+	for i in area.size():
+		(marker.get_child(i) as Polygon2D).polygon = view.projection.get_cell_polygon(area[i])
+	var home := entity.coordinate
+	var start := (view.cell_to_screen_center(home.x, home.y) + view.cell_to_screen_center(home.x, home.y + 1)) * 0.5
+	var forward := Vector2.DOWN if entity.owner_color != view.viewing_color else Vector2.UP
+	var radius := 5.0 * view.get_world_scale()
+	(marker.get_child(area.size()) as Polygon2D).polygon = PackedVector2Array([
+		start + forward * radius, start - forward * radius + Vector2.RIGHT * radius,
+		start - forward * radius - Vector2.RIGHT * radius])
+
 
 func _start_wraith_idle_float(sprite: Sprite2D) -> void:
 	if sprite == null or sprite.has_meta(&"wraith_idle_float"):
@@ -425,6 +457,55 @@ func _on_autonomous_entity_removed(entity: ChessAutonomousEntityState, _reason: 
 	if sprite == wraith_replacement_preview_sprite:
 		_clear_wraith_replacement_preview()
 	if is_instance_valid(sprite): sprite.queue_free()
+
+func _on_leviathan_contact(king: ModelPiece, anchor: Vector2i, defeated: Array, advance: bool, gate: CompletionGate) -> void:
+	var body := get_piece_view(king) as PieceView
+	if body == null: return
+	var start := body.position
+	var destination := view.get_piece_rest_position(body, anchor)
+	if advance: body.coordinate = anchor
+	if presentation_policy.should_hold_completion_gate():
+		gate.hold()
+		await view._tween_piece_to(body, destination)
+		for victim in defeated:
+			if not victim.is_king:
+				silently_removed_piece_views[victim] = true
+				await view.knock_off_piece(get_piece_view(victim), start, destination)
+		if not advance: await view._tween_piece_to(body, start)
+		view._update_piece_depth(body)
+		gate.release()
+	elif advance:
+		body.position = destination
+		view._update_piece_depth(body)
+
+
+func _on_wave_rank(row: int, file: int, gate: CompletionGate) -> void:
+	if not presentation_policy.should_hold_completion_gate(): return
+	gate.hold()
+	var crest := Node2D.new()
+	crest.z_index = ChessBoardView.BOARD_EFFECT_Z
+	for column in [file, file + 1]:
+		var cell := Polygon2D.new()
+		cell.polygon = view.projection.get_cell_polygon(Vector2i(row, column))
+		cell.color = Color(0.35, 0.87, 1.0, 0.78)
+		crest.add_child(cell)
+	view.add_child(crest)
+	var tween := create_tween()
+	tween.tween_property(crest, "modulate:a", 0.0, 0.12 * view.animation_duration_scale)
+	await tween.finished
+	crest.queue_free()
+	gate.release()
+
+
+func _on_wave_knockoff(piece: ModelPiece, direction: int, gate: CompletionGate) -> void:
+	var body := get_piece_view(piece) as PieceView
+	if body == null or not presentation_policy.should_hold_completion_gate(): return
+	gate.hold()
+	silently_removed_piece_views[piece] = true
+	var travel := view.cell_to_screen_center(1, 0) - view.cell_to_screen_center(0, 0)
+	await view.knock_off_piece(body, body.position - travel * direction, body.position)
+	gate.release()
+
 
 func _on_arc_mortar_impact(_entity: ChessAutonomousEntityState, affected_coords: Array, completion: CompletionGate) -> void:
 	if affected_coords.is_empty() or not presentation_policy.should_hold_completion_gate():
@@ -1142,12 +1223,18 @@ func _clear_wraith_replacement_preview() -> void:
 	wraith_replacement_preview_sprite = null
 
 func _on_board_square_entered(coord: Vector2i) -> void:
-	if not controller.active_ability_selected or not controller.active_king is CannonKing:
+	if controller.selected_piece is LeviathanKing and not controller.active_ability_selected and not controller.non_move_selection_mode:
+		if controller.step_by_cell.has(coord):
+			view.preview_area(ChessPieceCatalog.footprint(&"leviathan_king", controller.step_by_cell[coord]))
+		else:
+			view.clear_area_preview()
+		return
+	if not controller.active_ability_selected or not (controller.active_king is CannonKing or controller.active_king is LeviathanKing):
 		return
 	if coord not in controller.legal_moves:
 		view.clear_area_preview()
 		return
-	view.preview_area(model.get_mortar_area(coord))
+	view.preview_area(LeviathanCoreRules.area(coord.y) if controller.active_king is LeviathanKing else model.get_mortar_area(coord))
 
 func _on_ability_footprint_preview_changed(area: Array) -> void:
 	if area.is_empty():
@@ -1371,6 +1458,7 @@ func _on_selection_cleared() -> void:
 
 
 func _on_piece_selected(piece: ModelPiece) -> void:
+	if piece is LeviathanKing: view.preview_area(ChessPieceCatalog.footprint(piece.type, piece.coordinate))
 	for registered_piece in king_magic_controllers:
 		var magic: Node = king_magic_controllers[registered_piece]
 		if is_instance_valid(magic): magic.set_selected(registered_piece == piece)

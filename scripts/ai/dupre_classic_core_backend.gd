@@ -7,6 +7,7 @@ const MATERIAL_VALUES := {
 }
 const QuarterlyPolicy := preload("res://scripts/ai/quarterly_initiative_ai_policy.gd")
 const QuarterlyRules := preload("res://scripts/core/pure/quarterly_initiative_core_rules.gd")
+const LeviathanLayer := preload("res://scripts/ai/leviathan_king_ai_layer.gd")
 const CannonRules := preload("res://scripts/core/pure/cannon_core_rules.gd")
 const RhetoricianRules := preload("res://scripts/core/pure/rhetorician_core_rules.gd")
 const WraithRules := preload("res://scripts/core/pure/wraith_core_rules.gd")
@@ -144,6 +145,9 @@ static func evaluate_static(state: ChessCoreState, perspective: String, tactical
 	if generate_actions and _has_lethal_action(state, own_actions, enemy): score += 500.0
 	score += _minotaur_evaluation_bonus(state, perspective)
 	score += _arc_mortar_evaluation_bonus(state, perspective)
+	for entity in state.autonomous_entities:
+		if entity.type_id == &"tidal_wave":
+			score += LeviathanLayer.wave_score(state.occupancy, entity.coordinate.y, entity.owner_color, perspective) / maxi(1, int(entity.custom_state.landing_turn) - state.global_turn_number)
 	score += _rhetorician_evaluation_bonus(state, perspective)
 	score += _wraith_evaluation_bonus(state, perspective)
 	score += _archer_evaluation_bonus(state, perspective)
@@ -155,6 +159,14 @@ static func evaluate_static(state: ChessCoreState, perspective: String, tactical
 
 static func classify_quiescence(state: ChessCoreState, action: ChessCoreAction) -> Dictionary:
 	var action_piece := state.piece_by_id(action.piece_id)
+	if action_piece != null and action_piece.type_id == &"leviathan_king":
+		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
+			return {"category": 0, "priority": LeviathanLayer.wave_score(state.occupancy, action.target.y, action.color, action.color), "reason": &"delayed_wave"}
+		var victims := LeviathanCoreRules.contacts(state, action_piece, action.target)
+		var priority := 0.0
+		for target in victims:
+			priority += 100.0 if target.is_king() else _material_value(target)
+		return {"category": 1 if not victims.is_empty() else 0, "priority": priority, "reason": &"leviathan_step"}
 	if action_piece != null and action_piece.type_id == &"archer_king":
 		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
 			var volley_score := _archer_volley_expected_score(state, action_piece)
@@ -204,6 +216,12 @@ static func classify_quiescence(state: ChessCoreState, action: ChessCoreAction) 
 static func king_attackers(state: ChessCoreState, color: String) -> Array[ChessCorePiece]:
 	for piece in state.pieces:
 		if piece.color == color and piece.is_king():
+			if piece.type_id == &"leviathan_king":
+				var result: Array[ChessCorePiece] = []
+				for square in ChessPieceCatalog.footprint(piece.type_id, piece.coordinate):
+					for enemy in _tactical_attackers(state, square, _other_color(color)):
+						if enemy not in result: result.append(enemy)
+				return result
 			return _tactical_attackers(state, piece.coordinate, _other_color(color))
 	return []
 
@@ -376,15 +394,13 @@ static func _archer_evaluation_bonus(state: ChessCoreState, perspective: String)
 static func _archer_volley_expected_score(state: ChessCoreState, archer: ChessCorePiece) -> float:
 	var enemy_color := _other_color(archer.color)
 	var rear_rank := 7 if enemy_color == "white" else 0
-	var furthest_rank := rear_rank
-	for piece in state.pieces:
-		if piece.color != enemy_color: continue
-		furthest_rank = mini(furthest_rank, piece.coordinate.x) if enemy_color == "white" else maxi(furthest_rank, piece.coordinate.x)
+	var furthest_rank := ArcherRules.volley_front_rank(state.occupancy, enemy_color)
 	var square_count := (absi(furthest_rank - rear_rank) + 1) * 8
 	var probability := minf(1.0, float(ArcherRules.VOLLEY_SQUARE_COUNT) / float(maxi(1, square_count)))
 	var result := 0.0
-	for piece in state.pieces:
-		if piece.coordinate.x < mini(rear_rank, furthest_rank) or piece.coordinate.x > maxi(rear_rank, furthest_rank): continue
+	for cell: Vector2i in state.occupancy:
+		if cell.x < mini(rear_rank, furthest_rank) or cell.x > maxi(rear_rank, furthest_rank): continue
+		var piece: ChessCorePiece = state.occupancy[cell]
 		var value := ArcherPolicy.damage_value(piece.type_id, piece.current_hp, piece.max_hp, piece.is_king()) * probability / 10.0
 		result += value if piece.color != archer.color else -value * ArcherPolicy.FRIENDLY_VOLLEY_DAMAGE_MULTIPLIER
 	return result
@@ -463,7 +479,11 @@ static func _has_lethal_action(state: ChessCoreState, actions: Array[ChessCoreAc
 	if king == null: return true
 	for action in actions:
 		var attacker := state.piece_by_id(action.piece_id)
-		if action.target != king.coordinate or attacker == null: continue
+		if attacker == null: continue
+		if attacker.type_id == &"leviathan_king" and action.kind == ChessCoreAction.Kind.MOVE:
+			if king in LeviathanCoreRules.contacts(state, attacker, action.target) and king.current_hp <= attacker.attack_power: return true
+			continue
+		if state.occupant(action.target) != king: continue
 		if action.kind == ChessCoreAction.Kind.MOVE and attacker.type_id != &"archer_king" and attacker.attack_power >= king.current_hp: return true
 		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
 			if attacker.type_id == &"arakne_king" and king.current_hp <= 2: return true

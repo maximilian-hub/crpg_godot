@@ -34,7 +34,7 @@ static func base_cooldown() -> int:
 static func active_targets(state: ChessCoreState, piece: ChessCorePiece) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for candidate in state.pieces:
-		if candidate.color == piece.color or candidate.current_hp <= 0:
+		if candidate.type_id == &"leviathan_king" or candidate.color == piece.color or candidate.current_hp <= 0:
 			continue
 		var delta := candidate.coordinate - piece.coordinate
 		if maxi(absi(delta.x), absi(delta.y)) == 2:

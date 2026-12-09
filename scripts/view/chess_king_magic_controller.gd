@@ -259,7 +259,7 @@ func play_move(from: Vector2i, to: Vector2i, continue_from_current_hand := false
 	await _begin_gesture(from, to, continue_from_current_hand)
 	king.coordinate = to
 	board.clear_piece_placement(king)
-	await _travel_king(board.grid_to_screen(to.x, to.y), profile.movement_profile.travel_duration)
+	await _travel_king(board.get_piece_rest_position(king, to), profile.movement_profile.travel_duration)
 	board._update_piece_depth(king)
 	if arrival_callback.is_valid(): arrival_callback.call()
 	await _end_gesture()
@@ -300,7 +300,7 @@ func play_attack(_from: Vector2i, target: Vector2i, contact_callback := Callable
 	await _begin_gesture(_from, target)
 	var origin := king.position
 	var defender := board.get_piece_node(target) as Node2D
-	var target_position := defender.position if is_instance_valid(defender) else board.grid_to_screen(target.x, target.y)
+	var target_position := defender.position if is_instance_valid(defender) and not defender.model is LeviathanKing else board.grid_to_screen(target.x, target.y)
 	await _travel_king(target_position, profile.movement_profile.travel_duration)
 	if contact_callback.is_valid(): contact_callback.call()
 	await _travel_king(origin, profile.movement_profile.attack_rebound_duration)

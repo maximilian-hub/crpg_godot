@@ -22,6 +22,7 @@ static func for_type(type_id: StringName):
 		&"rhetorician_king": return RhetoricianRules
 		&"wraith_king": return WraithRules
 		&"archer_king": return ArcherRules
+		&"leviathan_king": return LeviathanCoreRules
 		&"slime_king": return SlimeRules
 		_: return null
 

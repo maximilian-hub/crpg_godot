@@ -11,6 +11,8 @@ var active_king: KingPiece = null
 var active_piece: ModelPiece = null
 var last_active_piece: ModelPiece = null
 var legal_moves: Array = []
+var step_by_cell := {}
+var preview_step := Vector2i(-1, -1)
 var skitter_intermediate := Vector2i(-1, -1)
 var skitter_destinations: Array[Vector2i] = []
 var is_input_locked: bool = false
@@ -75,6 +77,7 @@ func _on_square_clicked(coord: Vector2i):
 		return
 
 	if coord in legal_moves:
+		coord = step_by_cell.get(coord, coord) if selected_piece is LeviathanKing else coord
 		if temp_selected_piece is ArakneKing and piece == null:
 			var destinations: Array[Vector2i] = []
 			for action in model.get_legal_primary_actions(model.current_turn):
@@ -114,7 +117,13 @@ func _handle_active_ability_selected_click(coord: Vector2i):
 		deselect_active_ability(true)
 
 func _on_touch_square_clicked(coord: Vector2i) -> void:
-	if active_ability_selected and active_king is CannonKing:
+	if selected_piece is LeviathanKing and not active_ability_selected and not non_move_selection_mode and not is_input_locked and step_by_cell.has(coord):
+		var anchor: Vector2i = step_by_cell[coord]
+		if preview_step != anchor:
+			preview_step = anchor
+			ability_footprint_preview_changed.emit(ChessPieceCatalog.footprint(&"leviathan_king", anchor))
+			return
+	if active_ability_selected and (active_king is CannonKing or active_king is LeviathanKing):
 		if coord not in legal_moves:
 			cannon_touch_preview_anchor = Vector2i(-1, -1)
 			ability_footprint_preview_changed.emit([])
@@ -122,7 +131,7 @@ func _on_touch_square_clicked(coord: Vector2i) -> void:
 			return
 		if cannon_touch_preview_anchor != coord:
 			cannon_touch_preview_anchor = coord
-			ability_footprint_preview_changed.emit(model.get_mortar_area(coord))
+			ability_footprint_preview_changed.emit(LeviathanCoreRules.area(coord.y) if active_king is LeviathanKing else model.get_mortar_area(coord))
 			return
 		cannon_touch_preview_anchor = Vector2i(-1, -1)
 		ability_footprint_preview_changed.emit([])
@@ -135,10 +144,20 @@ func select_piece(piece: ModelPiece):
 		_clear_skitter_selection()
 		selected_piece = piece
 		legal_moves = _get_primary_targets(ChessPrimaryAction.Kind.MOVE, selected_piece)
+		step_by_cell.clear()
+		preview_step = Vector2i(-1, -1)
+		if piece is LeviathanKing:
+			var body := ChessPieceCatalog.footprint(piece.type, piece.coordinate)
+			for anchor in legal_moves:
+				for cell in ChessPieceCatalog.footprint(piece.type, anchor):
+					if cell not in body: step_by_cell[cell] = anchor
+			legal_moves = step_by_cell.keys()
 		selection_targets_changed.emit(legal_moves)
 		piece_selected.emit(piece)
 
 func deselect_piece():
+	step_by_cell.clear()
+	preview_step = Vector2i(-1, -1)
 	selection_cleared.emit()
 	selected_piece = null
 	legal_moves.clear()

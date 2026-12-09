@@ -96,13 +96,21 @@ func _process(delta: float) -> void:
 		elapsed_changed.emit(elapsed)
 
 
+func _placement_coordinate(cue: ChessSetupCue, coordinate: Vector2i) -> Vector2i:
+	for anchor: Vector2i in piece_views:
+		var body = piece_views[anchor]
+		if body.get("model") is LeviathanKing and coordinate in ChessPieceCatalog.footprint(&"leviathan_king", anchor):
+			return anchor if cue.display_coordinate == Vector2i(7, 4) else Vector2i(-1, -1)
+	return coordinate
+
+
 func _run_track(side: int, token: int) -> void:
 	for cue in resolved_tracks.get(side, []):
 		if not await _wait_interruptible(cue.gap_before, token):
 			return
 		var board_size := Vector2i(board_view.projection.rows, board_view.projection.columns)
 		var display_coordinate := PresentationTransform.authored_display_coordinate(cue.display_coordinate, seat, board_size)
-		var model_coordinate := board_view.projection.get_model_coordinate(display_coordinate)
+		var model_coordinate := _placement_coordinate(cue, board_view.projection.get_model_coordinate(display_coordinate))
 		var piece: Node2D = piece_views.get(model_coordinate)
 		if not is_instance_valid(piece):
 			continue
@@ -161,7 +169,7 @@ func _run_single_cue(cue: ChessSetupCue, token: int) -> void:
 		return
 	var board_size := Vector2i(board_view.projection.rows, board_view.projection.columns)
 	var display_coordinate := PresentationTransform.authored_display_coordinate(cue.display_coordinate, seat, board_size)
-	var model_coordinate := board_view.projection.get_model_coordinate(display_coordinate)
+	var model_coordinate := _placement_coordinate(cue, board_view.projection.get_model_coordinate(display_coordinate))
 	var piece: Node2D = piece_views.get(model_coordinate)
 	if not is_instance_valid(piece):
 		return

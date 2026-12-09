@@ -17,9 +17,16 @@ const DEFINITIONS := {
 	&"quarterly_initiative_king": {"name": "Quarterly Initiative King", "script": preload("res://scripts/pieces/quarterly_initiative_king.gd"), "art": &"quarterly_initiative_king", "palette": true, "palette_group": &"king", "palette_order": 7},
 	&"archer_king": {"name": "Archer King", "script": preload("res://scripts/pieces/archer_king.gd"), "art": &"archer_king", "palette": true, "palette_group": &"king", "palette_order": 8},
 	&"slime_king": {"name": "Slime King", "script": preload("res://scripts/pieces/slime_king.gd"), "art": &"slime_king", "palette": true, "palette_group": &"king", "palette_order": 9},
+	&"leviathan_king": {"name": "Leviathan King", "script": preload("res://scripts/pieces/leviathan_king.gd"), "art": &"leviathan_king", "palette": true, "palette_group": &"king", "palette_order": 10},
 	&"bone_pawn": {"name": "Bone Pawn", "script": preload("res://scripts/pieces/bone_pawn.gd"), "art": &"bone_pawn", "palette": false, "palette_group": &"hidden", "palette_order": 0},
 	&"slime_pawn": {"name": "Slime Pawn", "script": preload("res://scripts/pieces/slime_pawn.gd"), "art": &"slime_pawn", "palette": false, "palette_group": &"hidden", "palette_order": 1},
 }
+
+static func footprint(type_id: StringName, anchor: Vector2i) -> Array[Vector2i]:
+	if type_id == &"leviathan_king":
+		return [anchor, anchor + Vector2i.RIGHT, anchor + Vector2i.DOWN, anchor + Vector2i.ONE]
+	return [anchor]
+
 
 static func normalize_type_id(type_id: StringName) -> StringName:
 	return &"classic_king" if type_id == &"king" else type_id

@@ -3,7 +3,8 @@ class_name ChessPositionEditor
 
 static func place_piece(source: ChessPosition, piece: ChessPieceState) -> Dictionary:
 	var next := source.copy()
-	_remove_at(next, piece.coordinate)
+	if piece.type_id != &"leviathan_king":
+		_remove_at(next, piece.coordinate)
 	next.pieces.append(piece.copy())
 	_reset_derived_state(next)
 	return _result(next)
@@ -13,8 +14,9 @@ static func move_piece(source: ChessPosition, from: Vector2i, to: Vector2i) -> D
 	var moving := _find_at(next, from)
 	if moving == null:
 		return {"position": null, "errors": ["No piece at %s." % from]}
-	_remove_at(next, to)
-	moving.coordinate = to
+	if moving.type_id != &"leviathan_king":
+		_remove_at(next, to)
+	moving.coordinate += to - from
 	_reset_derived_state(next)
 	return _result(next)
 
@@ -51,16 +53,21 @@ static func update_piece_state(source: ChessPosition, at: Vector2i, values: Dict
 
 static func _find_at(position: ChessPosition, at: Vector2i) -> ChessPieceState:
 	for piece in position.pieces:
-		if piece.coordinate == at:
+		if at in ChessPieceCatalog.footprint(piece.type_id, piece.coordinate):
 			return piece
 	return null
 
 static func _remove_at(position: ChessPosition, at: Vector2i) -> void:
 	for index in range(position.pieces.size() - 1, -1, -1):
-		if position.pieces[index].coordinate == at:
+		var piece := position.pieces[index]
+		if at in ChessPieceCatalog.footprint(piece.type_id, piece.coordinate):
 			position.pieces.remove_at(index)
 
 static func _reset_derived_state(position: ChessPosition) -> void:
+	for wave in position.autonomous_entities.duplicate():
+		if wave.type_id == &"tidal_wave" and not position.pieces.any(func(piece: ChessPieceState):
+			return piece.type_id == &"leviathan_king" and piece.piece_id == wave.source_piece_id):
+			position.autonomous_entities.erase(wave)
 	position.last_move = ChessLastMoveState.new()
 	position.battle_over = false
 	position.battle_result = ""

@@ -295,6 +295,10 @@ Dupre currently registers these king types:
 * Slime — enhanced front-line activity, Engulf target selection, allied-piece
   rescue, controlled Split exposure, cargo-aware release choices, and off-board
   material accounting. Its registered ID is slime_king.
+* Leviathan — generic support for orthogonal steps, two-target attacks, threats
+  to any of its four squares, and delayed Tidal Wave collisions including
+  friendly fire. Dupre skips traditional opening lines for this army. Its
+  registered ID is leviathan_king.
 
 Slime and Minotaur share a small front-line posture vocabulary. It rewards
 supported activity and ability access while scaling down with lost King HP.

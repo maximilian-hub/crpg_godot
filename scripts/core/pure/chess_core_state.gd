@@ -46,7 +46,7 @@ func copy() -> ChessCoreState:
 	for piece in pieces:
 		var cloned := piece.copy()
 		result.pieces.append(cloned)
-		result.occupancy[cloned.coordinate] = cloned
+		result._index_piece(cloned)
 		result.pieces_by_id[cloned.piece_id] = cloned
 	for effect in tile_effects:
 		var cloned_effect := effect.copy()
@@ -86,23 +86,37 @@ func occupant(coordinate: Vector2i) -> ChessCorePiece:
 	return occupancy.get(coordinate)
 
 
+func _index_piece(piece: ChessCorePiece) -> void:
+	occupancy[piece.coordinate] = piece
+	if piece.type_id == &"leviathan_king":
+		for square in ChessPieceCatalog.footprint(piece.type_id, piece.coordinate):
+			occupancy[square] = piece
+
+
+func _unindex_piece(piece: ChessCorePiece) -> void:
+	occupancy.erase(piece.coordinate)
+	if piece.type_id == &"leviathan_king":
+		for square in ChessPieceCatalog.footprint(piece.type_id, piece.coordinate):
+			occupancy.erase(square)
+
+
 func add_piece(piece: ChessCorePiece) -> void:
 	analysis_cache.clear()
 	pieces.append(piece)
-	occupancy[piece.coordinate] = piece
+	_index_piece(piece)
 	pieces_by_id[piece.piece_id] = piece
 
 
 func move_piece(piece: ChessCorePiece, target: Vector2i) -> void:
 	analysis_cache.clear()
-	occupancy.erase(piece.coordinate)
+	_unindex_piece(piece)
 	piece.coordinate = target
-	occupancy[target] = piece
+	_index_piece(piece)
 
 
 func remove_piece(piece: ChessCorePiece) -> void:
 	analysis_cache.clear()
-	occupancy.erase(piece.coordinate)
+	_unindex_piece(piece)
 	pieces_by_id.erase(piece.piece_id)
 	pieces.erase(piece)
 

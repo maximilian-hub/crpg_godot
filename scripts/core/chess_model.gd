@@ -55,6 +55,9 @@ signal piece_castling_committed(king: KingPiece, rook: ModelPiece, king_from: Ve
 signal piece_capture_committed(attacker: ModelPiece, defender: ModelPiece, from: Vector2i, to: Vector2i, captured_at: Vector2i, presentation)
 signal piece_attack_committed(attacker: ModelPiece, defender: ModelPiece, from: Vector2i, to: Vector2i, completion: CompletionGate)
 signal archer_attack_committed(attacker: ArcherKing, defender: ModelPiece, from: Vector2i, to: Vector2i, presentation)
+signal leviathan_contact(king: ModelPiece, anchor: Vector2i, defeated: Array, advance: bool, gate: CompletionGate)
+signal wave_rank(row: int, file: int, gate: CompletionGate)
+signal wave_knockoff(piece: ModelPiece, direction: int, gate: CompletionGate)
 signal piece_promotion_committed(old_piece: ModelPiece, new_piece: ModelPiece, completion: CompletionGate)
 signal piece_transformed(old_piece: ModelPiece, new_piece: ModelPiece)
 signal promotion_selection_requested(pawn: ModelPiece, options: Array[StringName])
@@ -191,9 +194,10 @@ func _capture_projected_position() -> ChessPosition:
 	position.global_turn_number = global_turn_number
 	position.active_ability_cooldowns_disabled = active_ability_cooldowns_disabled
 	position.next_state_id = _next_state_id
-	for row in board:
-		for piece in row:
-			if piece != null:
+	for r in range(board.size()):
+		for c in range(board[r].size()):
+			var piece: ModelPiece = board[r][c]
+			if piece != null and piece.coordinate == Vector2i(r, c):
 				position.pieces.append(piece.capture_piece_state())
 	for effect in tile_effects: position.tile_effects.append(effect.copy())
 	for entity in autonomous_entities: position.autonomous_entities.append(entity.copy())
@@ -238,7 +242,8 @@ func load_position(position: ChessPosition) -> bool:
 			return false
 		piece.restore_piece_state(state)
 		_reserve_state_id(piece.piece_id)
-		replacement[state.coordinate.x][state.coordinate.y] = piece
+		for square in ChessPieceCatalog.footprint(piece.type, piece.coordinate):
+			replacement[square.x][square.y] = piece
 		created.append(piece)
 	# From this point the replacement is committed. Stop exposing the previous
 	# core snapshot before any projection-rebuild signals can observe new pieces.
@@ -335,6 +340,9 @@ func get_live_authority_diagnostics() -> Dictionary:
 		"last_projection_mismatch_context": _classic_core_bridge.last_projection_mismatch_context if _classic_core_bridge != null else "",
 	}
 
+@export var white_starting_king: StringName = &"arakne_king"
+@export var black_starting_king: StringName = &"necromancer_king"
+
 func initialize_board():
 	board.clear()
 	tile_effects.clear()
@@ -361,27 +369,21 @@ func initialize_board():
 	inject_all_dependencies()
 
 func initialize_default_pieces():
-	board[0][0] = Rook.new("black", Vector2i(0, 0))
-	board[0][1] = Knight.new("black", Vector2i(0, 1))
-	board[0][2] = Bishop.new("black", Vector2i(0, 2))
-	board[0][3] = Queen.new("black", Vector2i(0, 3))
-	board[0][4] = NecromancerKing.new("black", Vector2i(0, 4))
-	board[0][5] = Bishop.new("black", Vector2i(0, 5))
-	board[0][6] = Knight.new("black", Vector2i(0, 6))
-	board[0][7] = Rook.new("black", Vector2i(0, 7))
+	for state in ChessPositionPresets.normal_start(white_starting_king, black_starting_king).pieces:
+		var piece := ChessPieceCatalog.create_piece(state.type_id, state.color, state.coordinate)
+		index_live_piece(piece)
 
-	for x in range(8):
-		board[1][x] = Pawn.new("black", Vector2i(1, x)) 
-		board[6][x] = Pawn.new("white", Vector2i(6, x))
 
-	board[7][0] = Rook.new("white", Vector2i(7, 0))
-	board[7][1] = Knight.new("white", Vector2i(7, 1))
-	board[7][2] = Bishop.new("white", Vector2i(7, 2))
-	board[7][3] = Queen.new("white", Vector2i(7, 3))
-	board[7][4] = ArakneKing.new("white", Vector2i(7, 4))
-	board[7][5] = Bishop.new("white", Vector2i(7, 5))
-	board[7][6] = Knight.new("white", Vector2i(7, 6))
-	board[7][7] = Rook.new("white", Vector2i(7, 7))
+func index_live_piece(piece: ModelPiece) -> void:
+	for square in ChessPieceCatalog.footprint(piece.type, piece.coordinate):
+		board[square.x][square.y] = piece
+
+
+func clear_live_piece(piece: ModelPiece) -> void:
+	for square in ChessPieceCatalog.footprint(piece.type, piece.coordinate):
+		if board[square.x][square.y] == piece:
+			board[square.x][square.y] = null
+
 
 func initialize_debug_pieces():
 	board[0][0] = Rook.new("black", Vector2i(0, 0))
@@ -416,7 +418,7 @@ func initialize_debug_pieces():
 func inject_all_dependencies():
 	for row in board:
 		for piece in row:
-			if piece != null:
+			if piece != null and not _owned_pieces.has(piece.get_instance_id()):
 				inject_dependencies(piece)
 
 func inject_dependencies(piece: ModelPiece):
@@ -507,16 +509,12 @@ func add_piece(piece: ModelPiece, coord: Vector2i) -> bool:
 	if not is_instance_valid(piece):
 		printerr("add_piece: Invalid piece.")
 		return false
-	if not is_in_bounds(coord.x, coord.y):
-		printerr("add_piece: Coordinate out of bounds: ", coord)
-		return false
-	if board[coord.x][coord.y] != null:
-		printerr("add_piece: Coordinate is occupied: ", coord)
-		return false
-
+	for square in ChessPieceCatalog.footprint(piece.type, coord):
+		if not is_in_bounds(square.x, square.y) or board[square.x][square.y] != null:
+			return false
 	piece.coordinate = coord
 	if piece.piece_id.is_empty(): piece.piece_id = _allocate_state_id("piece")
-	board[coord.x][coord.y] = piece
+	index_live_piece(piece)
 	inject_dependencies(piece)
 	piece_added.emit(piece)
 	if is_initialized and is_settled(): _resynchronize_live_authority()
@@ -814,8 +812,8 @@ func destroy_piece(piece: ModelPiece, nullify_square: bool):
 	
 	
 	# Only nullify if requested AND the piece is actually where we think it is
-	if nullify_square and is_in_bounds(piece_coord.x, piece_coord.y) and board[piece_coord.x][piece_coord.y] == piece:
-		board[piece_coord.x][piece_coord.y] = null
+	if nullify_square:
+		clear_live_piece(piece)
 	unregister_piece(piece)
 
 func transform_piece(piece: ModelPiece, transformed_type: StringName, present_promotion := false) -> void:

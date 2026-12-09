@@ -56,8 +56,10 @@ func get_core_occupancy() -> Dictionary:
 		if occupant is ChessCorePiece:
 			_core_occupancy_cache[coordinate] = occupant
 		elif occupant is ModelPiece:
-			var core_piece := ChessCorePiece.from_piece_state(occupant.capture_piece_state())
-			core_piece.coordinate = coordinate
+			var core_piece: ChessCorePiece = _core_piece_cache.get(occupant.get_instance_id())
+			if core_piece == null:
+				core_piece = ChessCorePiece.from_piece_state(occupant.capture_piece_state())
+				core_piece.coordinate = coordinate
 			_core_occupancy_cache[coordinate] = core_piece
 			_core_piece_cache[occupant.get_instance_id()] = core_piece
 	return _core_occupancy_cache

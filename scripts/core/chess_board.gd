@@ -11,6 +11,7 @@ const KingDeathProfile := preload("res://scripts/view/chess_king_death_profile.g
 const CaptureClackEffect := preload("res://scripts/view/chess_capture_clack_effect.gd")
 
 signal rage_intro_animation_completed()
+signal projection_changed
 signal square_selected(coordinate: Vector2i)
 signal square_touch_selected(coordinate: Vector2i)
 signal editor_square_pressed(coordinate: Vector2i)
@@ -163,6 +164,7 @@ func _draw_pieces() -> Dictionary:
 	for row in range(board.size()):
 		for col in range(board[row].size()):
 			var piece_data: ModelPiece = board[row][col]
+			if piece_data != null and piece_data.coordinate != Vector2i(row, col): continue
 			var piece_node := draw_piece(piece_data)
 			if piece_data != null and piece_node != null:
 				rendered[piece_data] = piece_node
@@ -236,6 +238,7 @@ func _layout_board() -> void:
 		piece.position = get_piece_rest_position(piece, piece.coordinate)
 		piece.scale = Vector2.ONE * get_world_scale()
 		_update_piece_depth(piece)
+	projection_changed.emit()
 
 func set_viewing_color(color: String) -> void:
 	viewing_color = color if color == "black" else "white"
@@ -274,7 +277,7 @@ func roll_hand_placement(piece_node: Node2D, coordinate: Vector2i) -> Vector2:
 		reference_offset = profile.sample_reference_offset(random)
 	if piece_model != null:
 		_piece_placement_offsets[piece_model] = reference_offset
-	return _piece_rest_position_from_offset(coordinate, reference_offset)
+	return _piece_rest_position_from_offset(coordinate, reference_offset, piece_model)
 
 func ensure_hand_placement(piece_node: Node2D, coordinate: Vector2i) -> Vector2:
 	var piece_model: ModelPiece = piece_node.get("model") if is_instance_valid(piece_node) else null
@@ -297,15 +300,17 @@ func ensure_all_hand_placements() -> void:
 func get_piece_rest_position(piece_node: Node2D, coordinate: Vector2i) -> Vector2:
 	var piece_model: ModelPiece = piece_node.get("model") if is_instance_valid(piece_node) else null
 	var reference_offset: Vector2 = _piece_placement_offsets.get(piece_model, Vector2.ZERO)
-	return _piece_rest_position_from_offset(coordinate, reference_offset)
+	return _piece_rest_position_from_offset(coordinate, reference_offset, piece_model)
 
 func _placement_random(color: String) -> RandomNumberGenerator:
 	if not _piece_placement_randoms.has(color):
 		set_piece_placement_seed(_piece_placement_seed)
 	return _piece_placement_randoms[color]
 
-func _piece_rest_position_from_offset(coordinate: Vector2i, reference_offset: Vector2) -> Vector2:
+func _piece_rest_position_from_offset(coordinate: Vector2i, reference_offset: Vector2, piece: ModelPiece) -> Vector2:
 	var anchor := grid_to_screen(coordinate.x, coordinate.y)
+	if piece is LeviathanKing:
+		anchor = (anchor + grid_to_screen(coordinate.x + 1, coordinate.y + 1)) * 0.5
 	if reference_offset.is_zero_approx():
 		return anchor
 	var polygon := projection.get_cell_polygon(coordinate)
@@ -500,7 +505,7 @@ func get_piece_node(coord: Vector2i) -> Node:
 	
 	var piece_nodes = $Pieces.get_children()
 	for piece_node in piece_nodes:
-		if piece_node.coordinate == coord:
+		if piece_node.coordinate == coord or (piece_node.model is LeviathanKing and coord in ChessPieceCatalog.footprint(&"leviathan_king", piece_node.coordinate)):
 			desired_piece = piece_node
 			break
 	
@@ -530,6 +535,8 @@ static func calculate_world_scale(near_edge_width: float) -> float:
 
 func _update_piece_depth(piece_node: Node2D) -> void:
 	piece_node.z_index = get_piece_depth(piece_node.coordinate)
+	if piece_node.get("model") is LeviathanKing:
+		piece_node.z_index = maxi(piece_node.z_index, get_piece_depth(piece_node.coordinate + Vector2i.ONE))
 
 func get_piece_depth(coordinate: Vector2i) -> int:
 	return projection.get_display_coordinate(coordinate).x * BOARD_DEPTH_STRIDE
@@ -597,7 +604,7 @@ func snap_piece_node(piece_node: Node, to: Vector2i, hand_placed := true) -> voi
 	if not is_instance_valid(piece_node):
 		return
 	piece_node.coordinate = to
-	piece_node.position = roll_hand_placement(piece_node, to) if hand_placed else grid_to_screen(to.x, to.y)
+	piece_node.position = roll_hand_placement(piece_node, to) if hand_placed else get_piece_rest_position(piece_node, to)
 	if not hand_placed:
 		clear_piece_placement(piece_node)
 	_update_piece_depth(piece_node)
@@ -659,11 +666,18 @@ func capture_piece_node_self_propelled(attacker_node: Node2D, defender_node: Nod
 	if impact_callback.is_valid():
 		impact_callback.call()
 	spawn_capture_clack(defender_node, true)
+	await knock_off_piece(defender_node, attacker_node.position, destination)
+	_update_piece_depth(attacker_node)
+	if arrival_callback.is_valid():
+		arrival_callback.call()
+
+
+func knock_off_piece(defender_node: Node2D, source: Vector2, destination: Vector2) -> void:
 	if is_instance_valid(defender_node):
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
 		var trajectory := ChessKingMagicController.build_ballistic_knockoff(
-			attacker_node.position, destination, defender_node.position, get_viewport_rect().size,
+			source, destination, defender_node.position, get_viewport_rect().size,
 			ChessKingMagicController.piece_visual_radius(defender_node), 650.0 * get_world_scale(),
 			480.0 * get_world_scale(), 1200.0 * get_world_scale(), rng)
 		var origin := defender_node.position
@@ -674,9 +688,6 @@ func capture_piece_node_self_propelled(attacker_node: Node2D, defender_node: Nod
 			defender_node.rotation = start_rotation + deg_to_rad(1200.0 * trajectory.side) * time
 		, 0.0, trajectory.duration, trajectory.duration * animation_duration_scale)
 		await flight.finished
-	_update_piece_depth(attacker_node)
-	if arrival_callback.is_valid():
-		arrival_callback.call()
 
 
 func remove_promoting_pawn_with_hand(pawn_node: Node2D) -> void:
@@ -780,7 +791,7 @@ func attack_piece_node(piece_node: Node, to: Vector2i, contact_callback: Callabl
 
 	var original_position: Vector2 = piece_node.position
 	var defender := get_piece_node(to) as Node2D
-	var target_position := defender.position if is_instance_valid(defender) else grid_to_screen(to.x, to.y)
+	var target_position := defender.position if is_instance_valid(defender) and not defender.model is LeviathanKing else grid_to_screen(to.x, to.y)
 	await _tween_piece_to(piece_node, target_position)
 	if contact_callback.is_valid():
 		contact_callback.call()
@@ -799,7 +810,7 @@ func attack_piece_node_with_hand(piece_node: Node, from: Vector2i, to: Vector2i,
 		return
 
 	var defender := get_piece_node(to) as Node2D
-	var target_position := defender.position if is_instance_valid(defender) else grid_to_screen(to.x, to.y)
+	var target_position := defender.position if is_instance_valid(defender) and not defender.model is LeviathanKing else grid_to_screen(to.x, to.y)
 	await hand_rig.play_piece_attack(piece_node, target_position, get_world_scale(), contact_callback, get_piece_depth(from))
 	_update_piece_depth(piece_node)
 
@@ -819,7 +830,7 @@ func promote_piece(piece: Node, new_name: String):
 
 func get_piece_at(coord: Vector2i) -> Node:
 	for piece in $Pieces.get_children():
-		if piece.coordinate == coord:
+		if piece.coordinate == coord or (piece.model is LeviathanKing and coord in ChessPieceCatalog.footprint(&"leviathan_king", piece.coordinate)):
 			return piece
 	return null
 

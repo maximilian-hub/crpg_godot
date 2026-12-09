@@ -10,6 +10,14 @@ static func base_cooldown() -> int:
 	return BASE_COOLDOWN
 
 
+static func volley_front_rank(occupancy: Dictionary, defending_side: String) -> int:
+	var rank := 7 if defending_side == "white" else 0
+	for cell: Vector2i in occupancy:
+		if occupancy[cell].color == defending_side:
+			rank = mini(rank, cell.x) if defending_side == "white" else maxi(rank, cell.x)
+	return rank
+
+
 static func active_targets(state: ChessCoreState, piece: ChessCorePiece) -> Array[Vector2i]:
 	if is_suppressed(state, piece) or (uses_draw(piece) and is_drawing(piece)):
 		return []

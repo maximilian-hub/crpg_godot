@@ -4,15 +4,20 @@ class_name ChessPositionPresets
 static func empty() -> ChessPosition:
 	return ChessPosition.new()
 
-static func normal_start() -> ChessPosition:
+static func normal_start(white_king: StringName = &"arakne_king", black_king: StringName = &"necromancer_king") -> ChessPosition:
 	var position := empty()
-	var back := [&"rook", &"knight", &"bishop", &"queen", &"necromancer_king", &"bishop", &"knight", &"rook"]
-	for column in range(8):
-		_add(position, back[column], "black", Vector2i(0, column))
-		_add(position, &"pawn", "black", Vector2i(1, column))
-		_add(position, &"pawn", "white", Vector2i(6, column))
-		var white_type: StringName = &"arakne_king" if column == 4 else back[column]
-		_add(position, white_type, "white", Vector2i(7, column))
+	var back := [&"rook", &"knight", &"bishop", &"queen", &"classic_king", &"bishop", &"knight", &"rook"]
+	for side in ["black", "white"]:
+		var king := white_king if side == "white" else black_king
+		var row := 7 if side == "white" else 0
+		var pawn_row := 6 if side == "white" else 1
+		for file in range(8):
+			if king == &"leviathan_king" and file in [3, 4]:
+				if file == 3:
+					_add(position, king, side, Vector2i(mini(row, pawn_row), file))
+				continue
+			_add(position, king if file == 4 else back[file], side, Vector2i(row, file))
+			_add(position, &"pawn", side, Vector2i(pawn_row, file))
 	return position
 
 static func debug_layout() -> ChessPosition:
@@ -33,3 +38,4 @@ static func debug_layout() -> ChessPosition:
 static func _add(position: ChessPosition, type_id: StringName, color: String, coordinate: Vector2i) -> void:
 	var piece := ChessPieceCatalog.create_piece(type_id, color, coordinate)
 	position.pieces.append(piece.capture_piece_state())
+	piece.free()
