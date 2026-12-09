@@ -110,7 +110,13 @@ func _update_drag_cursor() -> void:
 			preview = moving is LeviathanKing
 			if preview: anchor -= dragging_from - moving.coordinate
 		if preview and hovered.x >= 0:
-			board_view.preview_area(ChessPieceCatalog.footprint(&"leviathan_king", anchor))
+			var footprint := ChessPieceCatalog.footprint(&"leviathan_king", anchor)
+			for cell in footprint:
+				if not model.is_in_bounds(cell.x, cell.y):
+					board_view.clear_area_preview()
+					if drag_source != DragSource.NONE: _set_cursor_shape(Input.CURSOR_FORBIDDEN)
+					return
+			board_view.preview_area(footprint)
 		else:
 			board_view.clear_area_preview()
 	if drag_source == DragSource.NONE:
@@ -168,6 +174,7 @@ func _input(event: InputEvent) -> void:
 		active_touch_index = event.index
 		latest_touch_position = event.position
 		hovered = board_view.coordinate_at_viewport_position(event.position)
+		_update_drag_cursor()
 		_update_drag_ghost(event.position)
 	elif event is InputEventScreenTouch and not event.pressed and (active_touch_index < 0 or event.index == active_touch_index):
 		var source_kind := drag_source

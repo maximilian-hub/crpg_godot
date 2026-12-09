@@ -90,7 +90,6 @@ var piece_scale_spin: SpinBox
 var piece_base_x_spin: SpinBox
 var piece_base_y_spin: SpinBox
 var seed_spin: SpinBox
-var starting_kings := {"white": &"arakne_king", "black": &"necromancer_king"}
 var preset_option: OptionButton
 var turn_option: OptionButton
 var piece_palette
@@ -217,35 +216,7 @@ func _build_panel() -> void:
 	else:
 		_build_desktop_panel()
 
-func _add_formation_controls(parent: Control) -> void:
-	for side in ["white", "black"]:
-		var picker := OptionButton.new()
-		picker.fit_to_longest_item = false
-		picker.clip_text = true
-		picker.tooltip_text = "Select the king for %s, then choose Normal Start." % side
-		for king in ChessPieceCatalog.get_palette_type_ids(&"king"):
-			picker.add_item(ChessPieceCatalog.get_definition(king).name)
-			var index := picker.item_count - 1
-			picker.set_item_metadata(index, king)
-			if king == starting_kings[side]: picker.select(index)
-		picker.item_selected.connect(func(index: int): starting_kings[side] = picker.get_item_metadata(index))
-		_add_labeled_control_to(parent, "%s king" % side.capitalize(), picker)
-	preset_option = OptionButton.new()
-	preset_option.fit_to_longest_item = false
-	preset_option.clip_text = true
-	preset_option.allow_reselect = true
-	preset_option.add_item("Normal Start")
-	preset_option.add_item("Empty Board")
-	preset_option.add_item("Debug Layout")
-	preset_option.item_selected.connect(_on_preset_selected)
-	_add_labeled_control_to(parent, "Preset", preset_option)
-
-
 func _build_desktop_panel() -> void:
-	# Fit the formation and editor controls inside the desktop sidebar.
-	panel.theme = Theme.new()
-	panel.theme.default_font_size = 12
-	panel.theme.set_constant("minimum_character_width", "LineEdit", 3)
 	mode_button = _add_button("", func(): _set_mode(Mode.PLAY if mode == Mode.EDIT else Mode.EDIT))
 	view_side_button = _add_button("", _toggle_viewing_side)
 	_add_button("Record / Replay", _toggle_record_panel)
@@ -351,8 +322,6 @@ func _build_desktop_panel() -> void:
 
 	_add_section_label("Piece Grip Tuning")
 	grip_profile_option = OptionButton.new()
-	grip_profile_option.fit_to_longest_item = false
-	grip_profile_option.clip_text = true
 	for profile_id in PieceView.PIECE_ART_PROFILES.keys():
 		grip_profile_ids.append(profile_id)
 	grip_profile_ids.sort()
@@ -381,7 +350,13 @@ func _build_desktop_panel() -> void:
 	seed_spin.value_changed.connect(_on_seed_changed)
 	_add_labeled_control("AI Seed", seed_spin)
 
-	_add_formation_controls(panel)
+	preset_option = OptionButton.new()
+	preset_option.add_item("Normal Start")
+	preset_option.add_item("Empty Board")
+	preset_option.add_item("Debug Layout")
+	preset_option.item_selected.connect(_on_preset_selected)
+	_add_labeled_control("Preset", preset_option)
+
 	turn_option = OptionButton.new()
 	turn_option.add_item("White")
 	turn_option.add_item("Black")
@@ -1006,7 +981,6 @@ func _build_mobile_panel() -> void:
 	ai_brain_status_label = Label.new()
 	ai_brain_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ai_column.add_child(ai_brain_status_label)
-	_add_formation_controls(ai_column)
 	_add_authority_selector(ai_column)
 	cooldowns_check = CheckButton.new()
 	cooldowns_check.text = "Disable Cooldowns"
@@ -1634,7 +1608,7 @@ func _can_navigate_live_history() -> bool:
 	return mode == Mode.EDIT and not replay_mode and model.is_settled() and not _any_cpu_thinking()
 
 func _on_preset_selected(index: int) -> void:
-	var position := ChessPositionPresets.normal_start(starting_kings.white, starting_kings.black)
+	var position := ChessPositionPresets.normal_start()
 	if index == 1:
 		position = ChessPositionPresets.empty()
 	if index == 2:

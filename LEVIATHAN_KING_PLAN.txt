@@ -4,10 +4,11 @@ Leviathan King
 Army setup and controls
 -----------------------
 
-In the sandbox choose the White King and Black King independently, then apply
-Normal Start. A side using Leviathan fields 13 pieces. White occupies d1, e1,
-d2 and e2. Black occupies d8, e8, d7 and e7. The starting queen and the d-
-and e-pawns are omitted. The editor still allows those pieces in custom games.
+In sandbox Edit mode, select Leviathan King in the piece palette and drag the
+desired color onto the board. The four highlighted squares show which pieces
+the drop will replace. Undo restores them together. For the opening formation,
+drop White on d2 or Black on d8. This replaces that side's king, queen and
+two central pawns with Leviathan, leaving 13 pieces.
 
 Select any of the four squares. Select either square on the leading edge to
 move one square horizontally or vertically. On touch, tap once to preview

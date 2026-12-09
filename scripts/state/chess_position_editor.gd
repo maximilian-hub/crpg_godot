@@ -3,8 +3,7 @@ class_name ChessPositionEditor
 
 static func place_piece(source: ChessPosition, piece: ChessPieceState) -> Dictionary:
 	var next := source.copy()
-	if piece.type_id != &"leviathan_king":
-		_remove_at(next, piece.coordinate)
+	_clear_footprint(next, piece, piece.coordinate)
 	next.pieces.append(piece.copy())
 	_reset_derived_state(next)
 	return _result(next)
@@ -14,17 +13,18 @@ static func move_piece(source: ChessPosition, from: Vector2i, to: Vector2i) -> D
 	var moving := _find_at(next, from)
 	if moving == null:
 		return {"position": null, "errors": ["No piece at %s." % from]}
-	if moving.type_id != &"leviathan_king":
-		_remove_at(next, to)
-	moving.coordinate += to - from
+	var destination := moving.coordinate + (to - from)
+	_clear_footprint(next, moving, destination)
+	moving.coordinate = destination
 	_reset_derived_state(next)
 	return _result(next)
 
 static func remove_piece(source: ChessPosition, at: Vector2i) -> Dictionary:
 	var next := source.copy()
-	if _find_at(next, at) == null:
+	var piece := _find_at(next, at)
+	if piece == null:
 		return {"position": null, "errors": ["No piece at %s." % at]}
-	_remove_at(next, at)
+	next.pieces.erase(piece)
 	_reset_derived_state(next)
 	return _result(next)
 
@@ -57,21 +57,35 @@ static func _find_at(position: ChessPosition, at: Vector2i) -> ChessPieceState:
 			return piece
 	return null
 
-static func _remove_at(position: ChessPosition, at: Vector2i) -> void:
-	for index in range(position.pieces.size() - 1, -1, -1):
-		var piece := position.pieces[index]
-		if at in ChessPieceCatalog.footprint(piece.type_id, piece.coordinate):
-			position.pieces.remove_at(index)
+static func _clear_footprint(position: ChessPosition, piece: ChessPieceState, anchor: Vector2i) -> void:
+	for square in ChessPieceCatalog.footprint(piece.type_id, anchor):
+		var occupant := _find_at(position, square)
+		if occupant != null and occupant != piece:
+			position.pieces.erase(occupant)
 
 static func _reset_derived_state(position: ChessPosition) -> void:
-	for wave in position.autonomous_entities.duplicate():
-		if wave.type_id == &"tidal_wave" and not position.pieces.any(func(piece: ChessPieceState):
-			return piece.type_id == &"leviathan_king" and piece.piece_id == wave.source_piece_id):
-			position.autonomous_entities.erase(wave)
+	if not position.autonomous_entities.is_empty() or not position.tile_effects.is_empty():
+		_remove_orphaned_effects(position)
 	position.last_move = ChessLastMoveState.new()
 	position.battle_over = false
 	position.battle_result = ""
 	position.defeated_king_colors.clear()
+
+static func _remove_orphaned_effects(position: ChessPosition) -> void:
+	var piece_ids := {}
+	for piece in position.pieces:
+		piece_ids[piece.piece_id] = true
+		var cargo: Dictionary = piece.custom_state.get("engulfed_piece", {})
+		if cargo.has("id"):
+			piece_ids[cargo.id] = true
+	for effect: ChessTileEffectState in position.tile_effects.duplicate():
+		if not effect.source_piece_id.is_empty() and not piece_ids.has(effect.source_piece_id):
+			position.tile_effects.erase(effect)
+	for entity: ChessAutonomousEntityState in position.autonomous_entities.duplicate():
+		var missing_source := not entity.source_piece_id.is_empty() and not piece_ids.has(entity.source_piece_id)
+		var missing_target := not entity.target_piece_id.is_empty() and not piece_ids.has(entity.target_piece_id)
+		if missing_source or missing_target:
+			position.autonomous_entities.erase(entity)
 
 static func _result(position: ChessPosition) -> Dictionary:
 	var report := ChessPositionValidator.validate(position)

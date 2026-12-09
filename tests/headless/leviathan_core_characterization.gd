@@ -45,6 +45,9 @@ func _formation() -> void:
 	var moved := ChessPositionEditor.move_piece(position, Vector2i(7, 4), Vector2i(6, 4))
 	_expect(moved.position != null, "editor drags from a non-anchor cell")
 	_expect(ChessPositionEditor.move_piece(position, Vector2i(7, 4), Vector2i(8, 4)).position == null, "editor rejects off-board body")
+	var overlap: ChessPosition = ChessPositionEditor.move_piece(position, Vector2i(7, 4), Vector2i(2, 4)).position
+	var overlap_state: ChessCoreState = ClassicChessCore.import_position(overlap).state
+	_expect(overlap.pieces.size() == 25 and overlap_state.occupant(Vector2i(0, 3)) == null and overlap_state.occupant(Vector2i(1, 3)).color == "white", "partial overlap removes an entire opposing Leviathan")
 
 
 func _melee() -> void:
@@ -252,10 +255,32 @@ func _double_promotion() -> void:
 func _sandbox_controls() -> void:
 	var sandbox = preload("res://scenes/sandbox/board_sandbox.tscn").instantiate()
 	add_child(sandbox)
-	sandbox.starting_kings.white = &"leviathan_king"
-	sandbox.starting_kings.black = &"leviathan_king"
-	sandbox._on_preset_selected(0)
 	var model: ChessBoardModel = sandbox.model
+	var opening := ChessPositionCodec.to_json(model.capture_position(), false)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	for side in ["white", "black"]:
+		sandbox.piece_palette.piece_drag_requested.emit(&"leviathan_king", side)
+		sandbox.interaction._on_square_entered(Vector2i(6 if side == "white" else 0, 3))
+		sandbox.interaction._input(release)
+		if side == "white":
+			_expect(model.capture_position().pieces.size() == 29 and sandbox.history.cursor == 1, "one palette drop replaces four opening pieces in one edit")
+			sandbox.undo()
+			_expect(ChessPositionCodec.to_json(model.capture_position(), false) == opening, "undo restores every replaced piece and its state")
+			sandbox.redo()
+	var both := ChessPositionCodec.to_json(model.capture_position(), false)
+	sandbox.editor.select_cursor_tool()
+	sandbox.interaction._on_square_pressed(Vector2i(7, 4))
+	sandbox.interaction._on_square_entered(Vector2i(7, 5))
+	sandbox.interaction._input(release)
+	_expect(model.board[6][4] is LeviathanKing and model.board[7][5] == model.board[6][4] and model.capture_position().pieces.size() == 24, "dragging a corner preserves the grip and replaces the bishop and pawn on the leading edge")
+	sandbox.undo()
+	_expect(ChessPositionCodec.to_json(model.capture_position(), false) == both, "undo restores the previous footprint and its neighbors")
+	sandbox.piece_palette.piece_drag_requested.emit(&"leviathan_king", "white")
+	sandbox.interaction._on_square_entered(Vector2i(7, 7))
+	_expect(sandbox.interaction.requested_cursor_shape == Input.CURSOR_FORBIDDEN, "a partial footprint cannot be dropped")
+	sandbox.interaction._input(release)
+	_expect(ChessPositionCodec.to_json(model.capture_position(), false) == both and sandbox.history.cursor == 2, "a partial drop preserves all pieces and history")
 	var king := model.get_king("white")
 	var controller: ChessBoardController = sandbox.game.controller
 	var board: ChessBoardView = sandbox.get_node("ChessGame/CanvasLayer/ChessBoard")

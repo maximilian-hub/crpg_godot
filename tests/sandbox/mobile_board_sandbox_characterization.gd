@@ -104,6 +104,23 @@ func _ready() -> void:
 	_check(model.board[4][4] != null and model.board[4][4].get_position_type_id() == &"rook", "touch drag places a palette piece", failures)
 	sandbox.undo()
 
+	var opening := ChessPositionCodec.to_json(model.capture_position(), false)
+	var palette: BoardPiecePalette = sandbox.piece_palette
+	palette._select_mobile_king(palette.king_type_ids.find(&"leviathan_king"))
+	await get_tree().process_frame
+	press.index = 6
+	press.position = palette.king_items.black.get_global_rect().get_center()
+	sandbox._input(press)
+	palette_drag.index = press.index
+	palette_drag.position = view.to_global(view.projection.get_cell_center(Vector2i(0, 3)))
+	sandbox._input(palette_drag)
+	palette_release.index = press.index
+	palette_release.position = palette_drag.position
+	sandbox._input(palette_release)
+	_check(model.board[0][3] is LeviathanKing and model.board[1][4] == model.board[0][3] and model.capture_position().pieces.size() == 29, "touch drag from the king palette replaces four occupied squares", failures)
+	sandbox.undo()
+	_check(ChessPositionCodec.to_json(model.capture_position(), false) == opening, "one undo restores the touch drop", failures)
+
 	sandbox.interaction.begin_palette_drag(&"bishop", "black", 8)
 	var outside_release := InputEventScreenTouch.new()
 	outside_release.index = 8
