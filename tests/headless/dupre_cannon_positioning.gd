@@ -29,8 +29,9 @@ func _test_setup_shortlist() -> void:
 	var brain: DupreAiBrain = cpu.brain
 	var before := ChessPositionCodec.to_json(model.capture_position())
 	var cannon: CannonKing = model.get_king("black")
-	for variant in ["ordinary", "only_unsafe", "defending", "one_slot"]:
-		cpu.king_safety_turns_remaining = 1 if variant == "defending" else 0
+	for variant in ["ordinary", "only_unsafe", "one_slot", "recent_hit"]:
+		if variant == "recent_hit":
+			model.piece_damaged.emit(cannon, 1, cannon.current_hp, cannon.max_hp)
 		brain.candidate_limit = 1 if variant == "one_slot" else DupreAiBrain.DEFAULT_CANDIDATE_LIMIT
 		var legal := model.get_legal_primary_actions("black")
 		if variant == "only_unsafe":
@@ -52,18 +53,30 @@ func _test_setup_shortlist() -> void:
 				_expect(selected.any(func(e): return e.action.piece.type == "knight"), "retain the non-shot alternative")
 			"only_unsafe":
 				_expect(setups.is_empty() and CannonKingAiLayer.redundant_shot_slot(selected) >= 0, "keep the redundant shot if only the attacked setup is offered")
-			"defending":
-				_expect(setups.is_empty() and brain.last_profile.mandatory_candidate_count > 0, "do not change a defensive shortlist")
+			"recent_hit":
+				_expect(setups.size() == 1 and brain.last_profile.king_safety_candidates_retained == 0, "a past hit does not suppress an otherwise safe Cannon setup")
 			"one_slot":
 				_expect(setups.is_empty() and selected.size() == 1 and selected[0].action.kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY, "never replace the only shot")
 	_expect(before == ChessPositionCodec.to_json(model.capture_position()), "shortlisting leaves the live position untouched")
+	var attacked := data.duplicate(true)
+	for p in attacked.pieces:
+		if p.color == "white" and p.type == "bishop" and int(p.coordinate[0]) == 3:
+			p.coordinate = [2,6] # Bg6 attacks e8 via f7.
+			attacked.last_move.to = p.coordinate
+	_expect(model.load_position(ChessPositionCodec.from_dictionary(attacked).position), "load a direct bishop attack on Cannon")
+	var attacked_legal := model.get_legal_primary_actions("black")
+	var attacked_policy := DupreMovePolicy.new(cpu)
+	_expect(not attacked_policy.tactical_map.king_attackers("black").is_empty(), "the bishop has a clear diagonal to Cannon")
+	brain._begin_profile(attacked_legal.size())
+	brain._begin_book_profile()
+	var defenses := await brain._select_candidates(await brain._rank_actions(attacked_legal, attacked_policy), attacked_policy)
+	_expect(brain.last_profile.king_safety_candidates_retained > 0 and not defenses.any(func(e): return e.candidate_reason == &"cannon_setup"), "a real attack still suppresses speculative Cannon setup")
 	# Give the existing g5 shot the bishop AND a queen to attack. Don't trade
 	# it away just because the king could walk off the back rank.
 	var productive := data.duplicate(true)
 	for p in productive.pieces:
 		if p.type == "queen" and p.color == "white": p.coordinate = [4,6]
 	_expect(model.load_position(ChessPositionCodec.from_dictionary(productive).position), "load a productive immediate-shot control")
-	cpu.king_safety_turns_remaining = 0
 	brain.candidate_limit = DupreAiBrain.DEFAULT_CANDIDATE_LIMIT
 	var legal := model.get_legal_primary_actions("black")
 	var policy := DupreMovePolicy.new(cpu)

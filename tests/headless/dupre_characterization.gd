@@ -38,6 +38,7 @@ func _ready() -> void:
 	await _test_capture_unprotected_checking_queen()
 	await _test_favorable_checked_queen_exchange()
 	_test_durable_target_projection()
+	_test_king_defense_geometry()
 	_test_incremental_projection_matches_rebuild()
 	_test_tactical_map_revision_invalidation()
 	await _test_hanging_valuable_piece()
@@ -60,6 +61,8 @@ func _ready() -> void:
 	await _test_rhetorician_compel_support()
 	await _test_rhetorician_rng_snapshot_consistency()
 	_test_necromancer_policy_support()
+	await _test_proactive_bone_summons()
+	await _test_recorded_bone_foothold()
 	_test_arakne_ability_threat_horizon()
 	_test_ability_effect_contract()
 	_test_ability_effect_interpretation()
@@ -221,6 +224,28 @@ func _test_favorable_checked_queen_exchange() -> void:
 	_expect(thought != null and thought.piece_coordinate == knight.coordinate and thought.target == checking_queen.coordinate, "Dupre chooses the favorable exchange while answering check")
 	_cleanup(cpu, model)
 	await get_tree().process_frame
+
+
+func _test_king_defense_geometry() -> void:
+	var model := _new_empty_model()
+	var king := ClassicKing.new("white", Vector2i(4, 4))
+	var blocker := Pawn.new("white", Vector2i(4, 3))
+	var cover := Pawn.new("white", Vector2i(6, 5))
+	for p in [king, blocker, cover, Bishop.new("black", Vector2i(1, 1)), ClassicKing.new("black", Vector2i(0, 7))]:
+		model.add_piece(p, p.coordinate)
+	var cpu := _add_dupre(model)
+	var policy := DuprePolicy.new(cpu)
+	var checked := 0
+	for a in model.get_legal_primary_actions("white"):
+		if (a.piece == blocker and a.target == Vector2i(3, 3)) or (a.piece == king and a.target == Vector2i(5, 4)):
+			_expect(policy.direct_king_exposure_after(a) == Vector2i.ZERO, "blocking the bishop or leaving its diagonal prevents the hit")
+			checked += 1
+		elif a.piece == cover and a.target == Vector2i(5, 5):
+			_expect(cover in policy.projected_map(a).attackers(king.coordinate, "white") and policy.direct_king_exposure_after(a) == Vector2i(1, 1),
+				"covering the king's square without blocking the bishop does not mitigate its hit")
+			checked += 1
+	_expect(checked == 3, "all three king-defense comparisons use legal actions")
+	_cleanup(cpu, model)
 
 
 func _test_durable_target_projection() -> void:
@@ -871,6 +896,97 @@ func _test_necromancer_policy_support() -> void:
 	_cleanup(cpu, model)
 
 
+func _test_proactive_bone_summons() -> void:
+	# c4 would be supported by b3 and would contest d5. With a bishop
+	# on d5 the same placement is a kick, not a capture of that bishop.
+	for with_bishop in [false, true]:
+		var model := _new_empty_model()
+		var necro := NecromancerKing.new("white", Vector2i(7, 4))
+		necro.set_cooldown(0)
+		for p in [necro, ClassicKing.new("black", Vector2i(0, 7)), Pawn.new("white", Vector2i(3, 0)),
+				Pawn.new("black", Vector2i(2, 0)), Pawn.new("white", Vector2i(5, 1)), Knight.new("white", Vector2i(7, 1))]:
+			model.add_piece(p, p.coordinate)
+		if with_bishop: model.add_piece(Bishop.new("black", Vector2i(3, 3)), Vector2i(3, 3))
+		var cpu := _add_dupre(model)
+		var brain := CappedReplyBrain.new(cpu)
+		cpu.brain = brain
+		brain.max_book_moves = 0
+		brain.max_reply_leaves = -1
+		brain.think_budget_msec = -1
+		var actions := model.get_legal_primary_actions("white")
+		var placement: ChessPrimaryAction
+		var rear: ChessPrimaryAction
+		for a in actions:
+			if not NecromancerKingAiLayer.is_summon(a): continue
+			if a.target == Vector2i(4, 2): placement = a
+			if a.target == Vector2i(7, 7): rear = a
+		_expect(placement != null and rear != null, "foothold fixture has legal forward and gratuitous rear placements")
+		if placement == null or rear == null:
+			_cleanup(cpu, model)
+			continue
+		var policy := DuprePolicy.new(cpu)
+		var reason := &"bone_kick" if with_bishop else &"bone_foothold"
+		var assessment := policy.action_effect_assessment(placement)
+		_expect(assessment.strategic_reason == reason and assessment.requires_verification and assessment.certain_value == 0.0,
+			"a forward placement earns one strategic reason, not guaranteed material: %s" % reason)
+		_expect(policy.action_effect_assessment(rear).strategic_priority == 0 and policy.score(rear) < policy.score(placement),
+			"the active being ready is not a strategic reason by itself")
+		brain._begin_profile(actions.size())
+		brain._begin_book_profile()
+		var productive: Array[ChessPrimaryAction] = [placement]
+		var unproductive: Array[ChessPrimaryAction] = [rear]
+		_expect(brain._has_mandatory_override(productive, policy) and brain.last_profile.opening_ability_override_reason == reason
+			and not brain._has_mandatory_override(unproductive, policy), "only productive placements interrupt an ordinary opening")
+		var before := ChessPositionCodec.to_json(model.capture_position())
+		for cap in [0, 12, 600]:
+			brain.cap = cap
+			var thought = await cpu.think()
+			_expect(thought != null, "a Necromancer decision is available at reply budget %d" % cap)
+			if thought == null: continue
+			var strategic: Array = thought.candidates.filter(func(c): return c.reason == "bone_strategy")
+			_expect(strategic.size() in [1, 2] and thought.search_profile.policy_candidate_count <= brain.candidate_limit,
+				"distinct summon ideas share the normal width with development")
+			if cap == 0:
+				_expect(thought.action_kind == ChessPrimaryAction.Kind.MOVE and thought.search_profile.unverified_selection,
+					"an unexamined summon does not displace ordinary development")
+			else:
+				_expect(thought.action_kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY,
+					"Necromancer actually chooses a productive summon (bishop=%s, cap=%d)" % [with_bishop, cap])
+				if thought.action_kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY:
+					var selected: Dictionary = thought.candidates.filter(func(c): return c.selected)[0]
+					_expect(selected.forcing_coverage_complete and selected.replies_evaluated > 0
+						and (not thought.search_profile.unverified_selection or (selected.known_loss == 0.0
+							and thought.search_profile.selected_status == &"screened_strategic_fallback")),
+						"actual reply evidence is required and a partial screen is never called exact")
+		_expect(before == ChessPositionCodec.to_json(model.capture_position()), "assessing summons does not spawn a live pawn or spend cooldown")
+		_cleanup(cpu, model)
+		await get_tree().process_frame
+
+
+func _test_recorded_bone_foothold() -> void:
+	# Before frame 9 of the first Minotaur vs Necromancer quick loss.
+	var fixture = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/dupre_replay/necro_active_foothold.json"))
+	var model := _new_empty_model()
+	if not model.load_position(ChessPositionCodec.from_dictionary(fixture).position):
+		_expect(false, "load recorded Black Necromancer foothold")
+		model.free()
+		return
+	var cpu := _add_dupre(model)
+	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, "black")
+	var brain := CappedReplyBrain.new(cpu)
+	cpu.brain = brain
+	brain.max_book_moves = 0
+	brain.think_budget_msec = -1
+	brain.max_reply_leaves = -1
+	brain.cap = 344
+	var thought = await cpu.think()
+	_expect(thought != null and thought.action_kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY and not thought.search_profile.unverified_selection
+		and thought.search_profile.selected_candidate_reason == &"bone_strategy" and thought.search_profile.selected_known_loss == 0.0,
+		"Black chooses verified forward reinforcement over quieter development with a worse fully examined reply")
+	_cleanup(cpu, model)
+	await get_tree().process_frame
+
+
 func _test_arakne_ability_threat_horizon() -> void:
 	var model := _new_empty_model()
 	var arakne := ArakneKing.new("white", Vector2i(3, 4))
@@ -1341,6 +1457,9 @@ func _test_necromancer_removable_summon_policy() -> void:
 			break
 	_expect(summon != null and score < 2.0, "Necromancer policy discounts the game3 d6 summon that ready Spike Burst can erase")
 	_expect(summon != null and not layer.action_is_forcing(model, summon, "black"), "an immediately removable Bone Pawn is not forcing merely because it attacks the enemy King")
+	if summon != null:
+		var effects: Array = layer.describe_ability_action(model, summon, TacticalMap.from_model(model).occupancy)
+		_expect(not effects[0].metadata.has("strategic_priority"), "a pawn erased by ready Spike Burst buys no proactive slot")
 	model.active_ability_cooldowns_disabled = false
 	arakne.current_cooldown = 1
 	arakne.cooldown_reset_pending = false

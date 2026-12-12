@@ -89,7 +89,13 @@ func score(action: ChessPrimaryAction) -> float:
 		var layer = ChessKingAiRegistry.layer_for(king.get_position_type_id())
 		if layer != null:
 			evaluated_layers[king.get_position_type_id()] = true
-			result += float(layer.action_policy_bonus(model, action, color, tactical_map))
+			if layer is NecromancerKingAiLayer and NecromancerKingAiLayer.is_summon(action):
+				# The certain creation effect carries the cached placement analysis;
+				# future attacks are separate, conditional effects.
+				var effects := action_effects(action)
+				result += float(effects[0].metadata.get("placement_score", NecromancerKingAiLayer.DOOMED_SCORE)) if not effects.is_empty() else NecromancerKingAiLayer.DOOMED_SCORE
+			else:
+				result += float(layer.action_policy_bonus(model, action, color, tactical_map))
 	_record_component(&"king_extensions", component_started, action)
 	component_started = Time.get_ticks_usec() if detailed_metrics_enabled else 0
 	var exchange := exchange_result(action)
@@ -386,7 +392,9 @@ func action_effects(action: ChessPrimaryAction) -> Array[DupreAbilityEffect]:
 	var started := Time.get_ticks_usec()
 	ability_action_effect_collection_count += 1
 	var own_layer = ChessKingAiRegistry.layer_for(action.piece.get_position_type_id()) if action.piece is KingPiece else null
-	if own_layer != null:
+	if NecromancerKingAiLayer.is_summon(action):
+		result.append_array(own_layer.describe_active_placement(model, action, tactical_map))
+	elif own_layer != null:
 		result.append_array(own_layer.describe_ability_action(model, action, tactical_map.occupancy))
 	var enemy_king: ModelPiece = model.get_king(_other_color(action.piece.color))
 	if enemy_king is KingPiece:
@@ -436,6 +444,8 @@ func action_effect_assessment(action: ChessPrimaryAction) -> Dictionary:
 			result.strategic_priority = strategic_priority
 			result.strategic_reason = StringName(effect.metadata.get("strategic_reason", &""))
 			result.candidate_group = StringName(effect.metadata.get("candidate_group", &""))
+			if result.candidate_group == &"bone_summon":
+				result.requires_verification = true # Positional payoffs need screening too.
 		if effect.certainty != DupreAbilityEffect.Certainty.CERTAIN:
 			result.uncertain = true
 			result.requires_verification = true

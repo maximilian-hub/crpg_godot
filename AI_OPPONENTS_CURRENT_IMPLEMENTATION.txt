@@ -151,6 +151,12 @@ Caps prevent any one ability category from consuming the entire budget, but the
 final candidate set may be larger than six because mandatory actions are added
 outside the ordinary policy allowance.
 
+Ryck remains cautious for three of his own actions after his king survives a
+hit. Dupre has no such timer: a past hit alone neither interrupts his opening
+book nor reserves defensive candidates. Current HP, attacks, abilities and
+scheduled hazards still matter. Covering the king's square does not reduce
+the damage of a hit; blocking the attacker's path can.
+
 6. Prepare every candidate before deepening any one candidate
 
 Search preparation is breadth-first. Dupre simulates every retained root action
@@ -278,11 +284,18 @@ Dupre currently registers these king types:
 
 * Classic — generic rules-compatible support.
 * Arakne — enhanced Spike Burst threats and path-preserving Skitter simulation.
-* Necromancer — enhanced summon placement, Raise Dead settlement, Bone Pawn
-  consequences, and exchange adjustments. In pure-core tactical search, a
-  single projected placement supplies both the active summon's score and its
-  forcing classification. Raise Dead still scores placement without immediate
-  pawn pressure because a reaction summon is summoning-sick.
+* Necromancer — outside emergencies, up to two ordinary search slots can go
+  to Summon Bone Pawn: one to kick a minor, major or king or block a real
+  attack, and one to establish a supported forward pawn that contests the
+  center or reinforces an undefended ally. Simply being off cooldown is not
+  enough to interrupt the opening book. The pawn appears immediately; a
+  future capture is pressure, not material already won. On timeout a strategic
+  summon needs a completed forcing screen, at least one evaluated reply and
+  no observed loss to earn priority over routine development. Under completed
+  search it can beat a quiet policy favorite when its worst reply was better
+  and best among completed candidates. Direct king hits, urgent defenses and
+  profitable captures keep their existing priorities. Passive Raise Dead is
+  evaluated separately: its summoning-sick pawn cannot promise a takeback.
 * Minotaur — enhanced Charge and Retaliating Rage consequences.
 * Quarterly Initiative — enhanced grant selection, HP-sacrifice policy, and
   movement-grant consequences.

@@ -493,3 +493,34 @@ main Dupre checks passed. The older model/core Cannon comparison still fails
 its numeric score equality assertion: 174.65 vs 171.45, same best move and
 140 replies. This also reproduced with setup nomination disabled and with
 the clock removed; that evaluator discrepancy remains open.
+
+### Necromancer: proactive Bone Pawn summons
+
+Retested all ten Black ready-ability decisions in the two Android Minotaur vs
+Necromancer quick losses. Compared the pre-patch and patched brains on the
+position preceding each decision, with the recorded RNG and king-safety
+counter, a fresh brain without book/history, no wall-clock limit, and a cap
+on **opponent replies** equal to the recording's evaluated reply count.
+Quiescence was on and did not consume that test cap. This isolates the
+policy; it is not a timing benchmark or a reconstruction of the book move
+on the one turn recorded with zero evaluated replies.
+
+| Across ten ready decisions | Before | After |
+| --- | ---: | ---: |
+| Shortlisted actions, summed | 146 | 108 |
+| Authoritative core resolutions, including extensions | 8,877 | 7,911 |
+| Decisions with a completed selected candidate | 4 | 5 |
+| Proactive summons selected | 0 | 1 |
+| Unsearched emergency summons selected | 1 | 0 |
+
+The original recordings contained no active summons. In the first game's
+decision 9 Black now summons on e3, supporting its bishop on f2 and
+threatening the d2 pawn, instead of developing Ng8-f6. The summon finished
+35/35 replies; its worst score was -73.26 versus the knight's -77.26.
+Previously the five-point safety margin could discard this verified
+advantage in favor of a higher quiet-move policy score. In the second game,
+decisions 11 and 13 still prefer development: the best examined ordinary
+alternative beats the proposed summon by more than that margin. One cast
+per ten ready positions is not a target; these are two short games sharing
+a matchup, not a win-rate estimate. The portable decision-9 position lives
+in `tests/fixtures/dupre_replay/necro_active_foothold.json`.

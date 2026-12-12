@@ -14,6 +14,7 @@ func _ready() -> void:
 	await _test_unrelated_action_preserves_context()
 	await _test_illegal_recommendation_falls_back()
 	await _test_immediate_win_and_urgent_defense_override()
+	await _test_old_safety_window_does_not_interrupt_book()
 	await _test_game4_nonlethal_king_attack_overrides_book()
 	await _test_nonlethal_king_ability_overrides_book()
 	await _test_imminent_arakne_ability_overrides_book()
@@ -124,14 +125,27 @@ func _test_unknown_reply_general_continuation() -> void:
 
 func _test_unrelated_action_preserves_context() -> void:
 	var model := _classic_model()
+	var position := model.capture_position()
+	for state in position.pieces:
+		if state.color != "black": continue
+		if state.type_id == &"classic_king":
+			state.type_id = &"necromancer_king"
+			state.current_cooldown = 0
+			state.cooldown_reset_pending = false
+			state.initial_cooldown_turn_pending = false
+		elif state.coordinate == Vector2i(1, 0):
+			state.coordinate = Vector2i(2, 0)
+			state.has_moved = true
+	model.load_position(position)
 	var cpu := _cpu(model, "white", 5)
 	var brain: DupreAiBrain = cpu.brain
 	brain.opening_session.begin(&"italian_game", model.global_turn_number)
 	await cpu.think(); await cpu.execute_thought()
-	model.current_turn = "white"
-	model.global_turn_number += 1
+	var node_before_summon: int = brain.opening_session.node_id
+	var summoned := await model.submit_active_ability(model.get_king("black"), Vector2i(1, 0))
 	var thought = await cpu.think()
-	_expect(brain.opening_session.active and thought != null and thought.search_profile.opening_book_hit, "an unrelated RPG action preserves compatible context without advancing the orthodox trie")
+	_expect(summoned and brain.opening_session.active and brain.opening_session.node_id == node_before_summon
+		and thought != null and thought.search_profile.opening_book_hit, "an unrelated RPG action preserves compatible context without advancing the orthodox trie")
 	_cleanup(cpu, model)
 
 
@@ -174,6 +188,26 @@ func _test_immediate_win_and_urgent_defense_override() -> void:
 	var defensive = await danger_cpu.think()
 	_expect(defensive != null and defensive.search_profile.opening_book_override and not defensive.search_profile.opening_book_hit, "an immediately threatened major piece prevents blind book play")
 	_cleanup(danger_cpu, danger_model)
+
+
+func _test_old_safety_window_does_not_interrupt_book() -> void:
+	var model := _classic_model()
+	var cpu := _cpu(model, "white", 7)
+	var king := model.get_king("white")
+	cpu.set_brain(ChessCpuPlayer.BrainKind.RYCK)
+	model.piece_damaged.emit(king, 1, 1, 2)
+	_expect(cpu.king_safety_turns_remaining == 3, "Ryck retains his post-hit window")
+	cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
+	_expect(cpu.king_safety_turns_remaining == 0, "switching from Ryck to Dupre clears the previous brain's window")
+	var brain: DupreAiBrain = cpu.brain
+	brain.opening_session.begin(&"italian_game", model.global_turn_number)
+	await cpu.think()
+	model.piece_damaged.emit(king, 1, 1, 2)
+	_expect(cpu.last_thought == null and cpu.king_safety_turns_remaining == 0, "damage invalidates Dupre's thought without starting a timer")
+	cpu.king_safety_turns_remaining = 3 # Restoring historical replay metadata.
+	var thought = await cpu.think()
+	_expect(thought != null and thought.search_profile.opening_book_hit and cpu.last_pre_decision_context.king_safety_turns == 0, "a legacy safety counter does not override a legal, safe book continuation")
+	_cleanup(cpu, model)
 
 
 func _test_game4_nonlethal_king_attack_overrides_book() -> void:

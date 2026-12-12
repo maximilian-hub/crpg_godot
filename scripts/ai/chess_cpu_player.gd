@@ -38,7 +38,10 @@ var last_pre_decision_context: Dictionary = {}
 var is_thinking := false
 ## Optional developer probe. Events are buffered by the frame benchmark.
 var decision_trace: Callable
-var king_safety_turns_remaining := 0
+## Older replay contexts can restore this counter. Dupre assesses the board instead.
+var king_safety_turns_remaining := 0:
+	set(value):
+		king_safety_turns_remaining = 0 if brain_kind == BrainKind.DUPRE else value
 var _king_safety_revision := 0
 
 var _primary_action_scheduled: bool = false
@@ -84,6 +87,8 @@ func configure_mode(mode: ExecutionMode, color: String) -> void:
 
 func set_brain(kind: BrainKind) -> void:
 	brain_kind = kind
+	if kind == BrainKind.DUPRE:
+		king_safety_turns_remaining = 0
 	_set_brain_instance()
 	clear_thought()
 
@@ -782,8 +787,9 @@ func _submit_promotion_choice(choice: StringName) -> void:
 
 func _on_piece_damaged(piece: ModelPiece, _amount: int, current_hp: int, _max_hp: int) -> void:
 	if piece.is_king and piece.color == controlled_color and current_hp > 0:
-		king_safety_turns_remaining = 3
-		_king_safety_revision += 1
+		if brain_kind != BrainKind.DUPRE:
+			king_safety_turns_remaining = 3
+			_king_safety_revision += 1
 		clear_thought()
 
 

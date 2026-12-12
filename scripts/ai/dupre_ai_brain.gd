@@ -84,11 +84,11 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 	last_profile["opening_book_load_usec"] = book_metrics.load_usec
 	last_profile["opening_book_data_bytes"] = book_metrics.data_bytes
 	last_profile["opening_book_family_count"] = book_metrics.family_count
-	var book_plan = _try_opening_book(actions)
-	if book_plan != null:
-		return book_plan
 	if player.decision_trace.is_valid(): player.decision_trace.call(&"policy_init")
 	var policy := DuprePolicy.new(player, previous_own_actions, _tactical_map, endgame_policy_enabled, endgame_technique_enabled, policy_detailed_profiling_enabled)
+	var book_plan = _try_opening_book(actions, policy)
+	if book_plan != null:
+		return book_plan
 	var phase_started := Time.get_ticks_usec()
 	if player.decision_trace.is_valid(): player.decision_trace.call(&"ranking")
 	var ranked := await _rank_actions(actions, policy)
@@ -225,6 +225,15 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 	else:
 		var safe: Array[Dictionary] = exact.filter(func(candidate: Dictionary): return float(candidate.score) >= best_tactical - TACTICAL_SAFETY_MARGIN)
 		safe.sort_custom(func(a: Dictionary, b: Dictionary): return float(a.adjusted_policy) > float(b.adjusted_policy))
+		# Ordinary development can earn a high policy score merely by aiming
+		# at the king. Do not use the safety margin to discard a productive
+		# summon that actually had the best fully examined worst reply.
+		if player.model.get_king(player.controlled_color) is NecromancerKing and safe[0].candidate_reason == &"policy" and _is_quiet_root_action(safe[0].action):
+			for index in range(1, safe.size()):
+				var summon := safe[index]
+				if summon.candidate_reason == &"bone_strategy" and is_equal_approx(summon.score, best_tactical) and float(summon.score) > float(safe[0].score) and summon.known_loss == 0.0:
+					safe.push_front(safe.pop_at(index))
+					break
 		selected_action = safe[0].action
 		selected_score = safe[0].score
 		last_profile.selected_policy_reactions = int(safe[0].get("policy_reactions", 0))
@@ -636,9 +645,10 @@ func _choose_fallback(records: Array[Dictionary], ranked: Array[Dictionary]) -> 
 	for entry in ranked:
 		if admitted.has(_action_key(entry.action)): continue
 		if unsearched.is_empty(): unsearched = entry
-		# A third, unseen wave cannot fix an immediate threat that refuted
-		# the shortlisted moves. Try an unexamined ordinary option first.
-		if last_profile.get("danger_class") != &"critical" or not LeviathanKingAiLayer.is_wave(entry.action):
+		# Prefer an unexamined move to unexamined delayed pressure. A summon
+		# that actually blocks a king attack remains eligible as a defense.
+		var speculative_summon: bool = NecromancerKingAiLayer.is_summon(entry.action) and not entry.get("ability_assessment", {}).get("forcing", false)
+		if last_profile.get("danger_class") != &"critical" or not (LeviathanKingAiLayer.is_wave(entry.action) or speculative_summon):
 			unsearched = entry
 			break
 	if not unsearched.is_empty():
@@ -783,6 +793,8 @@ func _is_screened_strategic_fallback(record: Dictionary) -> bool:
 	if StringName(record.get("phase", &"not_prepared")) not in [&"prepared", &"screening"]:
 		return false
 	var assessment: Dictionary = record.get("ability_assessment", {})
+	if assessment.get("candidate_group") == &"bone_summon" and record.get("candidate_reason") != &"bone_strategy":
+		return false
 	return (
 		bool(assessment.get("requires_verification", false))
 		and int(assessment.get("strategic_priority", 0)) > 0
@@ -819,8 +831,8 @@ func _refresh_fallback_risk(record: Dictionary) -> void:
 		record.fallback_risk = FallbackRisk.UNCERTAIN
 	# Zero forcing replies is not positive evidence. Do not elevate delayed
 	# pressure over a defense, or over an alternative with less observed loss.
-	elif (record.get("screen_status") != ScreenStatus.EXACT and LeviathanKingAiLayer.is_wave(record.get("action"))
-			and (record.get("screen_status") != ScreenStatus.READY or record.get("candidate_reason") != &"strategic_ability"
+	elif (record.get("screen_status") != ScreenStatus.EXACT and (LeviathanKingAiLayer.is_wave(record.get("action")) or record.get("candidate_reason") == &"bone_strategy")
+			and (record.get("screen_status") != ScreenStatus.READY or record.get("candidate_reason") not in [&"strategic_ability", &"bone_strategy"]
 			or record.get("reply_scores", {}).is_empty()
 			or float(record.get("known_loss", 0.0)) > 0.0)):
 		record.fallback_risk = FallbackRisk.UNCERTAIN
@@ -863,6 +875,8 @@ func _fallback_reference_value(model: ChessBoardModel, perspective: String) -> f
 
 
 func _fallback_reason(record: Dictionary) -> StringName:
+	if record.get("candidate_reason") == &"bone_strategy":
+		return &"bone_strategy" if _is_screened_strategic_fallback(record) else &"policy"
 	if record.get("candidate_reason", &"policy") == &"ability_counterattack":
 		return record.countercapture.fallback_reason
 	if record.get("ability_assessment", {}).get("candidate_group") == &"tidal_wave" and not _is_screened_strategic_fallback(record):
@@ -883,6 +897,7 @@ func _candidate_reason_priority(reason: StringName) -> int:
 		&"king_ability": return 2
 		&"ability_verification": return 1
 		&"favorable_capture": return 2
+		&"bone_strategy": return 1
 		&"major_piece_defense": return 1
 	return 0
 
@@ -1632,7 +1647,7 @@ func _ensure_opening_session() -> void:
 		opening_session.last_observed_enemy_move = _descriptor_key(last)
 
 
-func _try_opening_book(actions: Array[ChessPrimaryAction]):
+func _try_opening_book(actions: Array[ChessPrimaryAction], policy: DuprePolicy):
 	if not opening_session.active:
 		_populate_book_profile()
 		return null
@@ -1641,12 +1656,11 @@ func _try_opening_book(actions: Array[ChessPrimaryAction]):
 		_populate_book_profile()
 		return null
 	_sync_opponent_move()
-	if _has_mandatory_override(actions):
+	if _has_mandatory_override(actions, policy):
 		last_profile.opening_book_override = true
 		last_profile.opening_book_fallback = true
 		_populate_book_profile()
 		return null
-	var policy := DuprePolicy.new(player, previous_own_actions, _tactical_map, endgame_policy_enabled, endgame_technique_enabled, policy_detailed_profiling_enabled)
 	var matches: Array[ChessPrimaryAction] = []
 	var unsafe_book_match := false
 	for descriptor in _current_book_descriptors():
@@ -1692,32 +1706,30 @@ func _try_opening_book(actions: Array[ChessPrimaryAction]):
 	return plan
 
 
-func _has_mandatory_override(actions: Array[ChessPrimaryAction]) -> bool:
+func _has_mandatory_override(actions: Array[ChessPrimaryAction], policy: DuprePolicy = null) -> bool:
 	for action in actions:
 		if player._is_acceptable_primary_action(action) and _is_dupre_immediate_win(action): return true
 	for action in actions:
 		if player._is_acceptable_primary_action(action) and _is_direct_king_attack(action): return true
 	var king: ModelPiece = player.model.get_king(player.controlled_color)
-	if king == null or player.king_safety_turns_remaining > 0: return true
+	if king == null: return true
 	if player._king_threat_count(king, king.coordinate, player._current_board_state()) > 0: return true
-	var policy := DuprePolicy.new(player, previous_own_actions, _tactical_map, endgame_policy_enabled, endgame_technique_enabled, policy_detailed_profiling_enabled)
+	if policy == null:
+		policy = DuprePolicy.new(player, previous_own_actions, _tactical_map, endgame_policy_enabled, endgame_technique_enabled, policy_detailed_profiling_enabled)
 	for obligation in policy.ability_obligations(1):
 		var threatened: ModelPiece = obligation.piece
 		if threatened.is_king or _material_value(threatened) >= 3.0:
 			last_profile.opening_ability_override_reason = &"certain_ability_threat"
-			_accumulate_ability_threat_profile(policy)
 			return true
 	for obligation in policy.scheduled_hazard_obligations(1):
 		if obligation.piece.is_king or _material_value(obligation.piece) >= 3.0:
 			last_profile.opening_ability_override_reason = &"imminent_scheduled_hazard"
-			_accumulate_ability_threat_profile(policy)
 			return true
 	for row in player.model.board:
 		for piece in row:
 			if piece == null or piece.color != player.controlled_color:
 				continue
 			if policy.is_valuable_piece_threatened(piece):
-				_accumulate_ability_threat_profile(policy)
 				return true
 	# Scan the whole action set for explicit strategic obligations before the
 	# broader high-impact gate, whose legal-action order is not strategic order.
@@ -1727,24 +1739,22 @@ func _has_mandatory_override(actions: Array[ChessPrimaryAction]) -> bool:
 		var strategic_assessment: Dictionary = policy.action_effect_assessment(action) if policy.action_may_have_effects(action) else {}
 		if int(strategic_assessment.get("strategic_priority", 0)) > 0:
 			last_profile.opening_ability_override_reason = StringName(strategic_assessment.get("strategic_reason", &"strategic_ability_action"))
-			_accumulate_ability_threat_profile(policy)
 			return true
 	for action in actions:
 		if not player._is_acceptable_primary_action(action):
 			continue
 		var assessment: Dictionary = policy.action_effect_assessment(action) if policy.action_may_have_effects(action) else {}
+		# Conditional attacks from a disposable pawn alone do not interrupt theory.
+		if NecromancerKingAiLayer.is_summon(action) and not assessment.get("forcing", false): continue
 		if bool(assessment.get("high_impact", false)):
 			last_profile.opening_ability_override_reason = &"high_impact_ability_action"
-			_accumulate_ability_threat_profile(policy)
 			return true
 		if (
 			action.kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY
 			and player._is_acceptable_primary_action(action)
 			and (_layer_action_is_forcing(player.model, action, player.controlled_color) or policy.score(action) >= 8.0)
 		):
-			_accumulate_ability_threat_profile(policy)
 			return true
-	_accumulate_ability_threat_profile(policy)
 	return false
 
 
@@ -1911,7 +1921,7 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 			checkers.size(),
 			player._king_threat_count(king, king.coordinate, player._current_board_state())
 		)
-		if current_threats > 0 or player.king_safety_turns_remaining > 0:
+		if current_threats > 0:
 			king_danger = true
 			var defensive: Array[Dictionary] = []
 			for entry in ranked:
@@ -1956,8 +1966,9 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 		# Waves compete inside the ordinary width; multiple overlapping lanes
 		# must not each buy an extra root just by being marked high impact.
 		if LeviathanKingAiLayer.is_wave(entry.action): continue
+		if NecromancerKingAiLayer.is_summon(entry.action) and not assessment.get("forcing", false): continue
 		var group := StringName(assessment.get("candidate_group", &""))
-		var strategic := int(assessment.get("strategic_priority", 0)) > 0
+		var strategic := int(assessment.get("strategic_priority", 0)) > 0 and group != &"bone_summon"
 		if group == &"wraith_summon":
 			var group_count := int(strategic_groups.get(group, 0))
 			if group_count >= WRAITH_STRATEGIC_CANDIDATE_CAP:
@@ -2062,6 +2073,7 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 		# Rejected summons can cost just as much to classify as retained ones.
 		await _cooperate()
 		if player.model.position_revision != selection_revision: return []
+		if NecromancerKingAiLayer.is_summon(entry.action): continue # Blocks and real rescues already admitted above.
 		if not _entry_layer_forcing(entry):
 			continue
 		if retained_forcing < FORCING_ABILITY_CAP:
@@ -2085,9 +2097,27 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 		return int(a.get("index", 0)) < int(b.get("index", 0))
 	)
 	var ordinary_count := 0
+	var reserve_summons: bool = king is NecromancerKing and last_profile.danger_class != &"critical"
+	var has_ordinary_summon := false
+	if reserve_summons:
+		for reasons in [[&"bone_kick", &"bone_block"], [&"bone_foothold"]]:
+			if ordinary_count >= candidate_limit: break
+			for entry in ranked:
+				if entry.get("ability_assessment", {}).get("strategic_reason") not in reasons: continue
+				if selected_keys.has(_action_key(entry.action)): continue
+				_append_unique(selected, selected_keys, entry, &"bone_strategy")
+				last_profile.strategic_ability_candidates_retained += 1
+				ordinary_count += 1
+				has_ordinary_summon = true
+				break
 	for entry in ranked:
 		if ordinary_count >= candidate_limit:
 			break
+		# With no strategic idea, one ordinary placement may still compete
+		# on raw policy (e.g. in a sparse endgame); it earns no reserved slot.
+		if reserve_summons and NecromancerKingAiLayer.is_summon(entry.action):
+			if has_ordinary_summon or selected_keys.has(_action_key(entry.action)): continue
+			has_ordinary_summon = true
 		var before := selected.size()
 		var reason := &"policy"
 		if (LeviathanKingAiLayer.is_wave(entry.action) and last_profile.danger_class != &"critical"
@@ -2318,16 +2348,6 @@ func _record_endgame_evaluation(analysis: Dictionary) -> void:
 	last_profile.endgame_evaluation_count += 1
 	last_profile.endgame_evaluation_usec += int(analysis.get("analysis_usec", 0))
 	if bool(analysis.get("cache_hit", false)): last_profile.endgame_cache_hits += 1
-
-
-func _accumulate_ability_threat_profile(policy) -> void:
-	last_profile.ability_threat_query_count += int(policy.ability_threat_query_count)
-	last_profile.ability_threat_query_usec += int(policy.ability_threat_query_usec)
-	last_profile.ability_effect_collection_count += int(policy.ability_effect_collection_count)
-	last_profile.ability_effect_collection_usec += int(policy.ability_effect_collection_usec)
-	last_profile.ability_effect_cache_hits += int(policy.ability_effect_cache_hits)
-	last_profile.ability_action_effect_collection_count += int(policy.ability_action_effect_collection_count)
-	last_profile.ability_action_effect_collection_usec += int(policy.ability_action_effect_collection_usec)
 
 
 func _remember_action(action: ChessPrimaryAction, origin: Vector2i = Vector2i(-1, -1)) -> void:
