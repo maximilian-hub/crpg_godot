@@ -15,7 +15,7 @@ var engulf_turns_remaining := 0
 func _init(color: String, coord: Vector2i):
 	super._init(color, coord)
 	type = "slime_king"
-	max_hp = 7
+	max_hp = 5
 	current_hp = max_hp
 	base_cooldown = ACTIVE_ABILITY_COOLDOWN
 	active_ability_name = ACTIVE_ABILITY_NAME
