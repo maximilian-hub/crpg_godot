@@ -42,8 +42,11 @@ The core indexes four occupied squares to one piece with one saved anchor.
 The live bridge presents core outcomes by piece ID. Positions and match frames
 serialize the scheduled wave, including its chosen files and landing turn.
 The mixed-king soak and leviathan_core_characterization.tscn exercise these
-rules. Dupre has generic support for the new formation, contact attacks and
-delayed wave. See NEW_KING_IMPLEMENTATION_GUIDE.txt for the validation tiers.
+rules. Dupre looks for productive waves as soon as the cooldown expires,
+especially against a crowded back rank. It compares up to two lanes, accounts
+for friendly fire, and prioritizes immediate wins and urgent defenses over
+speculative pressure. See AI_OPPONENTS_CURRENT_IMPLEMENTATION.txt for the
+timeout policy and NEW_KING_IMPLEMENTATION_GUIDE.txt for the validation tiers.
 
 The two team sprites are transparent 192×128 PNGs. Their art profile sets a
 display height of 64 board units and places one sprite over the four squares.

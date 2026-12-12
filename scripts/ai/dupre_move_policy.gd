@@ -75,6 +75,10 @@ func score(action: ChessPrimaryAction) -> float:
 		return 10000.0
 	var component_started := Time.get_ticks_usec() if detailed_metrics_enabled else 0
 	var result := player._score_primary_action(action)
+	if LeviathanKingAiLayer.is_wave(action):
+		# The home-rank square identifies a file pair, not an immediate capture.
+		var marker: ModelPiece = model.board[action.target.x][action.target.y]
+		if marker != null and marker.color != color: result -= player._get_piece_value(marker)
 	_record_component(&"base_score", component_started, action)
 	component_started = Time.get_ticks_usec() if detailed_metrics_enabled else 0
 	var evaluated_layers := {}

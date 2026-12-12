@@ -65,6 +65,7 @@ func _ready() -> void:
 	_test_ability_effect_interpretation()
 	_test_timeout_fallback_risk_evidence()
 	await _test_wraith_strategic_summon_candidates()
+	await _test_leviathan_wave_policy()
 	await _test_survivable_king_counterattack()
 	_test_position_history_signatures()
 	await _test_settled_position_history_lifecycle()
@@ -1057,6 +1058,103 @@ func _test_wraith_strategic_summon_candidates() -> void:
 	_expect(brain._best_screened_fallback(fallback_records).action == quiet.action, "incomplete Wraith verification remains ineligible beside a settled move")
 	_cleanup(cpu, model)
 	await get_tree().process_frame
+
+
+func _test_leviathan_wave_policy() -> void:
+	# Decision frame 16 of "first match against dupre leviathan": first ready
+	# turn, Necromancer, queen and pawn exposed on d/e, no friendly collisions.
+	var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/dupre_replay/leviathan_first_wave.json"))
+	var model := _new_empty_model()
+	if not model.load_position(ChessPositionCodec.from_dictionary(fixture).position):
+		_expect(false, "load the first-ready Tidal Wave position")
+		model.free()
+		return
+	var cpu := _add_dupre(model)
+	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, "black")
+	var brain := CappedReplyBrain.new(cpu)
+	cpu.brain = brain
+	brain.max_book_moves = 0
+	brain.think_budget_msec = -1
+	brain.max_reply_leaves = -1
+	var before := ChessPositionCodec.to_json(model.capture_position())
+	var lane_count := model.get_legal_primary_actions("black").filter(func(a): return LeviathanKingAiLayer.is_wave(a)).size()
+	_expect(lane_count == 7, "the shortlist cap does not change the seven legal wave lanes")
+	for cap in [0, 38, 500]:
+		brain.cap = cap
+		var thought = await cpu.think()
+		_expect(thought != null, "Leviathan finds an action at reply cap %d" % cap)
+		if thought == null: continue
+		if cap == 0:
+			_expect(thought.action_kind == ChessPrimaryAction.Kind.MOVE, "an unscreened wave cannot buy timeout priority")
+			continue
+		var waves: Array = thought.candidates.filter(func(c): return c.action.kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY)
+		_expect(waves.size() == 2 and thought.candidates.size() - waves.size() >= 4,
+			"two pressure lanes leave room for four or more ordinary alternatives")
+		_expect(thought.action_kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY and thought.target == Vector2i(0, 3),
+			"Black chooses d/e on its first ready turn at cap %d" % cap)
+		if cap == 38:
+			_expect(thought.search_profile.selected_status == &"screened_strategic_fallback" and thought.search_profile.unverified_selection
+				and waves.any(func(c): return c.selected and c.forcing_coverage_complete and c.replies_evaluated > 0 and c.replies_evaluated < c.replies_available),
+				"a partially searched wave has actual reply evidence but is not reported as verified")
+		else:
+			_expect(not thought.search_profile.unverified_selection, "completed search independently prefers the same wave")
+	_expect(before == ChessPositionCodec.to_json(model.capture_position()), "search does not cast a live wave or change its cooldown")
+	# d6 attacks the footprint; move its e5 defender away so taking d6
+	# with the leading edge really does save the one-HP king.
+	var emergency := model.capture_position()
+	for p in emergency.pieces:
+		if p.type_id == &"leviathan_king": p.current_hp = 1
+		if p.coordinate == Vector2i(3, 3): p.coordinate = Vector2i(2, 3)
+		if p.coordinate == Vector2i(3, 4): p.coordinate = Vector2i(4, 7)
+	emergency.last_move = ChessLastMoveState.new()
+	_expect(model.load_position(emergency) and not DupreTacticalMap.from_model(model).king_attackers("black").is_empty(),
+		"load the emergency variant with an actual attack on the footprint")
+	brain.cap = 38
+	var defense = await cpu.think()
+	var neutralized := false
+	if defense != null and defense.action_kind == ChessPrimaryAction.Kind.MOVE:
+		var policy := DuprePolicy.new(cpu)
+		for a in model.get_legal_primary_actions("black"):
+			if a.kind == defense.action_kind and a.piece.coordinate == defense.piece_coordinate and a.target == defense.target:
+				neutralized = policy.projected_map(a).king_attackers("black").is_empty()
+				break
+	_expect(neutralized and defense.search_profile.danger_class == &"critical",
+		"a lethal pawn threat takes precedence over the same valuable delayed wave")
+	# If a prior shortlist was refuted, unscreened file pairs must not take
+	# precedence over unexplored defenses just because their policy is higher.
+	var legal := model.get_legal_primary_actions("black")
+	var ordinary := legal.filter(func(a): return a.kind == ChessPrimaryAction.Kind.MOVE)
+	var waves := legal.filter(func(a): return LeviathanKingAiLayer.is_wave(a))
+	if ordinary.size() >= 2 and not waves.is_empty():
+		var refuted: Array[Dictionary] = [{"action": ordinary[0], "screen_status": DupreAiBrain.ScreenStatus.REFUTED}]
+		var outside: Array[Dictionary] = [{"action": waves[0], "policy": 99.0}, {"action": ordinary[1], "policy": 0.0}]
+		_expect(brain._choose_fallback(refuted, outside).action == ordinary[1],
+			"a refuted emergency shortlist tries an unexamined move before an unexamined wave")
+	_cleanup(cpu, model)
+	await get_tree().process_frame
+
+	# White's d/e lane endangers its own blocked rook despite an exposed enemy
+	# king and queen. The trade may be searched, but is not a strategic fallback.
+	model = _new_empty_model()
+	var king := LeviathanKing.new("white", Vector2i(4, 4))
+	king.set_cooldown(0)
+	for p in [king, ClassicKing.new("black", Vector2i(0, 4)), Queen.new("black", Vector2i(0, 3)),
+			Rook.new("white", Vector2i(4, 3)), Pawn.new("white", Vector2i(3, 3))]:
+		model.add_piece(p, p.coordinate)
+	var map := DupreTacticalMap.from_model(model)
+	var layer := LeviathanKingAiLayer.new()
+	var checked := 0
+	for a in model.get_legal_primary_actions("white"):
+		if not LeviathanKingAiLayer.is_wave(a) or a.target.y not in [3, 6]: continue
+		var effect := layer.describe_ability_action(model, a, map.occupancy)[0]
+		_expect(effect.metadata.strategic_priority == 0 and effect.certainty == DupreAbilityEffect.Certainty.CONDITIONAL,
+			"neither serious friendly fire nor an empty lane earns strategic priority")
+		if a.target.y == 3:
+			_expect(effect.metadata.high_impact and effect.metadata.friendly_exposure == 5,
+				"a blocked friendly rook matters even when more enemy material is exposed")
+		checked += 1
+	_expect(checked == 2, "checked the collateral and empty file pairs for White")
+	model.free()
 
 
 func _test_survivable_king_counterattack() -> void:

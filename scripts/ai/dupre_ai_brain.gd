@@ -631,10 +631,18 @@ func _choose_fallback(records: Array[Dictionary], ranked: Array[Dictionary]) -> 
 	# action to a witnessed defeat; don't imply that it survives a reply.
 	var admitted := {}
 	for record in records: admitted[_action_key(record.action)] = true
+	var unsearched: Dictionary = {}
 	for entry in ranked:
-		if not admitted.has(_action_key(entry.action)):
-			return {"action": entry.action, "policy": entry.policy, "phase": &"outside_shortlist",
-				"screen_status": ScreenStatus.INCOMPLETE}
+		if admitted.has(_action_key(entry.action)): continue
+		if unsearched.is_empty(): unsearched = entry
+		# A third, unseen wave cannot fix an immediate threat that refuted
+		# the shortlisted moves. Try an unexamined ordinary option first.
+		if last_profile.get("danger_class") != &"critical" or not LeviathanKingAiLayer.is_wave(entry.action):
+			unsearched = entry
+			break
+	if not unsearched.is_empty():
+		return {"action": unsearched.action, "policy": unsearched.policy, "phase": &"outside_shortlist",
+			"screen_status": ScreenStatus.INCOMPLETE}
 	# No unrefuted usable alternative. Stable policy order, not a false win
 	# from an invalid branch, and not a claim of forced loss in the whole game.
 	refuted.sort_custom(func(a: Dictionary, b: Dictionary):
@@ -802,6 +810,13 @@ func _refresh_fallback_risk(record: Dictionary) -> void:
 	elif not bool(record.get("forcing_coverage_complete", false)) or (
 			record.get("received_extra_screen", false) and record.get("screen_status") != ScreenStatus.EXACT):
 		record.fallback_risk = FallbackRisk.UNCERTAIN
+	# Zero forcing replies is not positive evidence. Do not elevate delayed
+	# pressure over a defense, or over an alternative with less observed loss.
+	elif (record.get("screen_status") != ScreenStatus.EXACT and LeviathanKingAiLayer.is_wave(record.get("action"))
+			and (record.get("screen_status") != ScreenStatus.READY or record.get("candidate_reason") != &"strategic_ability"
+			or record.get("reply_scores", {}).is_empty()
+			or float(record.get("known_loss", 0.0)) > 0.0)):
+		record.fallback_risk = FallbackRisk.UNCERTAIN
 	else:
 		record.fallback_risk = FallbackRisk.CLEAR
 
@@ -843,6 +858,8 @@ func _fallback_reference_value(model: ChessBoardModel, perspective: String) -> f
 func _fallback_reason(record: Dictionary) -> StringName:
 	if record.get("candidate_reason", &"policy") == &"ability_counterattack":
 		return record.countercapture.fallback_reason
+	if record.get("ability_assessment", {}).get("candidate_group") == &"tidal_wave" and not _is_screened_strategic_fallback(record):
+		return &"policy"
 	return record.get("candidate_reason", &"policy")
 
 
@@ -1869,6 +1886,9 @@ func _archer_action_context(action: ChessPrimaryAction) -> StringName:
 
 func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 	var selection_revision: int = player.model.position_revision
+	var king: ModelPiece = player.model.get_king(player.controlled_color)
+	if king is LeviathanKing:
+		ranked = _limit_root_waves(ranked)
 	var selected: Array[Dictionary] = []
 	var selected_keys := {}
 	# Mandatory tactical actions are searched before the ordinary policy slots so
@@ -1877,7 +1897,6 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 		if bool(entry.get("immediate_win", _is_dupre_immediate_win(entry.action))):
 			_append_unique(selected, selected_keys, entry, &"immediate_win")
 		await _cooperate()
-	var king: ModelPiece = player.model.get_king(player.controlled_color)
 	var king_danger := false
 	var checkers: Array = policy.tactical_map.king_attackers(player.controlled_color) if king != null else []
 	if king != null:
@@ -1889,6 +1908,7 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 			king_danger = true
 			var defensive: Array[Dictionary] = []
 			for entry in ranked:
+				if LeviathanKingAiLayer.is_wave(entry.action): continue # No immediate block or relocation.
 				defensive.append({
 					"entry": entry,
 					"counterattack": policy.is_survivable_king_counterattack(entry.action),
@@ -1923,6 +1943,9 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 		var assessment: Dictionary = entry.get("ability_assessment", {})
 		if assessment.is_empty() or not bool(assessment.get("high_impact", false)):
 			continue
+		# Waves compete inside the ordinary width; multiple overlapping lanes
+		# must not each buy an extra root just by being marked high impact.
+		if LeviathanKingAiLayer.is_wave(entry.action): continue
 		var group := StringName(assessment.get("candidate_group", &""))
 		var strategic := int(assessment.get("strategic_priority", 0)) > 0
 		if group == &"wraith_summon":
@@ -2056,14 +2079,39 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 		if ordinary_count >= candidate_limit:
 			break
 		var before := selected.size()
-		_append_unique(selected, selected_keys, entry, &"policy")
+		var reason := &"policy"
+		if (LeviathanKingAiLayer.is_wave(entry.action) and last_profile.danger_class != &"critical"
+				and entry.get("ability_assessment", {}).get("candidate_group") == &"tidal_wave"):
+			reason = &"strategic_ability"
+		_append_unique(selected, selected_keys, entry, reason)
 		if selected.size() > before:
 			ordinary_count += 1
+			if reason == &"strategic_ability": last_profile.strategic_ability_candidates_retained += 1
 		await _cooperate()
 	if (king is CannonKing and last_profile.danger_class == &"quiet"
 			and player.model.autonomous_entities.is_empty() and player.model.position_revision == selection_revision):
 		await _consider_cannon_setup(king, ranked, selected, policy, selection_revision)
 	return selected
+
+
+## The input remains the full legal-policy ranking for outside-shortlist
+## recovery. Limit only speculative wave roots, never the opponent's replies.
+func _limit_root_waves(ranked: Array[Dictionary]) -> Array[Dictionary]:
+	var waves := {}
+	# Within each class ranked is already stable, best net pressure first.
+	# Prefer clean, productive lanes to expensive friendly-fire trades.
+	for strategic in [true, false]:
+		for entry in ranked:
+			if not LeviathanKingAiLayer.is_wave(entry.action): continue
+			if (entry.get("ability_assessment", {}).get("candidate_group") == &"tidal_wave") != strategic: continue
+			waves[entry.action] = true
+			if waves.size() == LeviathanKingAiLayer.ROOT_WAVE_CAP: break
+		if waves.size() == LeviathanKingAiLayer.ROOT_WAVE_CAP: break
+	if waves.is_empty(): return ranked
+	var result: Array[Dictionary] = []
+	for entry in ranked:
+		if not LeviathanKingAiLayer.is_wave(entry.action) or waves.has(entry.action): result.append(entry)
+	return result
 
 
 func _consider_cannon_setup(king: CannonKing, ranked: Array[Dictionary], selected: Array[Dictionary], policy, revision: int) -> void:

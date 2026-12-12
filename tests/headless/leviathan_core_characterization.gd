@@ -353,8 +353,10 @@ func _dupre_match() -> void:
 	for side in ["white", "black"]:
 		var enemy := "white" if side == "black" else "black"
 		var king := LeviathanKing.new(side, Vector2i(3, 3))
+		king.set_cooldown(0)
 		var target := ClassicKing.new(enemy, Vector2i(2, 4))
-		var model := _model([king, target], side)
+		var far_rank := 7 if side == "black" else 0
+		var model := _model([king, target, Queen.new(enemy, Vector2i(far_rank, 6)), Rook.new(enemy, Vector2i(far_rank, 7))], side)
 		var cpu := ChessCpuPlayer.new()
 		cpu.model = model
 		add_child(cpu)
