@@ -27,7 +27,7 @@ triggers attack-and-return, including on a finishing blow. The other defender
 still takes its hit. A single area pulse that reaches several body squares damages the
 king once. Distinct projectiles resolve individually. Leviathan cannot castle.
 
-Tidal Wave has a six-turn cooldown. A cast on the owner's turn N lands on
+Tidal Wave has a three-turn cooldown. A cast on the owner's turn N lands on
 entry to that side's turn N+2. It visits each rank from the caster's side,
 processing both files before advancing to the next rank. It attempts to push
 each piece, friendly or enemy, once. A blocked or off-board push deals one

@@ -208,6 +208,8 @@ func creates_new_king_threat(action: ChessPrimaryAction) -> bool:
 	if king == null:
 		return false
 	var projected := projected_map(action)
+	if king is LeviathanKing:
+		return projected.king_attackers(color).size() > tactical_map.king_attackers(color).size()
 	var projected_coordinate := action.target if action.kind == ChessPrimaryAction.Kind.MOVE and action.piece == king and _projected_piece_is(projected, action.target, king) else king.coordinate
 	var current := tactical_map.attack_count(king.coordinate, _other_color(color))
 	return projected.attack_count(projected_coordinate, _other_color(color)) > current
@@ -523,7 +525,9 @@ func projected_map(action: ChessPrimaryAction) -> DupreTacticalMap:
 		if action.piece is ArcherKing and target != null and target.color != action.piece.color:
 			_projected_maps[key] = tactical_map.project(tactical_map.occupancy)
 		else:
-			_projected_maps[key] = tactical_map.project(player._project_board_after(action))
+			# A finishing Leviathan contact against a durable non-king also
+			# returns to origin. Keep the legacy brains' projection unchanged.
+			_projected_maps[key] = tactical_map.project(player._project_board_after(action, true))
 	return _projected_maps[key]
 
 
@@ -531,9 +535,7 @@ func direct_king_threat_count_after(action: ChessPrimaryAction) -> int:
 	var king: ModelPiece = model.get_king(color)
 	if king == null:
 		return 0
-	var projected := projected_map(action)
-	var coordinate := _projected_king_coordinate(projected, king)
-	return projected.attack_count(coordinate, _other_color(color))
+	return projected_map(action).king_attackers(color).size()
 
 
 ## Matches ChessCpuPlayer's broader King-danger check (including ready Arakne
@@ -642,7 +644,7 @@ func is_survivable_king_counterattack(action: ChessPrimaryAction) -> bool:
 	var projected := projected_map(action)
 	if not _projected_piece_is(projected, action.target, king):
 		return false
-	var direct_attackers := projected.attackers(action.target, _other_color(color))
+	var direct_attackers := projected.king_attackers(color)
 	var maximum_damage := 0
 	for attacker in direct_attackers:
 		maximum_damage = maxi(maximum_damage, int(attacker.attack_power))
@@ -653,15 +655,17 @@ func is_survivable_king_counterattack(action: ChessPrimaryAction) -> bool:
 
 
 func maximum_direct_king_damage_after(action: ChessPrimaryAction) -> int:
-	var king: ModelPiece = model.get_king(color)
-	if king == null:
-		return 999
-	var projected := projected_map(action)
-	var coordinate := _projected_king_coordinate(projected, king)
-	var result := 0
-	for attacker in projected.attackers(coordinate, _other_color(color)):
-		result = maxi(result, int(attacker.attack_power))
-	return result
+	return direct_king_exposure_after(action).x
+
+
+## Ordered by worst damage from one direct hit, then distinct attackers.
+func direct_king_exposure_after(action: ChessPrimaryAction) -> Vector2i:
+	if model.get_king(color) == null: return Vector2i(999, 0)
+	var attackers := projected_map(action).king_attackers(color)
+	var damage := 0
+	for attacker in attackers:
+		damage = maxi(damage, int(attacker.attack_power))
+	return Vector2i(damage, attackers.size())
 
 
 func projection_metrics() -> Dictionary:

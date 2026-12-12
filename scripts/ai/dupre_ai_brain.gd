@@ -308,6 +308,7 @@ func _new_candidate_record(entry: Dictionary) -> Dictionary:
 		"policy": entry.policy,
 		"adjusted_policy": entry.policy,
 		"candidate_reason": entry.get("candidate_reason", &"policy"),
+		"direct_defense": entry.get("direct_defense", Vector2i.MAX),
 		"countercapture": entry.get("countercapture", {}),
 		"candidate_index": entry.get("index", 0),
 		"ability_assessment": entry.get("ability_assessment", {}),
@@ -675,7 +676,13 @@ func _best_screened_fallback(records: Array[Dictionary]) -> Dictionary:
 		var b_priority := _candidate_reason_priority(_fallback_reason(b))
 		if a_priority != b_priority: return a_priority > b_priority
 		if bool(a.forcing_coverage_complete) != bool(b.forcing_coverage_complete): return bool(a.forcing_coverage_complete)
-		if int(a.forcing_replies_evaluated) != int(b.forcing_replies_evaluated): return int(a.forcing_replies_evaluated) > int(b.forcing_replies_evaluated)
+		# Keep progress as a tiebreak only when both screens are unfinished:
+		# completing 6/6 is no safer than completing 4/4.
+		if not a.forcing_coverage_complete and int(a.forcing_replies_evaluated) != int(b.forcing_replies_evaluated): return int(a.forcing_replies_evaluated) > int(b.forcing_replies_evaluated)
+		if a_priority == _candidate_reason_priority(&"king_safety"):
+			var a_defense: Vector2i = a.get("direct_defense", Vector2i.MAX)
+			var b_defense: Vector2i = b.get("direct_defense", Vector2i.MAX)
+			if a_defense != b_defense: return a_defense < b_defense
 		if not is_equal_approx(float(a.adjusted_policy), float(b.adjusted_policy)): return float(a.adjusted_policy) > float(b.adjusted_policy)
 		return int(a.get("candidate_index", 0)) < int(b.get("candidate_index", 0))
 	)
@@ -1909,11 +1916,14 @@ func _select_candidates(ranked: Array[Dictionary], policy) -> Array[Dictionary]:
 			var defensive: Array[Dictionary] = []
 			for entry in ranked:
 				if LeviathanKingAiLayer.is_wave(entry.action): continue # No immediate block or relocation.
+				var exposure: Vector2i = policy.direct_king_exposure_after(entry.action)
+				if not checkers.is_empty():
+					entry["direct_defense"] = exposure
 				defensive.append({
 					"entry": entry,
 					"counterattack": policy.is_survivable_king_counterattack(entry.action),
-					"damage": policy.maximum_direct_king_damage_after(entry.action),
-					"threats": _entry_king_threat_after(entry, policy),
+					"damage": exposure.x,
+					"threats": _entry_king_threat_after(entry, policy, exposure.y),
 				})
 				await _cooperate()
 			defensive.sort_custom(func(a: Dictionary, b: Dictionary):
@@ -2148,11 +2158,12 @@ func _cooperate_policy() -> int:
 	return await _cooperate()
 
 
-func _entry_king_threat_after(entry: Dictionary, policy) -> int:
+func _entry_king_threat_after(entry: Dictionary, policy, direct_count := -1) -> int:
 	if entry.has("king_threat_after"):
 		return int(entry.king_threat_after)
 	var started := Time.get_ticks_usec()
-	entry["king_threat_after"] = maxi(policy.direct_king_threat_count_after(entry.action), policy.comprehensive_king_threat_count_after(entry.action))
+	if direct_count < 0: direct_count = policy.direct_king_threat_count_after(entry.action)
+	entry["king_threat_after"] = maxi(direct_count, policy.comprehensive_king_threat_count_after(entry.action))
 	_record_candidate_operation(&"king_threat_after", started, entry.action)
 	return int(entry.king_threat_after)
 

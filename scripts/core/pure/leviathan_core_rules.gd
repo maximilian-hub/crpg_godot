@@ -6,7 +6,7 @@ const DIRECTIONS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
 
 static func base_cooldown() -> int:
-	return 6
+	return 3
 
 
 static func active_targets(_state: ChessCoreState, king: ChessCorePiece) -> Array[Vector2i]:

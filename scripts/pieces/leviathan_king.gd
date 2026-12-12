@@ -7,7 +7,7 @@ func _init(side: String, anchor: Vector2i):
 	type = "leviathan_king"
 	max_hp = 9
 	current_hp = max_hp
-	base_cooldown = 6
+	base_cooldown = LeviathanCoreRules.base_cooldown()
 	active_ability_name = "Tidal Wave"
 	active_ability_id = &"tidal_wave"
 	passive_ability_name = "Ancient One"

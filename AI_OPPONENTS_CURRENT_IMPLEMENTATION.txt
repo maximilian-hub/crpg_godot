@@ -229,7 +229,13 @@ Incomplete minimizing scores are optimistic bounds and are never compared as
 if they were exact. If no root completes, Dupre uses a classified breadth-first
 fallback. Known terminal or severe losses are disfavored; complete forcing-reply
 coverage, mandatory tactical purpose, policy score, and stable source order
-guide the fallback. Diagnostics explicitly mark this choice as unverified.
+guide the fallback. Finishing six of six forcing replies earns no advantage
+over finishing four of four. Between otherwise equally eligible defenses of a
+directly attacked king, Dupre prefers less projected damage from one hit, then
+fewer distinct attackers. For Leviathan this includes all four occupied squares
+after the move, including when a contact attack returns him to his original
+square. These are direct attacks, not proof of safety from abilities or quiet
+replies. Diagnostics explicitly mark the fallback as unverified.
 
 A narrow exception applies to an ordinary rook or queen hit for one king HP
 when the opposing king still has at least two HP left. If an examined reply

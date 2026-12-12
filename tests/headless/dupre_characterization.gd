@@ -66,6 +66,8 @@ func _ready() -> void:
 	_test_timeout_fallback_risk_evidence()
 	await _test_wraith_strategic_summon_candidates()
 	await _test_leviathan_wave_policy()
+	_test_leviathan_defense_geometry()
+	await _test_leviathan_bishop_defense()
 	await _test_survivable_king_counterattack()
 	_test_position_history_signatures()
 	await _test_settled_position_history_lifecycle()
@@ -1009,6 +1011,13 @@ func _test_timeout_fallback_risk_evidence() -> void:
 	_expect(cpu.brain._best_screened_fallback(records).action == safe, "completed forcing coverage outranks a partially screened attack when their risk evidence differs")
 	records[1].forcing_coverage_complete = false
 	_expect(cpu.brain._best_screened_fallback(records).action == dangerous, "an unrefuted direct King attack retains mandatory priority among equally uncertain candidates")
+	records[0].candidate_reason = &"policy"
+	for r in records: r.forcing_coverage_complete = true
+	records[1].forcing_replies_evaluated = 6
+	records[1].forcing_replies_total = 6
+	records[0].forcing_replies_evaluated = 4
+	records[0].forcing_replies_total = 4
+	_expect(cpu.brain._best_screened_fallback(records).action == dangerous, "6/6 earns no advantage over 4/4 when both forcing screens are complete")
 	_cleanup(cpu, model)
 
 
@@ -1155,6 +1164,84 @@ func _test_leviathan_wave_policy() -> void:
 		checked += 1
 	_expect(checked == 2, "checked the collateral and empty file pairs for White")
 	model.free()
+
+
+func _test_leviathan_defense_geometry() -> void:
+	var model := _new_empty_model()
+	var king := LeviathanKing.new("black", Vector2i(3, 3))
+	var shield := Pawn.new("black", Vector2i(3, 6))
+	var rook := Rook.new("white", Vector2i(4, 7))
+	rook.attack_power = 2
+	for p in [king, shield, rook, Knight.new("white", Vector2i(5, 5)), ClassicKing.new("white", Vector2i.ZERO)]:
+		model.add_piece(p, p.coordinate)
+	model.current_turn = "black"
+	var cpu := _add_dupre(model)
+	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, "black")
+	var policy := DuprePolicy.new(cpu)
+	_expect(policy.tactical_map.king_attackers("black").size() == 2, "one knight attacking two body cells counts once beside the two-damage rook")
+	for action in [ChessPrimaryAction.new(ChessPrimaryAction.Kind.MOVE, shield, rook.coordinate),
+			ChessPrimaryAction.new(ChessPrimaryAction.Kind.MOVE, shield, Vector2i(4, 6)),
+			ChessPrimaryAction.new(ChessPrimaryAction.Kind.MOVE, king, Vector2i(2, 3))]:
+		_expect(policy.direct_king_threat_count_after(action) == 1 and policy.maximum_direct_king_damage_after(action) == 1,
+			"capture, block, or relocation removes the rook hit but not the knight hit")
+	var durable := Pawn.new("white", Vector2i(2, 3))
+	durable.max_hp = 2 # Finishing contact still returns rather than advancing.
+	model.add_piece(durable, durable.coordinate)
+	policy = DuprePolicy.new(cpu)
+	var contact := ChessPrimaryAction.new(ChessPrimaryAction.Kind.MOVE, king, durable.coordinate)
+	_expect(policy.projected_map(contact).piece_coordinates[king.piece_id] == king.coordinate
+		and policy.direct_king_threat_count_after(contact) == 2 and policy.maximum_direct_king_damage_after(contact) == 2,
+		"attack-and-return retains the original body's exposure after killing a durable non-king")
+	_cleanup(cpu, model)
+
+
+func _test_leviathan_bishop_defense() -> void:
+	# Frame 37, before Black's recorded ...Rg7. Keep the snapshot independent
+	# of the private saved_matches directory; use work, not elapsed time.
+	var fixture := FileAccess.get_file_as_string("res://tests/fixtures/dupre_replay/leviathan_bishop_defense.json")
+	var model := _new_empty_model()
+	if not model.load_position(ChessPositionCodec.from_json(fixture).position):
+		_expect(false, "load the Leviathan bishop-defense position")
+		model.free()
+		return
+	var cpu := _add_dupre(model)
+	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, "black")
+	cpu.king_safety_turns_remaining = 3
+	var brain := CappedReplyBrain.new(cpu)
+	cpu.brain = brain
+	brain.cap = 61
+	brain.max_reply_leaves = -1
+	brain.think_budget_msec = -1
+	brain.max_book_moves = 0
+	var thought = await cpu.think()
+	_expect(thought != null and thought.piece_coordinate == Vector2i(2, 7) and thought.target == Vector2i(3, 6)
+		and thought.search_profile.evaluated_reply_count == 61 and thought.search_profile.unverified_selection,
+		"frame 37: at the original 61 replies hxg5 prevents a flank hit; the fallback is not called verified")
+	# Check the consequences with the rules engine, not the policy's own map.
+	var state: ChessCoreState = ClassicChessCore.import_position(model.capture_position()).state
+	var compared := 0
+	for a in ClassicChessCore.legal_actions(state, "black"):
+		var capture := a.from == Vector2i(2, 7) and a.target == Vector2i(3, 6)
+		if not capture and not (a.from == Vector2i(1, 7) and a.target == Vector2i(1, 6)): continue
+		var child := DupreClassicCoreBackend.resolve(state, DupreClassicCoreBackend.describe(a))
+		if child.status != ChessCoreStepResult.Status.COMPLETED:
+			_expect(false, "frame 37 root must settle")
+			continue
+		var hp_floor := 4
+		var replies := ClassicChessCore.legal_actions(child.state, "white")
+		for reply in replies:
+			var leaf := DupreClassicCoreBackend.resolve(child.state, DupreClassicCoreBackend.describe(reply))
+			if leaf.status != ChessCoreStepResult.Status.COMPLETED:
+				_expect(false, "frame 37 reply must settle")
+				break
+			var survivor := leaf.state.piece_by_id("piece_33")
+			hp_floor = mini(hp_floor, survivor.current_hp if survivor != null else 0)
+		_expect(not replies.is_empty() and hp_floor == (4 if capture else 3),
+			"authoritative replies: hxg5 preserves all four HP; Rg7 permits damage")
+		compared += 1
+	_expect(compared == 2, "both recorded alternatives were legal and audited")
+	_cleanup(cpu, model)
+	await get_tree().process_frame
 
 
 func _test_survivable_king_counterattack() -> void:

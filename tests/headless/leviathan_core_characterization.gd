@@ -30,7 +30,7 @@ func _formation() -> void:
 	_expect(state.occupancy.size() == 32, "32 occupied opening squares")
 	for piece in state.copy().pieces:
 		if piece.type_id == &"leviathan_king":
-			_expect(piece.current_hp == 9 and piece.current_cooldown == 6, "king starts at 9 HP and six cooldown")
+			_expect(piece.current_hp == 9 and piece.current_cooldown == 3, "king starts at 9 HP and three cooldown")
 			for cell in ChessPieceCatalog.footprint(piece.type_id, piece.coordinate):
 				_expect(state.occupant(cell).piece_id == piece.piece_id, "four opening cells resolve to one ID")
 	var white := state.occupant(Vector2i(7, 4))
@@ -144,19 +144,23 @@ func _waves() -> void:
 		var forward := -1 if side == "white" else 1
 		var enemy := "black" if side == "white" else "white"
 		var king := LeviathanKing.new(side, Vector2i(4, 4))
+		king.set_cooldown(0)
 		var opponent := LeviathanKing.new(enemy, Vector2i(3, 1))
 		var rook := Rook.new(side, Vector2i(home, 0))
 		var pawn := Pawn.new(side, Vector2i(home + forward, 0))
 		var edge := Bishop.new(enemy, Vector2i(7 - home, 0))
 		var promoting := Pawn.new(side, Vector2i(7 - home - forward, 1))
 		var model := _model([king, opponent, rook, pawn, edge, promoting], side)
-		model.set_active_ability_cooldowns_disabled(true)
 		var anchor := Vector2i(home, 0)
 		_expect(model.get_active_ability_targets(king).size() == 7, "seven adjacent pairs")
 		_expect(await model.submit_active_ability(king, anchor), "casts in live match")
 		var position := model.capture_position()
 		var due := int(position.autonomous_entities[0].custom_state.landing_turn)
 		_expect(due == 3, "wave cast on move one is due on move three")
+		_expect(king.cooldown_reset_pending, "casting schedules recharge on the next owner turn")
+		_expect(await model.submit_move(opponent, opponent.coordinate + Vector2i.RIGHT), "enter caster's next turn")
+		_expect(king.current_cooldown == 3 and model.get_active_ability_targets(king).is_empty(),
+			"the live authoritative recharge starts at three and prevents an immediate recast")
 		var malformed := position.copy()
 		malformed.autonomous_entities[0].coordinate.y = 7
 		_expect(not ClassicChessCore.import_position(malformed).ok, "wave pair cannot start on the h-file")

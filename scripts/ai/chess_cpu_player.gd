@@ -524,7 +524,7 @@ func _wraith_summon_is_tactically_available(king: WraithKing) -> bool:
 	return true
 
 
-func _project_board_after(action: ChessPrimaryAction) -> Dictionary:
+func _project_board_after(action: ChessPrimaryAction, include_durable_contact_return := false) -> Dictionary:
 	var projected := _current_board_state()
 
 	var origin := action.piece.coordinate
@@ -537,7 +537,7 @@ func _project_board_after(action: ChessPrimaryAction) -> Dictionary:
 				if victim == null or victim == action.piece: continue
 				if victim.current_hp <= action.piece.attack_power:
 					for occupied in ChessPieceCatalog.footprint(victim.type, victim.coordinate): projected.erase(occupied)
-				if victim.current_hp > action.piece.attack_power or (victim.is_king and victim.max_hp > 1): advance = false
+				if victim.current_hp > action.piece.attack_power or (victim.max_hp > 1 and (include_durable_contact_return or victim.is_king)): advance = false
 			if advance:
 				for cell in ChessPieceCatalog.footprint(action.piece.type, origin): projected.erase(cell)
 				for cell in ChessPieceCatalog.footprint(action.piece.type, action.target): projected[cell] = action.piece
