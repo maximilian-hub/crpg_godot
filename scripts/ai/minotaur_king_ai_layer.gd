@@ -126,6 +126,9 @@ func action_policy_bonus(model: ChessBoardModel, action: ChessPrimaryAction, _pe
 	var target: ModelPiece = model.board[action.target.x][action.target.y]
 	if target == null:
 		return -EMPTY_WALL_STUN_PENALTY
+	if target.color == action.piece.color:
+		# Emergency retreat: Charge harms the ally, not an enemy.
+		return -_piece_value(target) * minf(1.0, 2.0 / float(target.current_hp))
 	# The generic CPU score assumes targeting means capturing. Correct that for
 	# durable Charge targets, which take two damage but retain their square.
 	if target.current_hp > 2:

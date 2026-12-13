@@ -14,6 +14,7 @@ func _ready() -> void:
 	_test_rhetorician_forced_movement()
 	_test_necromancer_summons()
 	_test_core_summon_assessment()
+	_test_summon_reply_facts()
 	_test_positional_and_scheduled_abilities()
 	if failures.is_empty():
 		print("DUPRE QUIESCENCE CHARACTERIZATION: PASS (", checks, " checks)")
@@ -154,6 +155,75 @@ func _check_core_summon(state: ChessCoreState, king: ChessCorePiece, target: Vec
 		"unchanged core summon priority at %s: %s" % [target, classification.priority])
 	_expect(DupreClassicCoreBackend._reply_class(state, action) == int(forcing),
 		"forcing-only ordering agrees with the scored extension at %s" % target)
+
+
+func _test_summon_reply_facts() -> void:
+	# Try all squares, not just those generated in the recorded opening. Empty
+	# far rank / occupied squares, king/major pressure, granted moves, checks
+	# and both pawn directions must keep their original Boolean result.
+	for scenario in ["white_safe", "black_double_check", "archer_check", "stunned"]:
+		var model := _empty_model()
+		var white: bool = scenario == "white_safe"
+		var king := NecromancerKing.new("white" if white else "black", Vector2i(7,3) if white else Vector2i(0,4))
+		king.set_cooldown(0)
+		if white:
+			_add(model,[king, ClassicKing.new("black",Vector2i(3,3)), Queen.new("black",Vector2i(4,1)), Bishop.new("black",Vector2i(4,5))])
+		elif scenario == "archer_check":
+			_add(model,[king, ArcherKing.new("white",Vector2i(2,4))])
+		else:
+			_add(model,[king, ClassicKing.new("white",Vector2i(7,7)), Knight.new("white",Vector2i(5,4)), Rook.new("white",Vector2i(0,0))])
+		var state: ChessCoreState = ClassicChessCore.import_position(model.capture_position()).state
+		var actor := state.piece_by_id(king.piece_id)
+		state.current_turn = actor.color
+		if scenario in ["black_double_check","stunned"]:
+			state.occupant(Vector2i(5,4)).granted_movement_types.append(&"rook")
+			if scenario == "stunned": state.occupant(Vector2i(5,4)).stunned = true
+		var snapshot := ChessPositionCodec.to_json(ClassicChessCore.export_position(state), false)
+		var facts := DupreClassicCoreBackend.SummonReplyFacts.new(state)
+		var action := ChessCoreAction.new()
+		action.kind = ChessCoreAction.Kind.ACTIVE_ABILITY
+		action.piece_id = actor.piece_id
+		action.color = actor.color
+		action.from = actor.coordinate
+		var forcing := {}
+		var mismatch := false
+		for x in range(8):
+			for y in range(8):
+				action.target = Vector2i(x,y)
+				var result := DupreClassicCoreBackend._reply_class(state, action, facts)
+				forcing[action.target] = result
+				if result != DupreClassicCoreBackend._reply_class(state, action): mismatch = true
+		_expect(not mismatch and facts.side == actor.color, "cached/reference reply classes on all 64 squares: " + scenario)
+		if scenario == "black_double_check":
+			_expect(facts.before_attackers == 2 and forcing[Vector2i(2,4)] == 1 and forcing[Vector2i(2,2)] == 0,
+				"blocking one of two checkers reduces the count but an irrelevant square does not")
+		if scenario == "stunned":
+			_expect(facts.before_attackers == 1 and forcing[Vector2i(2,4)] == 0, "a stunned granted slider is not an attacker")
+			var sibling := state.copy()
+			sibling.occupant(Vector2i(5,4)).stunned = false
+			action.target = Vector2i(2,4)
+			_expect(DupreClassicCoreBackend._reply_class(sibling, action) == 1
+				and DupreClassicCoreBackend._reply_class(sibling, action, facts) == 1
+				and DupreClassicCoreBackend._reply_class(state, action, facts) == 0,
+				"a different child cannot inherit its sibling's original attackers")
+		if scenario == "archer_check":
+			_expect(facts.before_attackers == 1 and forcing[Vector2i(3,0)] == 1,
+				"Archer direct attack and projected raw geometry retain the reference's distinct meanings")
+		if white:
+			_expect(facts.before_attackers == 0 and forcing[Vector2i(5,2)] == 1 and forcing[Vector2i(5,6)] == 0,
+				"without check, a white pawn attacking a queen counts but a minor piece alone does not")
+		if scenario == "black_double_check":
+			state.performance_metrics = ChessCorePerformanceMetrics.new()
+			state.performance_metrics.detailed_analysis_enabled = true
+			var counted := DupreClassicCoreBackend.SummonReplyFacts.new(state)
+			for target in [Vector2i(2,4), Vector2i(2,2)]:
+				action.target = target
+				DupreClassicCoreBackend._reply_class(state, action, counted)
+			_expect(state.performance_metrics.tactical_attacker_scan_count == 1,
+				"two different legal summon targets perform just one original-attacker scan")
+		_expect(facts.king == actor and snapshot == ChessPositionCodec.to_json(ClassicChessCore.export_position(state), false),
+			"reply facts and projections leave the source board and RNG unchanged")
+		model.free()
 
 
 func _test_positional_and_scheduled_abilities() -> void:

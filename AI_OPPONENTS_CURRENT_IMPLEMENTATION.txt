@@ -164,6 +164,22 @@ before allowing a single favorite to consume the reply budget. Opponent replies
 are ordered with wins, king damage, captures, serious threats, and forcing
 abilities first.
 
+On the pure backend, classification checks the render-time slice between
+groups of four complete reply descriptors. Only a fully sorted list is
+published. A timeout during preparation is unknown coverage, not evidence
+that the opponent has no forcing replies.
+
+When checking king danger on a projected board, Dupre builds one attack
+view for that scan. Every enemy and applicable ability rule is still
+checked. The view is discarded before checking another board or yielding;
+it is not part of the live board, saved game or position history.
+
+When the opponent can summon a Bone Pawn, all possible squares share one
+count of current attackers on that opponent's king and one list of valuable
+targets. Dupre still checks what each proposed placement actually blocks or
+attacks. These facts last only for this simulated position's reply list;
+they don't change how a Necromancer chooses its own summon or Raise Dead.
+
 Dupre then advances reply analysis round-robin across root candidates:
 
 * first, one forcing reply per candidate per round;
@@ -223,6 +239,11 @@ placements do not expand the tactical leaf merely because they are abilities.
 If the budget expires during this extension, the leaf is marked incomplete. It
 is never silently promoted to an exact score.
 
+A development-only flag (quiescence_bounds_enabled, off by default) lets
+the pure core stop a reply's extensions once they cannot change that same
+candidate's worst score. Such a reply counts toward coverage but does not
+have an exact score. This does not change the normal breadth-first schedule.
+
 9. Select an exact result or an honest fallback
 
 Dupre marks a candidate exact as soon as its last required reply finishes,
@@ -243,6 +264,14 @@ after the move, including when a contact attack returns him to his original
 square. These are direct attacks, not proof of safety from abilities or quiet
 replies. Diagnostics explicitly mark the fallback as unverified.
 
+When a single checker can take a rook or queen after a quiet king retreat,
+Dupre can use that specific reply instead of trusting the retreat's policy
+score. The alternative must actually remove the checker, finish its forcing
+screen, and show neither king-HP loss nor loss of an original major across
+the examined replies. It must be at least as good on direct king safety.
+This only breaks a fallback choice between admitted king defenses; it does
+not promote an unexamined capture or change exact search results.
+
 A narrow exception applies to an ordinary rook or queen hit for one king HP
 when the opposing king still has at least two HP left. If an examined reply
 actually removes the attacker for a net loss of at least three material points,
@@ -251,14 +280,23 @@ replies were screened without a comparable loss. Without that evidence he
 keeps the original priority. This does not change verified choices, emergency
 defenses, or the priority of cheap king damage.
 
+In the normal pure-core fallback a hit can also leave a DIFFERENT major
+behind. If a one-point hit leaves at least three enemy HP, and a completed
+reply actually takes that rook or queen without enough compensation in the
+tactical answers searched, Dupre can instead use the threatened major to
+capture its taker. This must be a shortlisted rescue in the same risk band,
+with positive board and reply evidence. It stays unverified. It doesn't
+change the shortlist, extend search, or override a lethal hit or a king
+defense. See tools/DUPRE_COLLATERAL_RESCUE.md for coverage and limits.
+
 
 Budgets and Main-Thread Responsiveness
 --------------------------------------
 
-Dupre currently inherits these production limits from LeMay:
+Dupre currently uses these production limits:
 
-* five-second soft thinking budget;
-* 4,096 evaluated opponent-reply leaves; and
+* seven-second soft thinking budget (LeMay retains five seconds);
+* a 4,096-unit work cap (evaluated opponent replies plus quiescence nodes); and
 * approximately 3 ms cooperative simulation slices.
 
 Policy preparation uses a somewhat wider cooperative threshold for batches of
@@ -271,10 +309,13 @@ Opening-book decisions bypass ordinary tactical search when safe and should be
 near-immediate. Presentation delays and animations are separate from AI compute.
 
 The sandbox exposes independent Dupre limits for White and Black. Timed search
-may be set from 0.5 to 20 seconds with a slider or typed value. Developers may
-also disable the time limit, the reply/work cap, or both. With both disabled,
-the current search still terminates because its candidate set, opponent replies,
-and one-step quiescence extension are finite; cooperative yielding remains on.
+may be set from 0.5 to 20 seconds with a slider or typed value. “No time limit”
+removes only the clock; also check “No reply cap” to let Dupre finish his
+normal search without either limit. He does not start another, deeper search:
+the shortlist, each candidate's opponent replies and the one-step tactical
+extension are finite. Valid cutoffs still apply and cooperative yielding
+remains on. Finishing is not a guarantee of finding the best legal move:
+a sensible move may never have made the shortlist.
 
 
 King Support
@@ -296,7 +337,10 @@ Dupre currently registers these king types:
   and best among completed candidates. Direct king hits, urgent defenses and
   profitable captures keep their existing priorities. Passive Raise Dead is
   evaluated separately: its summoning-sick pawn cannot promise a takeback.
-* Minotaur — enhanced Charge and Retaliating Rage consequences.
+* Minotaur — enhanced Charge and Retaliating Rage consequences. Ordinarily
+  Dupre rejects charging an ally. If a direct hit would kill the King, he can
+  search a friendly Charge whose projected landing escapes that lethal hit.
+  The sacrifice is a cost; the projection is not proof of safety.
 * Quarterly Initiative — enhanced grant selection, HP-sacrifice policy, and
   movement-grant consequences.
 * Cannon — enhanced mortar footprint, friendly fire, scheduled-hazard pressure,
@@ -366,7 +410,7 @@ refuted/incomplete/invalid roots, quiescence nodes, alpha-beta cutoffs, fallback
 repetition evidence, cooperative yields, and maximum uninterrupted computation.
 
 These diagnostics are the main reason annotated representative .crpggame files
-are useful: two turns that both consume the five-second ceiling may nevertheless
+are useful: two turns that both consume the same time budget may nevertheless
 perform very different amounts and kinds of work.
 
 
@@ -375,7 +419,7 @@ Important Current Limitations
 
 * Dupre does not plan several quiet moves ahead. Long-term plans are approximated
   by policy, opening theory, endgame technique, and immediate-reply search.
-* The five-second budget means busy positions may end with an explicitly
+* The soft time budget means busy positions may end with an explicitly
   unverified fallback, even after dangerous replies were screened fairly.
 * Tactical maps and exchange sequences are selective approximations. Final
   legality and simulated consequences always come from the authoritative core.

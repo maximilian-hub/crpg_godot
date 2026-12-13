@@ -37,7 +37,9 @@ func _ready() -> void:
 	_check(not sandbox.ai_side_buttons["white"].button_pressed and sandbox.ai_side_buttons["black"].button_pressed, "AI side toggles show the default Black selection", failures)
 	_check(sandbox.ai_brain_options.has("white") and sandbox.ai_brain_options.has("black"), "sandbox exposes an independent brain selector for each army", failures)
 	_check(sandbox.ai_brains.white == ChessCpuPlayer.BrainKind.DUPRE and sandbox.ai_brains.black == ChessCpuPlayer.BrainKind.DUPRE, "both sandbox armies default to Dupre", failures)
-	_check(sandbox.dupre_controls.has("white") and sandbox.dupre_controls.has("black") and is_equal_approx(sandbox.dupre_controls.black.slider.value, 5.0), "sandbox exposes independent five-second Dupre budget controls", failures)
+	_check(DupreAiBrain.new(null).think_budget_msec == 7000 and LeMayAiBrain.new(null).think_budget_msec == 5000, "fresh Dupre has seven seconds without changing LeMay's five-second clock", failures)
+	for side in ["white", "black"]:
+		_check(is_equal_approx(sandbox.dupre_controls[side].slider.value, 7.0) and sandbox.dupre_controls[side].value.text == "7.0" and is_equal_approx(sandbox.dupre_settings[side].think_seconds, 7.0), "sandbox starts %s Dupre at seven seconds" % side, failures)
 	sandbox.dupre_controls.black.value.text = "7.5"
 	sandbox.dupre_controls.black.value.text_submitted.emit("7.5")
 	_check((sandbox.game.black_cpu_player.brain as DupreAiBrain).think_budget_msec == 7500 and is_equal_approx(sandbox.dupre_controls.black.slider.value, 7.5), "typed Dupre time synchronizes the slider and active brain", failures)

@@ -1,0 +1,39 @@
+--- a/scripts/core/pure/classic_chess_core.gd
++++ b/scripts/core/pure/classic_chess_core.gd
+@@ -219,17 +219,13 @@
+ 	for piece: ChessCorePiece in ordered:
+ 		if piece.color != color or piece.stunned or piece.current_hp <= 0:
+ 			continue
+-		var movement_paths := _legal_paths(state, piece, false)
+-		for movement_type in piece.granted_movement_types:
+-			for destination in _moves_as(state, piece, movement_type):
+-				movement_paths.append([destination])
+-		var accepted_paths: Array[Array] = []
+-		for path in movement_paths:
+-			if not path.is_empty() and not _rhetorician_attack_blocked(state, piece, path.back()):
+-				accepted_paths.append(path)
+-		movement_paths = accepted_paths
+ 		if piece.type_id == &"arakne_king":
++			var movement_paths := _legal_paths(state, piece, false)
++			for movement_type in piece.granted_movement_types:
++				for destination in _moves_as(state, piece, movement_type):
++					movement_paths.append([destination])
+ 			for path in movement_paths:
++				if path.is_empty() or _rhetorician_attack_blocked(state, piece, path.back()): continue
+ 				var action := ChessCoreAction.new()
+ 				action.piece_id = piece.piece_id
+ 				action.color = piece.color
+@@ -239,8 +235,11 @@
+ 				result.append(action)
+ 				if first_only: return result
+ 		else:
+-			for path in movement_paths:
+-				var target: Vector2i = path.back()
++			var targets := _legal_destinations(state, piece)
++			for movement_type in piece.granted_movement_types:
++				targets.append_array(_moves_as(state, piece, movement_type))
++			for target in targets:
++				if _rhetorician_attack_blocked(state, piece, target): continue
+ 				var action := ChessCoreAction.new()
+ 				action.piece_id = piece.piece_id
+ 				action.color = piece.color

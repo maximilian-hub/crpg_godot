@@ -8,13 +8,17 @@ import json
 from pathlib import Path
 import subprocess
 
+CAPS = {"charge": 103, "endgame": 184, "summon": 157,
+        "necro20": 32, "necro42": 32, "slime43": 32, "slime166": 32}
+
 
 def signature(r):
     p = r["performance"]
     return (r["selected"], r["candidates"], r.get("trace"), r["legal"],
             [p[k] for k in ("evaluated_reply_count", "core_resolution_count", "state_copy_count",
                             "legal_action_generation_count", "exact_root_candidates",
-                            "incomplete_root_candidates", "pruned_root_candidates", "invalid_root_candidates")],
+                            "incomplete_root_candidates", "pruned_root_candidates", "invalid_root_candidates",
+                            "refuted_root_candidates", "policy_reactions_resolved", "selected_status")],
             r["cost"]["quiescence_node_count"])
 
 
@@ -23,7 +27,9 @@ def main():
     for arg in ("godot", "before", "after", "fixtures", "out"):
         ap.add_argument("--"+arg, required=True, type=Path)
     ap.add_argument("--repeats", type=int, default=3)
-    ap.add_argument("--cases", nargs="+", choices=["summon","charge","endgame"], default=["summon","charge","endgame"])
+    ap.add_argument("--cases", nargs="+", choices=list(CAPS), default=["summon","charge","endgame"])
+    ap.add_argument("--modes", nargs="+", choices=["profile","work","time"], default=["profile","work","time"])
+    ap.add_argument("--completion", choices=["breadth", "incumbent"], default="breadth")
     args = ap.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -31,18 +37,20 @@ def main():
         ap.error("use an empty output directory and positive repeat count")
     for n in range(args.repeats):
         for case in args.cases:
-            for mode in (["profile"] if n == 0 else []) + ["work", "time"]:
+            for mode in args.modes:
+                if mode == "profile" and n > 0: continue
                 pair = {}
                 for label in (["before","after"] if n % 2 == 0 else ["after","before"]):
                     tag = f"{case}.{mode}.{n}.{label}"
                     cmd = [str(args.godot.resolve()), "--headless", "--path", str(getattr(args, label).resolve()),
                            "--log-file", str(out/(tag+".log")), "--script", "res://tools/benchmark_dupre_fixture.gd",
-                           "--", "--fixture="+str((args.fixtures/(case+".fixture.json")).resolve())]
+                           "--", "--fixture="+str((args.fixtures/(case+".fixture.json")).resolve()),
+                           "--completion="+args.completion]
                     if mode == "time":
                         cmd += ["--mode=recorded", "--budget-ms=5000"]
                     else:
                         cmd += ["--mode=schedule", "--schedule=breadth",
-                                "--reply-budget="+str({"charge":103,"endgame":184,"summon":157}[case])]
+                                "--reply-budget="+str(CAPS[case])]
                         if mode == "profile":
                             cmd += ["--profile=1", "--trace=1"]
                     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)

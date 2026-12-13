@@ -16,6 +16,21 @@ func _ready() -> void:
 	_expect(not first.is_empty() and not second.is_empty(), "both colors generate analysis actions")
 	_expect(int(metrics.snapshot().ordered_piece_query_count) == 2, "piece ordering is queried for both colors")
 	_expect(int(metrics.snapshot().ordered_piece_cache_hit_count) == 1, "the second color reuses the state-local piece ordering")
+	var labels: Array[StringName] = []
+	var reference := DupreClassicCoreBackend.ordered_replies(state.copy())
+	var traced := DupreClassicCoreBackend.ordered_replies(state.copy(), func(label: StringName): labels.append(label))
+	_expect(not reference.is_empty() and reference == traced,
+		"reply phase markers preserve classification, priority, stable order and paths")
+	for batch in [1,4,7,1024]:
+		var child := state.copy()
+		var actions := DupreClassicCoreBackend.reply_actions(child)
+		var actual: Array[Dictionary] = []
+		for i in range(0, actions.size(), batch):
+			DupreClassicCoreBackend.append_reply_batch(child, actions, i, mini(i+int(batch),actions.size()), actual)
+		DupreClassicCoreBackend.sort_replies(actual)
+		_expect(actual == reference, "batch %d preserves every descriptor including original index and path" % batch)
+	_expect(labels == [&"root_reply_generation", &"root_reply_classification", &"root_reply_sort"],
+		"ordering trace separates generation, classification and sorting without entering individual actions")
 
 	var copied := state.copy()
 	_expect(copied.analysis_cache.is_empty(), "copied states do not inherit analysis references")
@@ -36,6 +51,7 @@ func _ready() -> void:
 	state.pending_choice = ChessCoreChoice.new()
 	_check_probe(state, false, "pending choice")
 	_test_trapped_king()
+	_test_score_only_actions()
 
 	if failures.is_empty():
 		print("DUPRE CORE ANALYSIS CACHE CHARACTERIZATION: PASS (", checks, " checks)")
@@ -86,6 +102,74 @@ func _test_trapped_king() -> void:
 	var paths := ClassicChessCore.legal_actions(state, state.current_turn)
 	_expect(paths.any(func(action: ChessCoreAction): return action.path.size() == 2),
 		"short-circuiting the probe never truncates later legal Skitter paths")
+
+
+func _test_score_only_actions() -> void:
+	# All packed midgames include real cooldowns, grants, entities and occupancy.
+	# Compare each color separately: equal mobility differences could hide two errors.
+	for name in ["necro42","arakne68","charge","slime43","leviathan","quarterly50","cannon","wraith","rhetorician"]:
+		var packed := FileAccess.get_file_as_bytes("res://tests/fixtures/dupre_completion/%s.json.gz" % name)
+		var fixture = JSON.parse_string(packed.decompress_dynamic(4194304, FileAccess.COMPRESSION_GZIP).get_string_from_utf8())
+		var imported := ClassicChessCore.import_position(ChessPositionCodec.from_dictionary(fixture.position).position)
+		_check_leaf(imported.state, name)
+	# Spike Burst retains the evaluator's existing two-HP lethal heuristic.
+	var state := _state()
+	var own := state.piece_by_id("white_king")
+	var enemy := state.piece_by_id("black_king")
+	for p in state.pieces.duplicate():
+		if p != own and p != enemy: state.remove_piece(p)
+	own.type_id = &"arakne_king"
+	state.move_piece(own, Vector2i(2,2))
+	state.move_piece(enemy, Vector2i(1,2))
+	enemy.current_hp = 2
+	var facts := DupreClassicCoreBackend.LeafActions.new(state, "black")
+	facts.collect("white")
+	_expect(facts.lethal, "lethal ability is counted even when ordinary attack power is insufficient")
+	own.current_cooldown = 1
+	facts = DupreClassicCoreBackend.LeafActions.new(state, "black")
+	facts.collect("white")
+	_expect(not facts.lethal, "cooling down removes that lethal option")
+	own.granted_movement_types.append(&"knight")
+	_check_leaf(state, "Skitter paths plus granted movement")
+	own.stunned = true
+	_check_leaf(state, "stunned caster")
+	state.pending_choice = ChessCoreChoice.new()
+	_check_leaf(state, "pending choice")
+	state.pending_choice = null
+	state.battle_over = true
+	state.battle_result = "white"
+	_check_leaf(state, "terminal")
+	# A Leviathan contact can hit the king outside the action's anchor.
+	state = ChessCoreState.new()
+	own = ChessCorePiece.new()
+	own.type_id = &"leviathan_king"; own.piece_id = "leviathan"; own.coordinate = Vector2i(2,2)
+	enemy = ChessCorePiece.new()
+	enemy.type_id = &"classic_king"; enemy.piece_id = "target"; enemy.coordinate = Vector2i(4,3); enemy.color = "black"
+	state.add_piece(own); state.add_piece(enemy)
+	facts = DupreClassicCoreBackend.LeafActions.new(state, "black")
+	facts.collect("white")
+	_expect(facts.lethal, "Leviathan non-anchor footprint contact retains the lethal bonus")
+	_check_leaf(state, "footprint contact")
+	state.remove_piece(own)
+	own.type_id = &"archer_king"; own.coordinate = Vector2i(2,3)
+	state.add_piece(own)
+	facts = DupreClassicCoreBackend.LeafActions.new(state, "black")
+	facts.collect("white")
+	_expect(ClassicChessCore.analysis_actions(state, "white").any(func(a): return a.target == enemy.coordinate) and not facts.lethal,
+		"Archer's legal ranged targeting is not a realized lethal hit")
+	_check_leaf(state, "Archer draw exclusion")
+
+
+func _check_leaf(state: ChessCoreState, label: String) -> void:
+	for color in ["white","black"]:
+		var enemy := "black" if color == "white" else "white"
+		var actions := ClassicChessCore.analysis_actions(state, color)
+		var facts := DupreClassicCoreBackend.LeafActions.new(state, enemy)
+		facts.collect(color)
+		_expect(facts.count == actions.size() and facts.lethal == DupreClassicCoreBackend._has_lethal_action(state, actions, enemy), label + ": distinct mobility and lethality for "+color)
+		var full := DupreClassicCoreBackend.evaluate_static(state.copy(), color)
+		var compact := DupreClassicCoreBackend.evaluate_static(state.copy(), color, true, true, true, true, null, true)
+		_expect(full.score == compact.score and compact.own_actions.is_empty() and compact.enemy_actions.is_empty(), label + ": identical score, no executable leaf actions for "+color)
 
 
 func _state() -> ChessCoreState:

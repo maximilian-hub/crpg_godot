@@ -28,6 +28,7 @@ func _ready() -> void:
 	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, "black")
 	cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
 	var brain := ReplyBudgetBrain.new(cpu)
+	brain.quiescence_bounds_enabled = "--quiescence-bounds" in OS.get_cmdline_user_args()
 	cpu.brain = brain
 	brain.max_book_moves = 0
 	brain.think_budget_msec = -1
@@ -36,6 +37,8 @@ func _ready() -> void:
 	if "--model" in args:
 		brain.simulation_backend = DupreAiBrain.SimulationBackend.MODEL
 	_boundaries(brain, model, p)
+	_checked_defense_boundaries(brain)
+	_collateral_boundaries(brain)
 	for cap in [30, 200]:
 		brain.reply_budget = cap
 		var thought = await cpu.think()
@@ -55,6 +58,8 @@ func _ready() -> void:
 		else:
 			check(chosen.get("exchange_rescue_preferred",false) and chosen.action.piece_id == "piece_4" and
 				chosen.action.target in [[7,7],[6,7],[4,3],[3,2],[2,1]], "prefer a queen escape that survives every audited reply: %s" % [chosen])
+	if brain.simulation_backend != DupreAiBrain.SimulationBackend.MODEL:
+		await _collateral_recorded(brain, cpu, model)
 	cpu.queue_free()
 	model.queue_free()
 	for message in failures: printerr(message)
@@ -122,6 +127,160 @@ func _boundaries(brain: DupreAiBrain, model: ChessBoardModel, position: ChessPos
 	check(brain._needs_exchange_balance(entry,false) and not brain._needs_exchange_balance(entry,true),
 		"only a settled one-HP hit followed by removal can witness a rook sacrifice")
 	attacker.free()
+
+
+func _checked_defense_boundaries(brain: DupreAiBrain) -> void:
+	var hit := DupreAiBrain.CheckedDefense.new()
+	hit.checker = "knight"
+	hit.king_id = "king"
+	hit.king_hp = 2
+	hit.majors.assign(["rook", "queen"])
+	hit.initial_balance = 3
+	hit.minimum_loss = 3
+	var king := ChessCorePiece.new()
+	king.piece_id = "king"; king.current_hp = 2
+	var rook := ChessCorePiece.new()
+	rook.piece_id = "rook"; rook.coordinate = Vector2i(0,0)
+	var queen := ChessCorePiece.new()
+	queen.piece_id = "queen"; queen.coordinate = Vector2i(1,2)
+	var knight := ChessCorePiece.new()
+	knight.piece_id = "knight"
+	var pieces := {"king": king, "queen": queen, "rook": rook, "knight": knight}
+	knight.coordinate = rook.coordinate # settled after taking the rook
+	var lookup := func(id: String): return pieces.get(id)
+	var reply := {"piece_id":"knight","kind":ChessPrimaryAction.Kind.MOVE,"from":Vector2i(1,2),"target":Vector2i.ZERO,"path":[Vector2i.ZERO]}
+	hit.observe_child([king, queen, rook, knight])
+	var lost_rook := func(): return -2
+	hit.observe_reply(reply, lookup, lost_rook, false, true)
+	check(hit.witness.is_empty(), "targeting a rook that survived is not a capture witness")
+	pieces.erase("rook")
+	hit.observe_reply(reply, lookup, func(): return 1, false, true)
+	hit.observe_reply(reply, lookup, lost_rook, true, true)
+	hit.observe_reply(reply, lookup, lost_rook, false, false)
+	reply.piece_id = "other"
+	hit.observe_reply(reply, lookup, lost_rook, false, true)
+	check(hit.witness.is_empty(), "compensation, terminal results, favorable continuations or other attackers cannot trigger this exception")
+	reply.piece_id = "knight"
+	hit.observe_reply(reply, lookup, lost_rook, false, true)
+	check(hit.witness.get("net_material_loss") == 5, "capture witness has settled material cost")
+	var alt := DupreAiBrain.CheckedDefense.new()
+	alt.checker = hit.checker; alt.captures_checker = true
+	alt.capturer = "queen"; alt.capture_square = Vector2i(1,2)
+	alt.majors = hit.majors; alt.king_id = "king"; alt.king_hp = 2
+	alt.observe_child([king, queen, rook, knight])
+	check(not alt.ready, "checker that survived the supposed capture does not qualify")
+	queen.coordinate = Vector2i(0,3)
+	alt.observe_child([king, queen, rook])
+	check(not alt.ready, "checker disappearing elsewhere is not a landed capture")
+	queen.coordinate = alt.capture_square
+	alt.observe_child([king, queen, rook])
+	var best := {"checked_defense":hit,"forcing_coverage_complete":true,"direct_defense":Vector2i.ZERO}
+	var rescue := {"checked_defense":alt,"screen_status":DupreAiBrain.ScreenStatus.READY,"direct_defense":Vector2i.ZERO,
+		"fallback_risk":DupreAiBrain.FallbackRisk.CLEAR,"forcing_coverage_complete":true,"known_loss":0.0,
+		"reply_scores":{0:1.0},"reply_lower_bounds":{}}
+	var ordered: Array[Dictionary] = [best,rescue]
+	for pair in [["screen_status", DupreAiBrain.ScreenStatus.INCOMPLETE], ["forcing_coverage_complete",false],
+			["fallback_risk",DupreAiBrain.FallbackRisk.UNCERTAIN], ["direct_defense",Vector2i(1,1)],
+			["known_loss",8.0], ["reply_scores",{}], ["reply_lower_bounds",{1:1.0}]]:
+		var saved = rescue[pair[0]]
+		rescue[pair[0]] = pair[1]
+		check(is_same(brain._prefer_checker_capture(best,ordered),best), "capture veto: " + str(pair[0]))
+		rescue[pair[0]] = saved
+	check(is_same(brain._prefer_checker_capture(best,ordered),rescue), "credible alternative among equally eligible king defenses")
+	alt.observe_reply(reply, lookup, lost_rook, false, false)
+	check(alt.unsafe_reply and is_same(brain._prefer_checker_capture(best,ordered),best), "losing a major after the checker capture vetoes it")
+	pieces.rook = rook
+	alt.unsafe_reply = false
+	king.current_hp = 1
+	alt.observe_reply(reply, lookup, lost_rook, false, false)
+	check(alt.unsafe_reply and is_same(brain._prefer_checker_capture(best,ordered),best), "observed king damage vetoes saving material")
+
+
+func _collateral_recorded(brain: ReplyBudgetBrain, cpu: ChessCpuPlayer, model: ChessBoardModel) -> void:
+	var pos := ChessPositionCodec.from_json(FileAccess.get_file_as_string("res://tests/fixtures/dupre_replay/wraith_collateral_frame42.json")).position as ChessPosition
+	if not check(model.load_position(pos), "Wraith frame 42 loads"): return
+	var before := model.position_revision
+	var expected_work := []
+	brain.max_reply_leaves = -1
+	for setting in [false,true]:
+		brain.collateral_rescue_enabled = setting
+		cpu.set_random_seed(1)
+		brain.reply_budget = 90
+		var thought = await cpu.think()
+		if not check(thought != null, "Wraith returns a decision"): return
+		var c: Dictionary = thought.candidates.filter(func(row): return row.selected)[0]
+		check(thought.search_profile.unverified_selection, "a partial rescue is not promoted to exact")
+		if setting:
+			check(c.action.from == [2,4] and c.action.target == [4,6] and c.get("avoided_collateral",{}).get("taker") == "piece_23",
+				"capture the granted pawn only with the actual queen-loss witness")
+		else:
+			check(c.action.from == [4,1] and c.action.target == [7,4], "reference fallback takes the nonlethal hit")
+		var work := [thought.search_profile.core_resolution_count,thought.search_profile.legal_action_generation_count]
+		if setting: check(work == expected_work, "equal-work choice uses no additional resolutions or legal-action passes")
+		expected_work = work
+	check(model.position_revision == before and model.find_piece_by_id("piece_23").coordinate == Vector2i(4,6), "no speculative move leaked to live board")
+
+
+func _collateral_boundaries(brain: DupreAiBrain) -> void:
+	var hit := DupreAiBrain.CollateralRescue.new()
+	hit.attacker = "taker"
+	hit.major = "queen"
+	var capture := DupreAiBrain.CollateralRescue.new()
+	capture.attacker = hit.attacker
+	capture.major = hit.major
+	capture.ready = true
+	capture.rescue = true
+	var best := {"collateral":[hit], "candidate_reason":&"king_attack","fallback_risk":DupreAiBrain.FallbackRisk.UNCERTAIN,
+		"forcing_replies_evaluated":3}
+	var alt := {"collateral":[capture],"screen_status":DupreAiBrain.ScreenStatus.READY,"fallback_risk":best.fallback_risk,
+		"known_loss":0.0,"forcing_replies_evaluated":3,"forcing_coverage_complete":false,"reply_scores":{0:1.0}}
+	var both: Array[Dictionary] = [best,alt]
+	check(is_same(brain._prefer_collateral_rescue(best,both), best), "no capture witness: keep king damage")
+	hit.witness = {"major":"queen"}
+	for pair in [["screen_status",DupreAiBrain.ScreenStatus.INCOMPLETE],["fallback_risk",DupreAiBrain.FallbackRisk.CLEAR],
+			["known_loss",1.0],["forcing_replies_evaluated",2],["reply_scores",{}]]:
+		var saved = alt[pair[0]]
+		alt[pair[0]] = pair[1]
+		check(is_same(brain._prefer_collateral_rescue(best,both), best), "collateral veto: " + str(pair[0]))
+		alt[pair[0]] = saved
+	for pair in [["unsafe",true],["ready",false],["attacker","someone_else"],["major","different_rook"]]:
+		var saved = capture.get(pair[0])
+		capture.set(pair[0],pair[1])
+		check(is_same(brain._prefer_collateral_rescue(best,both), best), "need positive evidence: " + str(pair[0]))
+		capture.set(pair[0],saved)
+	check(is_same(brain._prefer_collateral_rescue(best,both), alt), "equally screened capture of the actual taker can win a fallback")
+	best.candidate_reason = &"king_counterattack"
+	check(is_same(brain._prefer_collateral_rescue(best,both), best), "never override an emergency counterattack")
+
+	var state := ChessCoreState.new()
+	var enemy := ChessCorePiece.new()
+	enemy.color = "white"
+	enemy.piece_id = "enemy"
+	enemy.type_id = &"classic_king"
+	enemy.current_hp = 3
+	state.pieces_by_id[enemy.piece_id] = enemy
+	var line := DupreAiBrain.CollateralRescue.ExchangeLine.new()
+	line.target_king = enemy.piece_id
+	line.kingside = "black"
+	line.initial_balance = 0
+	line.minimum_loss = 3
+	line.balance = func(_pieces, _color): return -9
+	line.observe(state)
+	check(not line.compensated, "a settled queen loss stays on the table")
+	line.balance = func(_pieces, _color): return -1
+	line.observe(state)
+	check(line.compensated, "a searched answer recovering material preserves the attack")
+	line.compensated = false
+	line.balance = func(_pieces, _color): return -9
+	enemy.current_hp = 1
+	line.observe(state)
+	check(line.compensated, "a searched continuation into lethal range preserves the race")
+	enemy.current_hp = 3
+	state.battle_over = true
+	state.battle_result = "black"
+	line.compensated = false
+	line.observe(state)
+	check(line.compensated, "a winning continuation is not a blunder")
 
 
 func check(ok: bool, message: String) -> bool:

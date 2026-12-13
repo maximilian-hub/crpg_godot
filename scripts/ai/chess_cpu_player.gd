@@ -501,13 +501,17 @@ func _projected_king_threat_count(action: ChessPrimaryAction) -> int:
 
 func _king_threat_count(king: ModelPiece, king_coordinate: Vector2i, board: Dictionary) -> int:
 	var threats := 0
+	var reuse_view := brain is DupreBrain and (brain as DupreBrain).reuse_king_threat_view
+	var view: ChessAttackPosition
 	for coordinate in board:
 		var piece = board[coordinate]
 		if not piece is ModelPiece or piece.color == king.color:
 			continue
 		if king is RhetoricianKing and _is_adjacent(coordinate, king_coordinate):
 			continue
-		if _piece_attacks_square(piece, coordinate, king_coordinate, board):
+		if reuse_view and view == null:
+			view = _new_attack_position(board)
+		if _piece_attacks_square(piece, coordinate, king_coordinate, board, view):
 			threats += 1
 			continue
 		if piece is ArakneKing and piece.is_active_ability_ready() and _is_adjacent(coordinate, king_coordinate):
@@ -622,10 +626,21 @@ func _current_board_state() -> Dictionary:
 	return result
 
 
-func _piece_attacks_square(piece: ModelPiece, origin: Vector2i, target: Vector2i, board: Dictionary) -> bool:
+func _new_attack_position(board: Dictionary) -> ChessAttackPosition:
 	var board_size := Vector2i(model.board.size(), model.board[0].size() if not model.board.is_empty() else 0)
-	var position := ChessAttackPosition.from_occupancy(board_size, board)
-	return piece.can_directly_attack_square(origin, target, position)
+	return ChessAttackPosition.from_occupancy(board_size, board)
+
+
+func _piece_attacks_square(piece: ModelPiece, origin: Vector2i, target: Vector2i, board: Dictionary, view: ChessAttackPosition = null) -> bool:
+	if view == null:
+		return piece.can_directly_attack_square(origin, target, _new_attack_position(board))
+	# One converted piece may occupy several footprint squares. The direct
+	# query sets its origin; don't leak that origin into the next query.
+	var converted: ChessCorePiece = view.get_core_occupancy()[origin]
+	var original := converted.coordinate
+	var attacks := piece.can_directly_attack_square(origin, target, view)
+	converted.coordinate = original
+	return attacks
 
 
 func _charge_attacks_square(origin: Vector2i, target: Vector2i, board: Dictionary) -> bool:

@@ -40,6 +40,11 @@ static func from_search_profile(profile: Dictionary) -> Dictionary:
 	}
 	for key in COUNTER_KEYS:
 		result[String(key)] = int(profile.get(key, 0))
+	# Absent in older recordings and other brains; don't report unknowns as zero.
+	if profile.has("quiescence_bounds_enabled"):
+		result["quiescence_bounds_enabled"] = bool(profile.quiescence_bounds_enabled)
+		for key in ["covered_reply_count", "exact_reply_score_count", "bounded_reply_count", "omitted_quiescence_extensions"]:
+			result[key] = int(profile.get(key, 0))
 	for key in TIME_KEYS:
 		result[String(key)] = int(profile.get(key, 0))
 	var resolution_by_kind = profile.get("resolution_by_action_kind", {})

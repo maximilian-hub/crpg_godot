@@ -17,6 +17,47 @@ def example():
 
 
 class ReviewTests(unittest.TestCase):
+    def test_completion_results(self):
+        """Optional integrity check, deliberately independent of timer thresholds."""
+        import os
+        from compare_dupre_completion import CASES, summarize
+        folder = os.environ.get("DUPRE_COMPLETION_RESULTS")
+        if not folder:
+            self.skipTest("set DUPRE_COMPLETION_RESULTS to a completed six-fixture run")
+        rows = summarize(Path(folder))
+        self.assertEqual(len(rows), len(CASES)*2)
+        for row in rows:
+            self.assertEqual(len(row["samples"]), 3)
+            for s in row["samples"]:
+                self.assertEqual(s["audit"]["unsettled"], 0)
+                self.assertFalse(s["audit"]["loss"], row["case"])
+                self.assertEqual(len(s["audit"]["floor"]), 4)
+                if s["verified"]:
+                    self.assertGreaterEqual(s["first_exact_usec"], 0)
+                    selected, = [r for r in s["roots"] if r["selected"]]
+                    self.assertEqual(selected["phase"], "complete")
+                    self.assertEqual(*selected["replies"])
+        for n, _, _ in CASES[:4]:
+            a, b = [json.loads((Path(folder)/f"{n}.fixed.{arm}.json").read_text())
+                    for arm in ("breadth", "incumbent")]
+            self.assertEqual(a["legal"], b["legal"])
+            for r in (a, b):
+                self.assertEqual(len(r["trace"]), 32)
+                self.assertTrue(all(t["valid"] and t["complete"] for t in r["trace"]))
+
+    def test_completion_fixture_corpus(self):
+        from compare_dupre_completion import CASES, load_case
+        for case in CASES:
+            with self.subTest(case=case):
+                fx = load_case(*case)
+                ctx = fx["review_context"]
+                self.assertEqual(fx["position"]["current_turn"], "black")
+                self.assertIsInstance(ctx["settled_history"], list)
+                self.assertLessEqual(len(ctx["settled_history"]), 12)
+                self.assertTrue(ctx["own_actions"])
+                self.assertTrue(int(ctx["rng_state"]))
+                self.assertEqual(ctx["settings"]["think_seconds"], 5 if case[0] == "charge" else 7)
+
     def test_schedule_replay(self):
         """Optional integration check against a default paired scheduling run."""
         import os

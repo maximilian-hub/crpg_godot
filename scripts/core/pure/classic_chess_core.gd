@@ -197,9 +197,15 @@ static func analysis_actions(state: ChessCoreState, color: String) -> Array[Ches
 	return _collect_actions(state, color, false)
 
 
+## Score-only visitors get the very same accepted paths and ability targets,
+## once per piece/kind. Synchronous read-only: never edit or retain the batch.
+static func visit_analysis_batches(state: ChessCoreState, color: String, visit: Callable) -> void:
+	_collect_actions(state, color, false, visit)
+
+
 ## The turn-pass check needs only the first witness. Keep its legality, path
 ## handling and ability enumeration identical to a normal full query.
-static func _collect_actions(state: ChessCoreState, color: String, first_only: bool) -> Array[ChessCoreAction]:
+static func _collect_actions(state: ChessCoreState, color: String, first_only: bool, visit := Callable()) -> Array[ChessCoreAction]:
 	var result: Array[ChessCoreAction] = []
 	if state == null or state.battle_over or state.pending_choice != null or color not in ["white", "black"]:
 		return result
@@ -228,7 +234,9 @@ static func _collect_actions(state: ChessCoreState, color: String, first_only: b
 			if not path.is_empty() and not _rhetorician_attack_blocked(state, piece, path.back()):
 				accepted_paths.append(path)
 		movement_paths = accepted_paths
-		if piece.type_id == &"arakne_king":
+		if visit.is_valid():
+			visit.call(piece, ChessCoreAction.Kind.MOVE, movement_paths)
+		elif piece.type_id == &"arakne_king":
 			for path in movement_paths:
 				var action := ChessCoreAction.new()
 				action.piece_id = piece.piece_id
@@ -251,7 +259,11 @@ static func _collect_actions(state: ChessCoreState, color: String, first_only: b
 				if first_only: return result
 		var rules = ChessCoreKingRules.for_type(piece.type_id)
 		if rules != null and _ability_ready(state, piece):
-			for target in rules.active_targets(state, piece):
+			var targets: Array = rules.active_targets(state, piece)
+			if visit.is_valid():
+				visit.call(piece, ChessCoreAction.Kind.ACTIVE_ABILITY, targets)
+				continue
+			for target in targets:
 				var action := ChessCoreAction.new()
 				action.kind = ChessCoreAction.Kind.ACTIVE_ABILITY
 				action.piece_id = piece.piece_id

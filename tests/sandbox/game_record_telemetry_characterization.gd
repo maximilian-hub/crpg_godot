@@ -25,6 +25,10 @@ func _ready() -> void:
 		"large_debug_payload": PackedStringArray(Array(range(200)).map(func(index): return "diagnostic-%d" % index)),
 	}
 	var compact := Telemetry.from_search_profile(profile)
+	_check(not compact.has("exact_reply_score_count"), "older profiles do not fabricate proof accounting", failures)
+	profile.merge({"quiescence_bounds_enabled":true, "covered_reply_count":119, "exact_reply_score_count":89,
+		"bounded_reply_count":30, "omitted_quiescence_extensions":67})
+	compact = Telemetry.from_search_profile(profile)
 	_check(compact.version == 1 and compact.budget_usec == 5000000 and compact.evaluated_reply_count == 120, "compact telemetry preserves stable budget and throughput counters", failures)
 	_check(compact.unverified and compact.selected_status == "breadth_fallback" and not compact.has("large_debug_payload"), "compact telemetry retains correctness status without arbitrary diagnostics", failures)
 	var telemetry_started := Time.get_ticks_usec()
@@ -44,6 +48,10 @@ func _ready() -> void:
 	var record := ChessGameRecord.new()
 	record.frames = [{"position": model.capture_position(), "label": "baseline", "kind": &"baseline", "action": {}, "selections": [], "ai": {"performance": compact}, "context": {}}]
 	var encoded := RecordCodec.to_dictionary(record)
+	var saved: Dictionary = encoded.frames[0].ai.performance
+	_check(saved.quiescence_bounds_enabled and saved.covered_reply_count == saved.exact_reply_score_count + saved.bounded_reply_count
+		and saved.bounded_reply_count == 30 and saved.omitted_quiescence_extensions == 67,
+		"replay export retains the exact/bounded distinction independently of evaluation attempts", failures)
 	_check(int(encoded.version) == 2 and encoded.performance_summary.turns == 1, "record schema v2 embeds a derived match performance summary", failures)
 	var legacy := encoded.duplicate(true)
 	legacy.version = 1

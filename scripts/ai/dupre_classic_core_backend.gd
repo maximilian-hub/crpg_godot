@@ -26,6 +26,19 @@ const RHETORICIAN_SOCRATIC_TURN_VALUE := 8.0
 enum SummonUse { ACTIVE_EXTENSION, REPLY_CLASS, RAISE_DEAD }
 
 
+# Owned by one reply-list build, not by the board or the brain. The settled
+# child is read-only throughout that build, including between batch yields.
+class SummonReplyFacts:
+	var source: ChessCoreState
+	var side := ""
+	var king: ChessCorePiece
+	var before_attackers := 0
+	var pressure_targets: Array[ChessCorePiece] = []
+
+	func _init(state: ChessCoreState) -> void:
+		source = state
+
+
 static func action_for_descriptor(state: ChessCoreState, descriptor: Dictionary) -> ChessCoreAction:
 	if state == null: return null
 	var piece := state.piece_by_id(String(descriptor.get("piece_id", "")))
@@ -77,27 +90,91 @@ static func resolve(state: ChessCoreState, descriptor: Dictionary) -> ChessCoreS
 	return result
 
 
-static func ordered_replies(state: ChessCoreState) -> Array[Dictionary]:
+static func ordered_replies(state: ChessCoreState, trace := Callable(), reuse_summon_facts := true) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var actions := _analysis_actions(state, state.current_turn)
-	for index in range(actions.size()):
+	if trace.is_valid(): trace.call(&"root_reply_generation")
+	var actions := reply_actions(state)
+	if trace.is_valid(): trace.call(&"root_reply_classification")
+	append_reply_batch(state, actions, 0, actions.size(), result, SummonReplyFacts.new(state) if reuse_summon_facts else null)
+	if trace.is_valid(): trace.call(&"root_reply_sort")
+	sort_replies(result)
+	return result
+
+
+static func reply_actions(state: ChessCoreState) -> Array[ChessCoreAction]:
+	return _analysis_actions(state, state.current_turn)
+
+
+static func append_reply_batch(state: ChessCoreState, actions: Array[ChessCoreAction], begin: int, end: int, result: Array[Dictionary], summon_facts: SummonReplyFacts = null) -> void:
+	for index in range(begin, end):
 		var action: ChessCoreAction = actions[index]
-		var reply_class := _reply_class(state, action)
+		var reply_class := _reply_class(state, action, summon_facts)
 		var descriptor := describe(action)
 		descriptor["reply_class"] = reply_class
 		descriptor["forcing"] = reply_class > 0
 		descriptor["priority"] = float(reply_class * 10000) + _reply_priority(state, action)
 		descriptor["index"] = index
 		result.append(descriptor)
+
+
+static func sort_replies(result: Array[Dictionary]) -> void:
 	result.sort_custom(func(a: Dictionary, b: Dictionary):
 		if not is_equal_approx(float(a.priority), float(b.priority)): return float(a.priority) > float(b.priority)
 		return int(a.index) < int(b.index)
 	)
-	return result
 
 
-static func evaluate_static(state: ChessCoreState, perspective: String, tactical_detail := true, generate_actions := true, endgame_policy_enabled := true, endgame_technique_enabled := true) -> Dictionary:
+## Development-only, per-decision. Timers run only on explicitly profiled follow-ups.
+class LeafProfile:
+	var usec := {}
+	var calls := 0
+	var terminal := 0
+	var action_count := 0
+	var objects := 0
+	func mark(phase: StringName, start: int) -> int:
+		var now := Time.get_ticks_usec()
+		usec[phase] = int(usec.get(phase, 0)) + now - start
+		return now
+
+
+## Counts paths (not unique destinations); never used by a caller that needs
+## executable actions, even if the current position appears quiet.
+class LeafActions:
+	var state: ChessCoreState
+	var king: ChessCorePiece
+	var count := 0
+	var lethal := false
+
+	func _init(board: ChessCoreState, defender: String) -> void:
+		state = board
+		for p in board.pieces:
+			if p.color == defender and p.is_king():
+				king = p
+				break
+		lethal = king == null
+
+	func accept(attacker: ChessCorePiece, kind: int, batch: Array) -> void:
+		count += batch.size()
+		if lethal or not DupreClassicCoreBackend._eligible_lethal_hit(attacker, kind, king.current_hp): return
+		for item in batch:
+			var target: Vector2i = item.back() if kind == ChessCoreAction.Kind.MOVE else item
+			if DupreClassicCoreBackend._lethal_hit_lands(state, attacker, kind, target, king):
+				lethal = true
+				return
+
+	func collect(color: String) -> void:
+		var metrics := state.performance_metrics
+		var timed := metrics != null and metrics.detailed_analysis_enabled
+		var started := Time.get_ticks_usec() if timed else 0
+		ClassicChessCore.visit_analysis_batches(state, color, accept)
+		if timed: metrics.record_analysis_actions(Time.get_ticks_usec() - started, count, false)
+
+
+static func evaluate_static(state: ChessCoreState, perspective: String, tactical_detail := true, generate_actions := true, endgame_policy_enabled := true, endgame_technique_enabled := true, profile: LeafProfile = null, score_only := false) -> Dictionary:
+	var tick := Time.get_ticks_usec() if profile != null else 0
+	if profile != null: profile.calls += 1
 	if state.battle_over:
+		if profile != null: profile.terminal += 1
 		return {"score": terminal_score(state, perspective), "own_actions": [], "enemy_actions": []}
 	var enemy := _other_color(perspective)
 	var score := 0.0
@@ -131,10 +208,22 @@ static func evaluate_static(state: ChessCoreState, perspective: String, tactical
 				score += swallowed_value if String(swallowed.get("color", "")) == perspective else -swallowed_value
 	var own_actions: Array[ChessCoreAction] = []
 	var enemy_actions: Array[ChessCoreAction] = []
-	if generate_actions:
+	if profile != null: tick = profile.mark(&"material", tick)
+	var own: LeafActions
+	var opposing: LeafActions
+	if generate_actions and score_only:
+		own = LeafActions.new(state, enemy)
+		opposing = LeafActions.new(state, perspective)
+		own.collect(perspective)
+		opposing.collect(enemy)
+	elif generate_actions:
 		own_actions = _analysis_actions(state, perspective)
 		enemy_actions = _analysis_actions(state, enemy)
-	score += float(own_actions.size() - enemy_actions.size()) * 0.1
+	score += float(own.count - opposing.count if own != null else own_actions.size() - enemy_actions.size()) * 0.1
+	if profile != null:
+		profile.action_count += own.count + opposing.count if own != null else own_actions.size() + enemy_actions.size()
+		profile.objects += own_actions.size() + enemy_actions.size()
+		tick = profile.mark(&"mobility", tick)
 	if tactical_detail:
 		for piece in state.pieces:
 			if piece.is_king() or _material_value(piece) < 5.0: continue
@@ -143,8 +232,11 @@ static func evaluate_static(state: ChessCoreState, perspective: String, tactical
 				score += -penalty if piece.color == perspective else penalty
 		score -= float(king_attackers(state, perspective).size()) * 25.0
 		score += float(king_attackers(state, enemy).size()) * 25.0
-	if generate_actions and _has_lethal_action(state, enemy_actions, perspective): score -= 500.0
-	if generate_actions and _has_lethal_action(state, own_actions, enemy): score += 500.0
+	if profile != null: tick = profile.mark(&"threats", tick)
+	if generate_actions:
+		if (opposing.lethal if opposing != null else _has_lethal_action(state, enemy_actions, perspective)): score -= 500.0
+		if (own.lethal if own != null else _has_lethal_action(state, own_actions, enemy)): score += 500.0
+	if profile != null: tick = profile.mark(&"lethal", tick)
 	score += _minotaur_evaluation_bonus(state, perspective)
 	score += _arc_mortar_evaluation_bonus(state, perspective)
 	for entity in state.autonomous_entities:
@@ -154,8 +246,10 @@ static func evaluate_static(state: ChessCoreState, perspective: String, tactical
 	score += _wraith_evaluation_bonus(state, perspective)
 	score += _archer_evaluation_bonus(state, perspective)
 	score += _slime_evaluation_bonus(state, perspective)
+	if profile != null: tick = profile.mark(&"king_features", tick)
 	var endgame := EndgamePolicy.analyze_core(state, perspective, endgame_technique_enabled) if endgame_policy_enabled and non_pawn_material < EndgamePolicy.ENDGAME_BLEND_START else EndgamePolicy.middlegame_analysis(material_balance, total_material, non_pawn_material)
 	score += float(endgame.score)
+	if profile != null: profile.mark(&"endgame", tick)
 	return {"score": score, "own_actions": own_actions, "enemy_actions": enemy_actions, "endgame": endgame}
 
 
@@ -241,7 +335,7 @@ static func terminal_score(state: ChessCoreState, perspective: String) -> float:
 	return -1000000.0
 
 
-static func _reply_class(state: ChessCoreState, action: ChessCoreAction) -> int:
+static func _reply_class(state: ChessCoreState, action: ChessCoreAction, summon_facts: SummonReplyFacts = null) -> int:
 	var action_piece := state.piece_by_id(action.piece_id)
 	if action_piece != null and action_piece.type_id == &"archer_king":
 		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
@@ -250,7 +344,7 @@ static func _reply_class(state: ChessCoreState, action: ChessCoreAction) -> int:
 		if draw_target != null and draw_target.color != action.color:
 			return 1 if draw_target.is_king() or _material_value(draw_target) >= 5.0 else 0
 	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and action_piece != null and action_piece.type_id == &"necromancer_king":
-		return 1 if _assess_summon(state, action_piece, action.target, SummonUse.REPLY_CLASS).forcing else 0
+		return 1 if _assess_summon(state, action_piece, action.target, SummonUse.REPLY_CLASS, summon_facts).forcing else 0
 	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and action_piece != null and action_piece.type_id == &"minotaur_king":
 		return 3 if _minotaur_charge_is_forcing(state, action_piece, action.target) else 2
 	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and action_piece != null and action_piece.type_id == &"quarterly_initiative_king":
@@ -481,16 +575,20 @@ static func _has_lethal_action(state: ChessCoreState, actions: Array[ChessCoreAc
 	if king == null: return true
 	for action in actions:
 		var attacker := state.piece_by_id(action.piece_id)
-		if attacker == null: continue
-		if attacker.type_id == &"leviathan_king" and action.kind == ChessCoreAction.Kind.MOVE:
-			if king in LeviathanCoreRules.contacts(state, attacker, action.target) and king.current_hp <= attacker.attack_power: return true
-			continue
-		if state.occupant(action.target) != king: continue
-		if action.kind == ChessCoreAction.Kind.MOVE and attacker.type_id != &"archer_king" and attacker.attack_power >= king.current_hp: return true
-		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
-			if attacker.type_id == &"arakne_king" and king.current_hp <= 2: return true
-			if attacker.type_id == &"minotaur_king" and king.current_hp <= 2: return true
+		if attacker != null and _eligible_lethal_hit(attacker, action.kind, king.current_hp) and _lethal_hit_lands(state, attacker, action.kind, action.target, king): return true
 	return false
+
+
+## Dupre's existing scoring heuristic, not a new game rule or victory proof.
+static func _eligible_lethal_hit(attacker: ChessCorePiece, kind: int, hp: int) -> bool:
+	if kind == ChessCoreAction.Kind.MOVE: return attacker.type_id != &"archer_king" and attacker.attack_power >= hp
+	return kind == ChessCoreAction.Kind.ACTIVE_ABILITY and hp <= 2 and attacker.type_id in [&"arakne_king", &"minotaur_king"]
+
+
+static func _lethal_hit_lands(state: ChessCoreState, attacker: ChessCorePiece, kind: int, target: Vector2i, king: ChessCorePiece) -> bool:
+	if attacker.type_id == &"leviathan_king" and kind == ChessCoreAction.Kind.MOVE:
+		return king in LeviathanCoreRules.contacts(state, attacker, target)
+	return state.occupant(target) == king
 
 
 static func _material_value(piece: ChessCorePiece) -> float:
@@ -611,7 +709,7 @@ static func _quarterly_grant_targets(state: ChessCoreState, recipient: ChessCore
 	return result
 
 
-static func _assess_summon(state: ChessCoreState, necromancer: ChessCorePiece, target: Vector2i, use: SummonUse) -> Dictionary:
+static func _assess_summon(state: ChessCoreState, necromancer: ChessCorePiece, target: Vector2i, use: SummonUse, facts: SummonReplyFacts = null) -> Dictionary:
 	if target.x == (0 if necromancer.color == "white" else 7) or state.occupant(target) != null:
 		return {"score": -100000.0, "forcing": false}
 	var pawn := ChessCorePiece.new()
@@ -624,19 +722,40 @@ static func _assess_summon(state: ChessCoreState, necromancer: ChessCorePiece, t
 	var before_attackers := 0
 	var after_attackers := 0
 	var own_king: ChessCorePiece
-	for piece in state.pieces:
-		if piece.color == necromancer.color and piece.is_king(): own_king = piece; break
-	if own_king != null:
-		before_attackers = _tactical_attackers(state, own_king.coordinate, _other_color(necromancer.color)).size()
+	var reuse := use == SummonUse.REPLY_CLASS and facts != null and facts.source == state
+	if reuse:
+		if facts.side != necromancer.color:
+			facts.side = necromancer.color
+			facts.king = null
+			facts.pressure_targets.clear()
+			for piece in state.pieces:
+				if piece.color == facts.side:
+					if facts.king == null and piece.is_king(): facts.king = piece
+				elif piece.is_king() or _material_value(piece) >= 5.0:
+					facts.pressure_targets.append(piece)
+			facts.before_attackers = _tactical_attackers(state, facts.king.coordinate, _other_color(facts.side)).size() if facts.king != null else 0
+		own_king = facts.king
+		before_attackers = facts.before_attackers
+	else:
+		for piece in state.pieces:
+			if piece.color == necromancer.color and piece.is_king(): own_king = piece; break
+		if own_king != null:
+			before_attackers = _tactical_attackers(state, own_king.coordinate, _other_color(necromancer.color)).size()
+	# In forcing-only mode, no projected count can be smaller than zero.
+	# When under attack we still check ALL opposing geometry, not just the
+	# original direct attackers: Archer and other special mechanics differ.
+	if own_king != null and (not reuse or before_attackers > 0):
 		for piece in state.pieces:
 			if piece.color != necromancer.color and ClassicChessCore.geometrically_attacks_in_occupancy(piece, piece.coordinate, own_king.coordinate, occupancy): after_attackers += 1
 	var forcing := after_attackers < before_attackers
 	var score := 1.0 + float(before_attackers - after_attackers) * 25.0
 	if use != SummonUse.RAISE_DEAD:
 		if forcing and use == SummonUse.REPLY_CLASS: return {"forcing": true}
-		for piece in state.pieces:
-			if piece.color == necromancer.color: continue
-			if use == SummonUse.REPLY_CLASS and not piece.is_king() and _material_value(piece) < 5.0: continue
+		var targets := facts.pressure_targets if reuse else state.pieces
+		for piece in targets:
+			if not reuse:
+				if piece.color == necromancer.color: continue
+				if use == SummonUse.REPLY_CLASS and not piece.is_king() and _material_value(piece) < 5.0: continue
 			if ClassicChessCore.geometrically_attacks_in_occupancy(pawn, target, piece.coordinate, occupancy):
 				if use == SummonUse.REPLY_CLASS: return {"forcing": true}
 				forcing = forcing or piece.is_king() or _material_value(piece) >= 5.0

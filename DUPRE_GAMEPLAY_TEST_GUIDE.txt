@@ -14,6 +14,18 @@ are technically legal and safe, but feel pointless, unnatural, frustrating, or
 unfun. A small number of clearly explained examples is more useful than a large
 pile of unexplained game files.
 
+Do We Need New Games Right Now?
+-------------------------------
+
+No new batch is needed for the current review. Watching an old replay shows
+what Dupre did THEN. For analysis we can give TODAY'S Dupre the settled
+position just before that move and ask again. If the old blunder is gone,
+that's a useful success to protect. If rules have changed or some match
+history is missing, we'll label the comparison, not assume it's a repeat.
+
+Play at your usual settings. You don't need to replay a game at several
+speeds or leave your device thinking overnight; we can do that part offline.
+
 
 What Games to Save
 ------------------
@@ -42,7 +54,8 @@ annotate technical slowdowns; a varied collection supplies the comparison data.
 What Notes to Leave
 -------------------
 
-In the sandbox, navigate to the interesting settled turn and choose Flag Frame.
+In the sandbox, navigate to the settled frame that shows the move you mean
+(usually just AFTER Dupre played it), check the recorded action, and choose Flag Frame.
 Use Report Issue to attach the notes below directly to the exported game. The
 report screen automatically includes the exact frame, round, matchup, AI brain,
 seed, and recorded action.
@@ -99,15 +112,20 @@ can be watched continuously, paused after the current turn finishes animating,
 or stepped backward and forward by turn.
 
 
-Suggested Collection Mix
-------------------------
+What's Most Useful to Send Next?
+--------------------------------
 
-As a loose starting target, gather about 8–12 interesting games across:
+* A quiet turn with a clear alternative plan: “His rook went back again;
+  getting behind the passed pawn would have helped it promote.” These are
+  harder to identify from a score than a dropped queen.
+* An endgame where you can name what Dupre should convert or prevent, or a
+  special-king decision with a real trade: “That one king HP wasn't worth
+  the rook, because my king still had three HP and his rook was trapped.”
+* An unmistakable mistake that still happens on the current build, especially
+  with a new or changed mechanic. One example plus the opponent's punishing
+  reply is enough to start; no need for five copies of the same mistake.
+* A good move worth keeping. A loss where Dupre found a clever defense can
+  tell us just as much as a win.
 
-* Classic and special-king matchups.
-* Dupre playing White and Black.
-* Wins and losses.
-* Openings, middlegames, and at least a couple of endgames.
-
-Send games whenever they are ready. There is no need to wait for a complete
-batch before reviewing a particularly clear example.
+One original .crpggame with a flagged turn and a sentence about the alternative
+and its consequence is enough. Either color and either result are useful.

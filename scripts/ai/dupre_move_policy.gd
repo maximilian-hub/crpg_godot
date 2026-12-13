@@ -664,6 +664,21 @@ func is_survivable_king_counterattack(action: ChessPrimaryAction) -> bool:
 	return maximum_damage < king.current_hp and (maximum_damage == 0 or (captured != null and _piece_value(captured) >= 3.0))
 
 
+## Ryck normally vetoes Charge into an ally. Admit it to Dupre's ordinary
+## defense search only if it escapes an otherwise lethal direct attack.
+## This geometry is a nomination, never evidence that replies are safe.
+func is_emergency_allied_charge(action: ChessPrimaryAction) -> bool:
+	if action.kind != ChessPrimaryAction.Kind.ACTIVE_ABILITY or not action.piece is MinotaurKing:
+		return false
+	var ally: ModelPiece = model.board[action.target.x][action.target.y]
+	if ally == null or ally.color != color or ally.is_king or action.piece.color != color:
+		return false
+	for attacker in tactical_map.king_attackers(color):
+		if attacker.attack_power >= action.piece.current_hp:
+			return maximum_direct_king_damage_after(action) < action.piece.current_hp
+	return false
+
+
 func maximum_direct_king_damage_after(action: ChessPrimaryAction) -> int:
 	return direct_king_exposure_after(action).x
 
