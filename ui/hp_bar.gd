@@ -14,12 +14,21 @@ var current_hp := 4
 
 func _ready() -> void:
 	foreground.scale.x = _fill_width()
+	set_notify_transform(true)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED:
+		queue_redraw()
 
 func _draw() -> void:
 	var bar := background.transform * background.get_rect()
+	var pixels_per_unit := get_global_transform_with_canvas().x.length()
+	if is_zero_approx(pixels_per_unit):
+		return
+	var tick_size := Vector2(2.0 / pixels_per_unit, bar.size.y * 0.5)
 	for hp in range(1, max_hp):
 		var x := bar.position.x + bar.size.x * hp / max_hp
-		draw_line(Vector2(x, bar.position.y), Vector2(x, bar.end.y), DIVIDER_COLOR, 1.0)
+		draw_rect(Rect2(Vector2(x - tick_size.x * 0.5, bar.position.y), tick_size), DIVIDER_COLOR)
 
 func set_hp(hp: int, maxhp: int = -1) -> void:
 	if maxhp != -1 and maxhp != max_hp:
