@@ -360,7 +360,7 @@ static func attackers(state: ChessCoreState, target: Vector2i, color := "") -> A
 
 static func resolve_action(source: ChessCoreState, submitted: ChessCoreAction, emit_events := true) -> ChessCoreStepResult:
 	var resolution_started := Time.get_ticks_usec()
-	var result := _resolve_action_unprofiled(source, submitted, emit_events)
+	var result := _resolve_action_unprofiled(source, submitted, emit_events, resolution_started)
 	if source != null and source.performance_metrics != null and submitted != null:
 		var king_type: StringName = &""
 		var source_piece := source.piece_by_id(submitted.piece_id)
@@ -373,7 +373,7 @@ static func resolve_action(source: ChessCoreState, submitted: ChessCoreAction, e
 	return result
 
 
-static func _resolve_action_unprofiled(source: ChessCoreState, submitted: ChessCoreAction, emit_events := true) -> ChessCoreStepResult:
+static func _resolve_action_unprofiled(source: ChessCoreState, submitted: ChessCoreAction, emit_events: bool, started: int) -> ChessCoreStepResult:
 	if source == null or submitted == null:
 		return ChessCoreStepResult.rejected(source, "State and action are required.")
 	# Validate the submitted command directly. Enumerating every legal action here
@@ -391,7 +391,7 @@ static func _resolve_action_unprofiled(source: ChessCoreState, submitted: ChessC
 	):
 		return ChessCoreStepResult.rejected(source, "Action is not legal in this state.")
 	if submitted.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
-		return _resolve_active_ability(source, submitted, emit_events)
+		return _resolve_active_ability(source, submitted, emit_events, started)
 	# Legal paths already exclude this capture. Rechecking at the command
 	# boundary also rejects stale or forged actions after a transformation.
 	if submitted.kind == ChessCoreAction.Kind.MOVE and _rhetorician_attack_blocked(source, piece, submitted.target):
@@ -405,6 +405,8 @@ static func _resolve_action_unprofiled(source: ChessCoreState, submitted: ChessC
 		legal_move = submitted.path in legal_paths
 	if not legal_move:
 		return ChessCoreStepResult.rejected(source, "Action is not legal in this state.")
+	if source.performance_metrics != null and source.performance_metrics.transition_timing:
+		source.performance_metrics.end_span(&"move_validation", started)
 	var state := source.copy()
 	var result := ChessCoreStepResult.new()
 	result.state = state
@@ -413,10 +415,13 @@ static func _resolve_action_unprofiled(source: ChessCoreState, submitted: ChessC
 	state.resolution_context = {"action_owner": state.current_turn, "primary_piece_id": submitted.piece_id, "wraith_bonus_used": false}
 	piece = state.piece_by_id(submitted.piece_id)
 	var origin := piece.coordinate
+	var move_target := submitted.target
 	var target_piece := state.occupant(submitted.target)
 	var is_en_passant := piece.type_id == &"pawn" and target_piece == null and origin.y != submitted.target.y and _en_passant_victim(state, piece, submitted.target) != null
 	var is_castle := piece.is_king() and submitted.path.size() == 1 and _can_castle(state, piece, submitted.target)
-	if piece.type_id == &"leviathan_king":
+	if is_castle:
+		_resolve_castle(state, piece, submitted.target, result.events, emit_events)
+	elif piece.type_id == &"leviathan_king":
 		var advance := true
 		var hits: Array[String] = []
 		for victim in LeviathanCoreRules.contacts(state, piece, submitted.target):
@@ -434,18 +439,20 @@ static func _resolve_action_unprofiled(source: ChessCoreState, submitted: ChessC
 			for cell in ChessPieceCatalog.footprint(piece.type_id, submitted.target):
 				if cell not in old_cells:
 					_collect_archer_arrows(state, piece, cell, result.events, emit_events)
-	elif is_castle:
-		_resolve_castle(state, piece, submitted.target, result.events, emit_events)
 	elif submitted.path.size() == 2 and piece.type_id == &"arakne_king":
 		var intermediate: Vector2i = submitted.path[0]
 		state.move_piece(piece, intermediate)
 		piece.has_moved = true
 		_append_event(result.events, emit_events, &"piece_moved", {"piece_id": piece.piece_id, "from": origin, "to": intermediate})
 		_append_event(result.events, emit_events, &"piece_landed", {"piece_id": piece.piece_id, "from": origin, "to": intermediate})
-		_append_event(result.events, emit_events, &"skitter_step_started", {"piece_id": piece.piece_id, "from": intermediate, "to": submitted.target})
-		state.move_piece(piece, submitted.target)
-		_append_event(result.events, emit_events, &"piece_moved", {"piece_id": piece.piece_id, "from": intermediate, "to": submitted.target})
-		_append_event(result.events, emit_events, &"piece_landed", {"piece_id": piece.piece_id, "from": intermediate, "to": submitted.target})
+		_resolve_wraith_contact(state, piece, result.events, emit_events)
+		if piece.current_hp > 0:
+			_append_event(result.events, emit_events, &"skitter_step_started", {"piece_id": piece.piece_id, "from": intermediate, "to": submitted.target})
+			state.move_piece(piece, submitted.target)
+			_append_event(result.events, emit_events, &"piece_moved", {"piece_id": piece.piece_id, "from": intermediate, "to": submitted.target})
+			_append_event(result.events, emit_events, &"piece_landed", {"piece_id": piece.piece_id, "from": intermediate, "to": submitted.target})
+		else:
+			move_target = intermediate
 	elif is_en_passant:
 		var victim := _en_passant_victim(state, piece, submitted.target)
 		_commit_capture(state, piece, victim, submitted.target, victim.coordinate, result.events, emit_events)
@@ -462,14 +469,16 @@ static func _resolve_action_unprofiled(source: ChessCoreState, submitted: ChessC
 		_append_event(result.events, emit_events, &"piece_moved", {"piece_id": piece.piece_id, "from": origin, "to": submitted.target})
 		_append_event(result.events, emit_events, &"piece_landed", {"piece_id": piece.piece_id, "from": origin, "to": submitted.target})
 		_collect_archer_arrows(state, piece, submitted.target, result.events, emit_events)
-	state.last_move = {"piece_id": piece.piece_id, "piece_type": piece.type_id, "piece_color": piece.color, "from": origin, "to": submitted.target}
+	if piece.current_hp > 0 and (piece.coordinate != origin or submitted.path.size() == 2):
+		_resolve_wraith_contact(state, piece, result.events, emit_events)
+	state.last_move = {"piece_id": piece.piece_id, "piece_type": piece.type_id, "piece_color": piece.color, "from": origin, "to": move_target}
 	if piece.type_id in [&"bone_pawn", &"slime_pawn"] and state.piece_by_id(piece.piece_id) != null and _is_terminal_rank(piece):
 		_destroy_piece(state, piece, piece.coordinate, result.events, emit_events)
 	if not state.defeated_king_colors.is_empty():
 		_complete_battle(state, result.events, emit_events)
 		result.status = ChessCoreStepResult.Status.COMPLETED
 		return result
-	if piece.type_id == &"pawn" and piece.coordinate.x == (0 if piece.color == "white" else 7):
+	if piece.type_id == &"pawn" and piece.current_hp > 0 and _is_terminal_rank(piece):
 		var choice := ChessCoreChoice.new()
 		choice.kind = &"promotion"
 		choice.piece_id = piece.piece_id
@@ -500,12 +509,7 @@ static func _resolve_archer_attack(state: ChessCoreState, archer: ChessCorePiece
 
 
 static func _resolve_archer_volley(state: ChessCoreState, archer: ChessCorePiece, events: Array[ChessCoreEvent], emit_events: bool) -> void:
-	var enemy_color := "black" if archer.color == "white" else "white"
-	var rear_rank := 7 if enemy_color == "white" else 0
-	var furthest_rank := ArcherCoreRules.volley_front_rank(state.occupancy, enemy_color)
-	var candidates: Array[Vector2i] = []
-	for row in range(mini(rear_rank, furthest_rank), maxi(rear_rank, furthest_rank) + 1):
-		for column in range(8): candidates.append(Vector2i(row, column))
+	var candidates := ArcherCoreRules.volley_candidates(state.occupancy, archer.color, archer.coordinate)
 	var rng := RandomNumberGenerator.new()
 	rng.state = int(state.random_states.get(&"archer_volley", 0))
 	var targets: Array[Vector2i] = []
@@ -549,11 +553,13 @@ static func _cancel_archer_draw(archer: ChessCorePiece, events: Array[ChessCoreE
 	_append_event(events, emit_events, &"archer_state_changed", {"piece_id": archer.piece_id, "state": &"idle", "message": message})
 
 
-static func _resolve_active_ability(source: ChessCoreState, submitted: ChessCoreAction, emit_events: bool) -> ChessCoreStepResult:
+static func _resolve_active_ability(source: ChessCoreState, submitted: ChessCoreAction, emit_events: bool, started: int) -> ChessCoreStepResult:
 	var source_piece := source.piece_by_id(submitted.piece_id)
 	var rules = ChessCoreKingRules.for_type(source_piece.type_id) if source_piece != null else null
 	if rules == null or not submitted.path.is_empty() or not _ability_ready(source, source_piece) or submitted.target not in rules.active_targets(source, source_piece):
 		return ChessCoreStepResult.rejected(source, "Active ability is not legal in this state.")
+	if source.performance_metrics != null and source.performance_metrics.transition_timing:
+		source.performance_metrics.end_span(&"ability_validation", started)
 	var state := source.copy()
 	var result := ChessCoreStepResult.new()
 	result.state = state
@@ -619,9 +625,10 @@ static func _resolve_active_ability(source: ChessCoreState, submitted: ChessCore
 		var released := _release_engulfed_piece(state, piece, submitted.target, result.events, emit_events)
 		if released == null:
 			return ChessCoreStepResult.rejected(source, "The engulfed piece cannot be released there.")
+		_resolve_wraith_contact(state, released, result.events, emit_events)
 		if released.type_id in [&"bone_pawn", &"slime_pawn"] and _is_terminal_rank(released):
 			_destroy_piece(state, released, released.coordinate, result.events, emit_events)
-		if released.type_id == &"pawn" and _is_terminal_rank(released):
+		if released.type_id == &"pawn" and released.current_hp > 0 and _is_terminal_rank(released):
 			var promotion := ChessCoreChoice.new()
 			promotion.kind = &"promotion"
 			promotion.piece_id = released.piece_id
@@ -646,13 +653,17 @@ static func _resolve_active_ability(source: ChessCoreState, submitted: ChessCore
 			"from": origin, "to": submitted.target, "snapshot": snapshot.duplicate(true),
 		})
 		_append_event(result.events, emit_events, &"engulf_timer_changed", {"piece_id": piece.piece_id, "turns": SlimeCoreRules.MAX_ENGULF_TURNS})
+		_resolve_wraith_contact(state, piece, result.events, emit_events)
 	elif effect.has("summon_type"):
 		# An active summon already spends the Necromancer's action before the
 		# opponent receives a turn. It needs no artificial stun; Raise Dead is
 		# the only summon which needs sickness to prevent an immediate takeback.
 		_summon_bone_pawn(state, piece.color, submitted.target, 0, result.events, emit_events)
 	elif effect.get("charge", false):
+		var origin := piece.coordinate
 		_resolve_charge(state, piece, submitted.target, target, int(effect.get("damage", 2)), result.events, emit_events)
+		if piece.coordinate != origin:
+			_resolve_wraith_contact(state, piece, result.events, emit_events)
 	else:
 		var damage := int(effect.get("damage", 0))
 		_deal_damage(state, target, damage, result.events, emit_events)
@@ -737,6 +748,7 @@ static func _legal_destinations(state: ChessCoreState, piece: ChessCorePiece) ->
 				var anchor := piece.coordinate + direction
 				if LeviathanCoreRules.can_step(state.occupancy, piece, anchor):
 					moves.append(anchor)
+			_append_castling_moves(state, piece, moves)
 			return moves
 		&"pawn": return _pawn_moves(state, piece)
 		&"bone_pawn", &"slime_pawn": return _bone_pawn_moves(state, piece)
@@ -757,6 +769,7 @@ static func _legal_destinations(state: ChessCoreState, piece: ChessCorePiece) ->
 						moves.append(target)
 					elif ArcherCoreRules.can_ranged_attack(state, piece, target):
 						moves.append(target)
+			_append_castling_moves(state, piece, moves)
 			return moves
 		&"classic_king", &"arakne_king", &"necromancer_king", &"minotaur_king", &"quarterly_initiative_king", &"cannon_king", &"rhetorician_king", &"wraith_king", &"slime_king":
 			var moves: Array[Vector2i] = []
@@ -770,9 +783,7 @@ static func _legal_destinations(state: ChessCoreState, piece: ChessCorePiece) ->
 					var delta := target - piece.coordinate
 					var quarterly_efficiency := piece.type_id == &"quarterly_initiative_king" and state.occupant(target) != null and state.occupant(target).color == piece.color
 					if target != piece.coordinate and absi(delta.x) <= 1 and absi(delta.y) <= 1 and (_available(state, target, piece.color) or quarterly_efficiency): moves.append(target)
-			if not piece.has_moved:
-				for target in [Vector2i(7 if piece.color == "white" else 0, 2), Vector2i(7 if piece.color == "white" else 0, 6)]:
-					if _can_castle(state, piece, target): moves.append(target)
+			_append_castling_moves(state, piece, moves)
 			return moves
 	return []
 
@@ -873,16 +884,32 @@ static func _occupancy_ray_is_clear(occupancy: Dictionary, origin: Vector2i, tar
 	return true
 
 
+static func _append_castling_moves(state: ChessCoreState, king: ChessCorePiece, moves: Array[Vector2i]) -> void:
+	if king.has_moved: return
+	for offset: int in [-2, 2]:
+		var target := king.coordinate + Vector2i(0, offset)
+		if _can_castle(state, king, target):
+			moves.append(target)
+
+
 static func _can_castle(state: ChessCoreState, king: ChessCorePiece, target: Vector2i) -> bool:
-	var row := 7 if king.color == "white" else 0
-	if king.coordinate != Vector2i(row, 4) or target.x != row or target.y not in [2, 6] or state.occupant(target) != null:
+	var origin := king.coordinate
+	if king.has_moved or target.x != origin.x or absi(target.y - origin.y) != 2:
 		return false
-	var rook_column := 0 if target.y == 2 else 7
-	var rook := state.occupant(Vector2i(row, rook_column))
+	var back_rank := 7 if king.color == "white" else 0
+	var large := king.type_id == &"leviathan_king"
+	var home := Vector2i(mini(back_rank, 6), 3) if large else Vector2i(back_rank, 4)
+	if origin != home:
+		return false
+	var rook_column := 0 if target.y < origin.y else 7
+	var rook := state.occupant(Vector2i(back_rank, rook_column))
 	if rook == null or rook.type_id != &"rook" or rook.color != king.color or rook.has_moved:
 		return false
-	for column in range(mini(4, rook_column) + 1, maxi(4, rook_column)):
-		if state.occupant(Vector2i(row, column)) != null: return false
+	for row in range(home.x, home.x + (2 if large else 1)):
+		for column in range(mini(home.y, rook_column) + 1, maxi(home.y, rook_column)):
+			var occupant := state.occupant(Vector2i(row, column))
+			if occupant != null and occupant != king:
+				return false
 	return true
 
 
@@ -902,14 +929,18 @@ static func _en_passant_victim(state: ChessCoreState, pawn: ChessCorePiece, targ
 
 static func _resolve_castle(state: ChessCoreState, king: ChessCorePiece, target: Vector2i, events: Array[ChessCoreEvent], emit_events: bool) -> void:
 	var origin := king.coordinate
-	var rook_from := Vector2i(origin.x, 7 if target.y == 6 else 0)
-	var rook_to := Vector2i(origin.x, 5 if target.y == 6 else 3)
+	var back_rank := 7 if king.color == "white" else 0
+	var kingside := target.y > origin.y
+	var king_width := 2 if king.type_id == &"leviathan_king" else 1
+	var rook_from := Vector2i(back_rank, 7 if kingside else 0)
+	var rook_to := Vector2i(back_rank, target.y - 1 if kingside else target.y + king_width)
 	var rook := state.occupant(rook_from)
 	state.move_piece(king, target); king.has_moved = true
 	state.move_piece(rook, rook_to); rook.has_moved = true
 	_append_event(events, emit_events, &"pieces_castled", {"king_id": king.piece_id, "rook_id": rook.piece_id, "king_from": origin, "king_to": target, "rook_from": rook_from, "rook_to": rook_to})
 	_append_event(events, emit_events, &"piece_landed", {"piece_id": rook.piece_id, "from": rook_from, "to": rook_to})
 	_append_event(events, emit_events, &"piece_landed", {"piece_id": king.piece_id, "from": origin, "to": target})
+	_resolve_wraith_contact(state, rook, events, emit_events)
 
 
 static func _commit_capture(state: ChessCoreState, attacker: ChessCorePiece, defender: ChessCorePiece, target: Vector2i, captured_at: Vector2i, events: Array[ChessCoreEvent], emit_events: bool) -> void:
@@ -990,6 +1021,7 @@ static func _resolve_compel(state: ChessCoreState, rhetorician: ChessCorePiece, 
 		_append_event(events, emit_events, &"piece_landed", {"piece_id": compelled.piece_id, "from": origin, "to": destination, "self_propelled": true})
 	else:
 		_commit_capture(state, compelled, occupant, destination, destination, events, emit_events)
+	_resolve_wraith_contact(state, compelled, events, emit_events)
 	if compelled.type_id in [&"bone_pawn", &"slime_pawn"] and state.piece_by_id(compelled.piece_id) != null and _is_terminal_rank(compelled):
 		_destroy_piece(state, compelled, compelled.coordinate, events, emit_events)
 
@@ -1086,7 +1118,7 @@ static func _queue_raise_dead(state: ChessCoreState, destroyed: ChessCorePiece, 
 		reaction.sequence = state.next_reaction_sequence
 		reaction.event_coordinate = coordinate
 		state.reaction_queue.append(reaction)
-		_append_event(events, emit_events, &"reaction_queued", {"piece_id": candidate.piece_id, "action_type": reaction.action_type, "event_coordinate": coordinate, "sequence": reaction.sequence})
+		_append_event(events, emit_events, &"reaction_queued", {"piece_id": candidate.piece_id, "victim_id": destroyed.piece_id, "action_type": reaction.action_type, "event_coordinate": coordinate, "sequence": reaction.sequence})
 
 
 static func _queue_split(state: ChessCoreState, slime: ChessCorePiece, events: Array[ChessCoreEvent], emit_events: bool) -> void:
@@ -1147,7 +1179,10 @@ static func _complete_or_pause(state: ChessCoreState, result: ChessCoreStepResul
 			state.resolution_context.clear()
 			result.status = ChessCoreStepResult.Status.COMPLETED
 			return
+		var timing := state.performance_metrics != null and state.performance_metrics.transition_timing
+		var started := Time.get_ticks_usec() if timing else 0
 		_finish_action(state, result.events, emit_events)
+		if timing: state.performance_metrics.end_span(&"finish_action", started)
 		if state.pending_choice != null:
 			result.choice = state.pending_choice.copy()
 			result.status = ChessCoreStepResult.Status.PENDING_CHOICE
@@ -1231,7 +1266,7 @@ static func _prepare_next_reaction(state: ChessCoreState, events: Array[ChessCor
 		if reaction.action_type != &"raise_dead":
 			_append_event(events, emit_events, &"reaction_finished", {"piece_id": caller.piece_id, "action_type": reaction.action_type, "event_coordinate": reaction.event_coordinate, "sequence": reaction.sequence, "resolved": false})
 			continue
-		var targets := _raise_dead_targets(state, reaction.event_coordinate)
+		var targets := raise_dead_targets(state, reaction.event_coordinate)
 		if targets.is_empty():
 			_append_event(events, emit_events, &"reaction_finished", {"piece_id": caller.piece_id, "action_type": reaction.action_type, "event_coordinate": reaction.event_coordinate, "sequence": reaction.sequence, "resolved": false})
 			continue
@@ -1243,7 +1278,7 @@ static func _prepare_next_reaction(state: ChessCoreState, events: Array[ChessCor
 		choice.event_coordinate = reaction.event_coordinate
 		choice.options.assign(targets)
 		state.pending_choice = choice
-		_append_event(events, emit_events, &"reaction_selection_preparing", {"piece_id": caller.piece_id, "action_type": reaction.action_type, "targets": targets.duplicate(), "sequence": reaction.sequence})
+		_append_event(events, emit_events, &"reaction_selection_preparing", {"piece_id": caller.piece_id, "action_type": reaction.action_type, "event_coordinate": reaction.event_coordinate, "targets": targets.duplicate(), "sequence": reaction.sequence})
 		_append_event(events, emit_events, &"reaction_selection_requested", {"piece_id": caller.piece_id, "action_type": reaction.action_type, "targets": targets.duplicate(), "sequence": reaction.sequence})
 		return true
 	return false
@@ -1348,9 +1383,10 @@ static func _resolve_engulf_release_choice(source: ChessCoreState, option, emit_
 		return ChessCoreStepResult.rejected(source, "The engulfed piece snapshot is invalid.")
 	_append_event(result.events, emit_events, &"reaction_selection_resolved", {"piece_id": slime.piece_id, "action_type": &"engulf_release", "target": option, "sequence": choice.sequence})
 	_append_event(result.events, emit_events, &"reaction_finished", {"piece_id": slime.piece_id, "action_type": &"engulf_release", "event_coordinate": slime.coordinate, "sequence": choice.sequence, "resolved": true})
+	_resolve_wraith_contact(state, released, result.events, emit_events)
 	if released.type_id in [&"bone_pawn", &"slime_pawn"] and _is_terminal_rank(released):
 		_destroy_piece(state, released, released.coordinate, result.events, emit_events)
-	if released.type_id == &"pawn" and _is_terminal_rank(released):
+	if released.type_id == &"pawn" and released.current_hp > 0 and _is_terminal_rank(released):
 		var promotion := ChessCoreChoice.new()
 		promotion.kind = &"promotion"
 		promotion.piece_id = released.piece_id
@@ -1404,7 +1440,7 @@ static func _resolve_movement_type_grant_choice(source: ChessCoreState, option, 
 	return result
 
 
-static func _raise_dead_targets(state: ChessCoreState, death_square: Vector2i) -> Array[Vector2i]:
+static func raise_dead_targets(state: ChessCoreState, death_square: Vector2i) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for offset in [Vector2i(-1, -1), Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, -1), Vector2i(0, 1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1)]:
 		var target: Vector2i = death_square + offset
@@ -1497,7 +1533,8 @@ static func _resolve_due_waves(state: ChessCoreState, events: Array[ChessCoreEve
 				piece.has_moved = true
 				_append_event(events, emit_events, &"wave_pushed", {"piece_id": piece.piece_id, "from": origin, "to": target})
 				_collect_archer_arrows(state, piece, target, events, emit_events)
-				if _is_terminal_rank(piece):
+				_resolve_wraith_contact(state, piece, events, emit_events)
+				if piece.current_hp > 0 and _is_terminal_rank(piece):
 					if piece.type_id in [&"bone_pawn", &"slime_pawn"]:
 						_destroy_piece(state, piece, target, events, emit_events)
 					elif piece.type_id == &"pawn":
@@ -1845,25 +1882,33 @@ static func _run_wraith_phase(state: ChessCoreState, owner_color: String, events
 			continue
 		while entity in state.autonomous_entities:
 			var from: Vector2i = entity.coordinate
-			var contact := target.coordinate
-			if target.type_id == &"leviathan_king":
-				contact = entity.coordinate.clamp(target.coordinate, target.coordinate + Vector2i.ONE)
-			var delta: Vector2i = contact - entity.coordinate
-			var destination: Vector2i = entity.coordinate + Vector2i(signi(delta.x), signi(delta.y))
-			entity.coordinate = destination
-			_append_event(events, emit_events, &"autonomous_entity_moved", {"entity_id": entity.entity_id, "from": from, "to": destination})
-			if destination == contact and state.piece_by_id(target.piece_id) != null:
-				_deal_damage(state, target, WraithCoreRules.DAMAGE, events, emit_events)
-				var captured := state.piece_by_id(target.piece_id) == null
-				if entity in state.autonomous_entities:
-					state.remove_entity(entity)
-					_append_event(events, emit_events, &"autonomous_entity_removed", {"entity_id": entity.entity_id, "reason": &"reached_target"})
-				if captured:
-					_place_or_refresh_cursed_mark(state, source, destination, events, emit_events, &"wraith_projectile_capture", entity.entity_id)
+			var destination := WraithCoreRules.next_projectile_square(state, from, target)
+			if destination != from:
+				entity.coordinate = destination
+				_append_event(events, emit_events, &"autonomous_entity_moved", {"entity_id": entity.entity_id, "from": from, "to": destination})
+			if state.occupant(destination) == target:
+				_hit_wraith_target(state, entity, target, events, emit_events)
 				break
 			if not _remove_cursed_mark(state, destination, events, emit_events):
 				break
 		if not state.defeated_king_colors.is_empty(): return
+
+
+static func _resolve_wraith_contact(state: ChessCoreState, piece: ChessCorePiece, events: Array[ChessCoreEvent], emit_events: bool) -> void:
+	if state.autonomous_entities.is_empty():
+		return
+	for entity in state.autonomous_entities.duplicate():
+		if entity.type_id == &"wraith" and entity.target_piece_id == piece.piece_id and state.occupant(entity.coordinate) == piece:
+			_hit_wraith_target(state, entity, piece, events, emit_events)
+
+
+static func _hit_wraith_target(state: ChessCoreState, entity: ChessCoreAutonomousEntity, target: ChessCorePiece, events: Array[ChessCoreEvent], emit_events: bool) -> void:
+	_deal_damage(state, target, WraithCoreRules.DAMAGE, events, emit_events)
+	if entity in state.autonomous_entities:
+		state.remove_entity(entity)
+		_append_event(events, emit_events, &"autonomous_entity_removed", {"entity_id": entity.entity_id, "reason": &"reached_target"})
+	if target.current_hp <= 0:
+		_place_or_refresh_cursed_mark(state, state.piece_by_id(entity.source_piece_id), entity.coordinate, events, emit_events, &"wraith_projectile_capture", entity.entity_id)
 
 
 static func _engulfed_snapshot_by_id(state: ChessCoreState, piece_id: String) -> Dictionary:

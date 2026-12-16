@@ -1,6 +1,8 @@
 extends RefCounted
 class_name DupreClassicCoreBackend
 
+const AttackProbe := preload("res://scripts/ai/dupre_attack_query_probe.gd")
+
 const MATERIAL_VALUES := {
 	&"pawn": 1.0, &"knight": 3.0, &"bishop": 3.0,
 	&"rook": 5.0, &"queen": 9.0, &"bone_pawn": 1.0, &"slime_pawn": 1.0,
@@ -60,13 +62,18 @@ static func describe(action: ChessCoreAction) -> Dictionary:
 	}
 
 
-static func resolve(state: ChessCoreState, descriptor: Dictionary) -> ChessCoreStepResult:
+static func resolve(state: ChessCoreState, descriptor: Dictionary, timer: ChessCorePerformanceMetrics = null) -> ChessCoreStepResult:
+	var started := Time.get_ticks_usec() if timer != null else 0
 	var action := action_for_descriptor(state, descriptor)
+	if timer != null: timer.end_span(&"descriptor", started)
 	if action == null: return ChessCoreStepResult.rejected(state, "Descriptor does not match a legal Classic action.")
+	if timer != null: started = Time.get_ticks_usec()
 	var result := ClassicChessCore.resolve_action(state, action, false)
+	if timer != null: timer.end_span(&"primary_core", started)
 	var reaction_colors: Array[String] = []
 	while result.status == ChessCoreStepResult.Status.PENDING_CHOICE:
 		if result.choice == null: return ChessCoreStepResult.rejected(state, "Pure simulation exposed an empty choice.")
+		if timer != null: started = Time.get_ticks_usec()
 		var option
 		if result.choice.kind == &"promotion":
 			if &"queen" not in result.choice.options: return ChessCoreStepResult.rejected(state, "Dupre's Queen promotion is unavailable.")
@@ -85,7 +92,11 @@ static func resolve(state: ChessCoreState, descriptor: Dictionary) -> ChessCoreS
 			if result.choice.kind == &"split": reaction_colors.append(result.state.piece_by_id(result.choice.piece_id).color)
 		else:
 			return ChessCoreStepResult.rejected(state, "Dupre does not support this pure-core choice.")
+		if timer != null:
+			timer.end_span(result.choice.kind, started)
+			started = Time.get_ticks_usec()
 		result = ClassicChessCore.resolve_choice(result.state, option, false)
+		if timer != null: timer.end_span(&"choice_core", started)
 	result.resolved_reaction_colors.assign(reaction_colors)
 	return result
 
@@ -131,6 +142,8 @@ class LeafProfile:
 	var terminal := 0
 	var action_count := 0
 	var objects := 0
+	func own_mobility_done() -> void: pass
+	func finish(_state: ChessCoreState, _perspective: String, _score: float, _own_count: int, _enemy_count: int) -> void: pass
 	func mark(phase: StringName, start: int) -> int:
 		var now := Time.get_ticks_usec()
 		usec[phase] = int(usec.get(phase, 0)) + now - start
@@ -170,11 +183,14 @@ class LeafActions:
 		if timed: metrics.record_analysis_actions(Time.get_ticks_usec() - started, count, false)
 
 
-static func evaluate_static(state: ChessCoreState, perspective: String, tactical_detail := true, generate_actions := true, endgame_policy_enabled := true, endgame_technique_enabled := true, profile: LeafProfile = null, score_only := false) -> Dictionary:
+static func evaluate_static(state: ChessCoreState, perspective: String, tactical_detail := true, generate_actions := true, endgame_policy_enabled := true, endgame_technique_enabled := true, profile: LeafProfile = null, score_only := false, probe: AttackProbe = null) -> Dictionary:
 	var tick := Time.get_ticks_usec() if profile != null else 0
 	if profile != null: profile.calls += 1
 	if state.battle_over:
-		if profile != null: profile.terminal += 1
+		if profile != null:
+			profile.terminal += 1
+			profile.mark(&"terminal",tick)
+			profile.finish(state, perspective, terminal_score(state, perspective),0,0)
 		return {"score": terminal_score(state, perspective), "own_actions": [], "enemy_actions": []}
 	var enemy := _other_color(perspective)
 	var score := 0.0
@@ -215,9 +231,11 @@ static func evaluate_static(state: ChessCoreState, perspective: String, tactical
 		own = LeafActions.new(state, enemy)
 		opposing = LeafActions.new(state, perspective)
 		own.collect(perspective)
+		if profile != null: profile.own_mobility_done()
 		opposing.collect(enemy)
 	elif generate_actions:
 		own_actions = _analysis_actions(state, perspective)
+		if profile != null: profile.own_mobility_done()
 		enemy_actions = _analysis_actions(state, enemy)
 	score += float(own.count - opposing.count if own != null else own_actions.size() - enemy_actions.size()) * 0.1
 	if profile != null:
@@ -225,13 +243,14 @@ static func evaluate_static(state: ChessCoreState, perspective: String, tactical
 		profile.objects += own_actions.size() + enemy_actions.size()
 		tick = profile.mark(&"mobility", tick)
 	if tactical_detail:
+		var batch := probe.begin(state) if probe != null else null
 		for piece in state.pieces:
 			if piece.is_king() or _material_value(piece) < 5.0: continue
-			if is_hanging(state, piece):
+			if is_hanging(state, piece, batch):
 				var penalty := _material_value(piece) * 4.0
 				score += -penalty if piece.color == perspective else penalty
-		score -= float(king_attackers(state, perspective).size()) * 25.0
-		score += float(king_attackers(state, enemy).size()) * 25.0
+		score -= float(king_attackers(state, perspective, batch).size()) * 25.0
+		score += float(king_attackers(state, enemy, batch).size()) * 25.0
 	if profile != null: tick = profile.mark(&"threats", tick)
 	if generate_actions:
 		if (opposing.lethal if opposing != null else _has_lethal_action(state, enemy_actions, perspective)): score -= 500.0
@@ -249,7 +268,9 @@ static func evaluate_static(state: ChessCoreState, perspective: String, tactical
 	if profile != null: tick = profile.mark(&"king_features", tick)
 	var endgame := EndgamePolicy.analyze_core(state, perspective, endgame_technique_enabled) if endgame_policy_enabled and non_pawn_material < EndgamePolicy.ENDGAME_BLEND_START else EndgamePolicy.middlegame_analysis(material_balance, total_material, non_pawn_material)
 	score += float(endgame.score)
-	if profile != null: profile.mark(&"endgame", tick)
+	if profile != null:
+		profile.mark(&"endgame", tick)
+		profile.finish(state, perspective, score, own.count if own != null else own_actions.size(), opposing.count if opposing != null else enemy_actions.size())
 	return {"score": score, "own_actions": own_actions, "enemy_actions": enemy_actions, "endgame": endgame}
 
 
@@ -265,7 +286,7 @@ static func classify_quiescence(state: ChessCoreState, action: ChessCoreAction) 
 		return {"category": 1 if not victims.is_empty() else 0, "priority": priority, "reason": &"leviathan_step"}
 	if action_piece != null and action_piece.type_id == &"archer_king":
 		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
-			var volley_score := _archer_volley_expected_score(state, action_piece)
+			var volley_score := ArcherPolicy.volley_expected_score(state.occupancy, action_piece.color, action_piece.coordinate)
 			return {"category": 1 if volley_score >= 6.0 else 0, "priority": volley_score, "reason": &"randomized_immediate_damage" if volley_score >= 6.0 else &"positional_ability"}
 		var draw_target := state.occupant(action.target)
 		if draw_target != null and draw_target.color != action.color:
@@ -309,23 +330,23 @@ static func classify_quiescence(state: ChessCoreState, action: ChessCoreAction) 
 	return {"category": 0, "priority": 0.0, "reason": &"nonlethal_minor_damage"}
 
 
-static func king_attackers(state: ChessCoreState, color: String) -> Array[ChessCorePiece]:
+static func king_attackers(state: ChessCoreState, color: String, batch: AttackProbe.Batch = null) -> Array[ChessCorePiece]:
 	for piece in state.pieces:
 		if piece.color == color and piece.is_king():
 			if piece.type_id == &"leviathan_king":
 				var result: Array[ChessCorePiece] = []
 				for square in ChessPieceCatalog.footprint(piece.type_id, piece.coordinate):
-					for enemy in _tactical_attackers(state, square, _other_color(color)):
+					for enemy in _tactical_attackers(state, square, _other_color(color), batch):
 						if enemy not in result: result.append(enemy)
 				return result
-			return _tactical_attackers(state, piece.coordinate, _other_color(color))
+			return _tactical_attackers(state, piece.coordinate, _other_color(color), batch)
 	return []
 
 
-static func is_hanging(state: ChessCoreState, piece: ChessCorePiece) -> bool:
+static func is_hanging(state: ChessCoreState, piece: ChessCorePiece, batch: AttackProbe.Batch = null) -> bool:
 	return (
-		not _tactical_attackers(state, piece.coordinate, _other_color(piece.color)).is_empty()
-		and _tactical_attackers(state, piece.coordinate, piece.color).is_empty()
+		not _tactical_attackers(state, piece.coordinate, _other_color(piece.color), batch).is_empty()
+		and _tactical_attackers(state, piece.coordinate, piece.color, batch).is_empty()
 	)
 
 
@@ -339,7 +360,7 @@ static func _reply_class(state: ChessCoreState, action: ChessCoreAction, summon_
 	var action_piece := state.piece_by_id(action.piece_id)
 	if action_piece != null and action_piece.type_id == &"archer_king":
 		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
-			return 1 if _archer_volley_expected_score(state, action_piece) >= 6.0 else 0
+			return 1 if ArcherPolicy.volley_expected_score(state.occupancy, action_piece.color, action_piece.coordinate) >= 6.0 else 0
 		var draw_target := state.occupant(action.target)
 		if draw_target != null and draw_target.color != action.color:
 			return 1 if draw_target.is_king() or _material_value(draw_target) >= 5.0 else 0
@@ -370,7 +391,7 @@ static func _reply_priority(state: ChessCoreState, action: ChessCoreAction) -> f
 	var action_piece := state.piece_by_id(action.piece_id)
 	if action_piece != null and action_piece.type_id == &"archer_king":
 		if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
-			return _archer_volley_expected_score(state, action_piece)
+			return ArcherPolicy.volley_expected_score(state.occupancy, action_piece.color, action_piece.coordinate)
 		if target != null and target.color != action.color:
 			return ArcherPolicy.draw_policy_score(target.type_id, target.current_hp, target.is_king(), ArcherRules.arrows(action_piece))
 	if target != null and target.color != action.color:
@@ -484,21 +505,6 @@ static func _archer_evaluation_bonus(state: ChessCoreState, perspective: String)
 			else:
 				value += ArcherPolicy.AVAILABLE_DROPPED_ARROW_VALUE
 		result += value if archer.color == perspective else -value
-	return result
-
-
-static func _archer_volley_expected_score(state: ChessCoreState, archer: ChessCorePiece) -> float:
-	var enemy_color := _other_color(archer.color)
-	var rear_rank := 7 if enemy_color == "white" else 0
-	var furthest_rank := ArcherRules.volley_front_rank(state.occupancy, enemy_color)
-	var square_count := (absi(furthest_rank - rear_rank) + 1) * 8
-	var probability := minf(1.0, float(ArcherRules.VOLLEY_SQUARE_COUNT) / float(maxi(1, square_count)))
-	var result := 0.0
-	for cell: Vector2i in state.occupancy:
-		if cell.x < mini(rear_rank, furthest_rank) or cell.x > maxi(rear_rank, furthest_rank): continue
-		var piece: ChessCorePiece = state.occupancy[cell]
-		var value := ArcherPolicy.damage_value(piece.type_id, piece.current_hp, piece.max_hp, piece.is_king()) * probability / 10.0
-		result += value if piece.color != archer.color else -value * ArcherPolicy.FRIENDLY_VOLLEY_DAMAGE_MULTIPLIER
 	return result
 
 
@@ -781,7 +787,8 @@ static func _other_color(color: String) -> String:
 	return "black" if color == "white" else "white"
 
 
-static func _tactical_attackers(state: ChessCoreState, target: Vector2i, color := "") -> Array[ChessCorePiece]:
+static func _tactical_attackers(state: ChessCoreState, target: Vector2i, color := "", batch: AttackProbe.Batch = null) -> Array[ChessCorePiece]:
+	if batch != null: return batch.find(target, color)
 	var profiling := state.performance_metrics != null and state.performance_metrics.detailed_analysis_enabled
 	var started := Time.get_ticks_usec() if profiling else 0
 	var result: Array[ChessCorePiece] = []

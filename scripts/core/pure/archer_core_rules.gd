@@ -18,6 +18,19 @@ static func volley_front_rank(occupancy: Dictionary, defending_side: String) -> 
 	return rank
 
 
+static func volley_candidates(occupancy: Dictionary, archer_color: String, archer_square: Vector2i) -> Array[Vector2i]:
+	var enemy_color := "black" if archer_color == "white" else "white"
+	var back := 0 if enemy_color == "black" else 7
+	var front := volley_front_rank(occupancy, enemy_color)
+	var squares: Array[Vector2i] = []
+	for row in range(mini(back, front), maxi(back, front) + 1):
+		for column in range(8):
+			var square := Vector2i(row, column)
+			if square != archer_square:
+				squares.append(square)
+	return squares
+
+
 static func active_targets(state: ChessCoreState, piece: ChessCorePiece) -> Array[Vector2i]:
 	if is_suppressed(state, piece) or (uses_draw(piece) and is_drawing(piece)):
 		return []

@@ -13,6 +13,9 @@ func _ready() -> void:
 	await _test_unknown_reply_general_continuation()
 	await _test_unrelated_action_preserves_context()
 	await _test_illegal_recommendation_falls_back()
+	await _test_philidor_bishop_exchange()
+	await _test_nimzo_recovery_ignores_attacked_minor()
+	await _test_recognized_nimzo_bishop_exchange()
 	await _test_immediate_win_and_urgent_defense_override()
 	await _test_old_safety_window_does_not_interrupt_book()
 	await _test_game4_nonlethal_king_attack_overrides_book()
@@ -160,6 +163,126 @@ func _test_illegal_recommendation_falls_back() -> void:
 	var thought = await cpu.think()
 	_expect(thought != null and not thought.search_profile.opening_book_hit and thought.search_profile.opening_book_fallback and brain.opening_session.exit_reason == &"no_legal_continuation", "illegal book recommendations are rejected and cleanly fall back")
 	_cleanup(cpu, model)
+
+
+func _test_philidor_bishop_exchange() -> void:
+	# dupre_QI_frame15: board before zero-based action 14, the fifth Black
+	# book move. Rebuild the recorded family and recovery stage (not a new seed draw).
+	var position: ChessPosition = ChessPositionCodec.from_json(FileAccess.get_file_as_string(
+		"res://tests/fixtures/dupre_replay/quarterly_philidor_before_be7.json")).position
+	var e7 := Vector2i(1, 4)
+	var model := _classic_model()
+	if not model.load_position(position):
+		_expect(false, "Philidor recording loads")
+		model.queue_free()
+		return
+	var cpu := _cpu(model, "black", 1)
+	var brain: DupreAiBrain = cpu.brain
+	brain.max_reply_leaves = 48 # Stable search work; the book safety check has no clock.
+	brain.think_budget_msec = -1
+	brain.opening_session.begin(&"philidor_defense", 1)
+	brain.opening_session.deviated = true
+	brain.opening_session.book_moves_played = 4
+	cpu.rng.state = 8569211534571357290
+	var thought = await cpu.think()
+	_expect(thought != null and thought.search_profile.opening_book_fallback and not thought.search_profile.opening_book_hit
+		and brain.opening_session.exit_reason == &"unsafe_recovery_exchange" and brain.opening_session.book_moves_played == 4,
+		"Philidor: don't fast-play or count a bishop-for-pawn recovery move")
+	# Replay the actual exchange with live legal submissions on the saved
+	# board, not by relying on the heuristic's account of the recapture.
+	var bishop_id: String = model.board[0][5].piece_id
+	var pawn_id: String = model.board[2][5].piece_id
+	_expect(await _submit(model, Vector2i(0, 5), e7), "recorded Be7 is legal")
+	_expect(await _submit(model, Vector2i(2, 5), e7) and model.find_piece_by_id(bishop_id) == null,
+		"f6xe7 removes the bishop")
+	_expect(await _submit(model, Vector2i(0, 3), e7) and model.find_piece_by_id(pawn_id) == null,
+		"Qxe7 only wins back the pawn")
+	_cleanup(cpu, model)
+
+	# Move only the cheaper attacker away. The d5 knight can still take on
+	# e7, but losing a knight for a bishop is not the same as winning a bishop.
+	for piece in position.pieces:
+		if piece.piece_id == pawn_id: piece.coordinate = Vector2i(3, 6) # g5, still on Be7's diagonal
+	var control := _classic_model()
+	control.load_position(position)
+	var control_cpu := _cpu(control, "black", 1)
+	var control_brain: DupreAiBrain = control_cpu.brain
+	control_brain.opening_session.begin(&"philidor_defense", 1)
+	control_brain.opening_session.deviated = true
+	control_brain.opening_session.book_moves_played = 4
+	var safe = await control_cpu.think()
+	_expect(_is_move(safe, Vector2i(0,5), e7) and safe.search_profile.opening_book_hit
+		and safe.search_profile.core_resolution_count == 0, "a defended equal-value exchange remains eligible for fast book recovery")
+	_cleanup(control_cpu, control)
+
+
+func _test_nimzo_recovery_ignores_attacked_minor() -> void:
+	# "disastrous dupre opening", UI frames 9 and 13. Pin the pre-Nc6 board
+	# and replay the intervening moves, even if current Dupre wouldn't play them.
+	var position: ChessPosition = ChessPositionCodec.from_json(FileAccess.get_file_as_string(
+		"res://tests/fixtures/dupre_replay/nimzo_recovery_before_nc6.json")).position
+	var model := _classic_model()
+	_expect(model.load_position(position), "Archer vs Minotaur recording loads")
+	for book_count in [3, 5]:
+		var cpu := _cpu(model, "black", 1)
+		var brain: DupreAiBrain = cpu.brain
+		brain.opening_session.begin(&"nimzo_indian_defense", 1)
+		brain.opening_session.deviated = true
+		brain.opening_session.book_moves_played = book_count
+		cpu.rng.state = 6286530885543597988 if book_count == 3 else -7262265836839718442
+		brain.max_reply_leaves = 1
+		brain.think_budget_msec = -1
+		var thought = await cpu.think()
+		var victim := "bishop on b4" if book_count == 3 else "knight on c6"
+		_expect(thought != null and not thought.search_profile.opening_book_hit and thought.search_profile.opening_book_fallback
+			and thought.search_profile.core_resolution_count > 0, "pawn attacks " + victim + ": use normal tactical search")
+		_expect(not brain.opening_session.active and brain.opening_session.exit_reason == &"recovery_pawn_attacks_minor"
+			and brain.opening_session.book_moves_played == book_count, "exit recovery without spending a book move: " + victim)
+		cpu.free()
+		if book_count == 3:
+			for pair in [[Vector2i(0,1),Vector2i(2,2)], [Vector2i(5,2),Vector2i(4,1)],
+					[Vector2i(1,3),Vector2i(3,3)], [Vector2i(4,1),Vector2i(3,1)]]:
+				_expect(await _submit(model,pair[0],pair[1]), "recorded continuation to the knight threat replays")
+	model.queue_free()
+
+	# Paired control: White just played c2-c4, not c2-c3. No pawn hits b4.
+	for p in position.pieces:
+		if p.coordinate == Vector2i(5,2): p.coordinate = Vector2i(4,2)
+	position.last_move.to = Vector2i(4,2)
+	var quiet := _classic_model()
+	quiet.load_position(position)
+	var cpu := _cpu(quiet,"black",1)
+	cpu.brain.opening_session.begin(&"nimzo_indian_defense", 1)
+	cpu.brain.opening_session.deviated = true
+	cpu.brain.opening_session.book_moves_played = 3
+	cpu.rng.state = 6286530885543597988
+	var fast = await cpu.think()
+	_expect(fast != null and fast.search_profile.opening_book_hit and fast.search_profile.core_resolution_count == 0,
+		"without the pawn attack, off-script Nimzo development stays on the simulation-free path")
+	_cleanup(cpu,quiet)
+
+
+func _test_recognized_nimzo_bishop_exchange() -> void:
+	# The Saemisch remains a *matched* line. After a3 threatens Bb4, ...Bxc3
+	# trades bishop for knight. The recovery-only guard must not veto it.
+	var model := _classic_model()
+	var node := 0
+	for uci in ["d2d4","g8f6","c2c4","e7e6","b1c3","f8b4","a2a3"]:
+		var children := OpeningBook.child_descriptors(&"nimzo_indian_defense", node, model.current_turn)
+		var next := children.filter(func(d): return d.uci == uci)
+		if next.size() != 1 or not await _submit_descriptor(model,next[0]):
+			_expect(false,"recognized Nimzo test prefix replays")
+			model.queue_free()
+			return
+		# Leave White's last action for Dupre to recognize on entry.
+		if uci != "a2a3": node = next[0].node
+	var cpu := _cpu(model,"black",1)
+	cpu.brain.opening_session.begin(&"nimzo_indian_defense", 1, node)
+	cpu.brain.opening_session.book_moves_played = 3
+	var thought = await cpu.think()
+	_expect(_is_move(thought,Vector2i(4,1),Vector2i(5,2)) and thought.search_profile.opening_book_hit
+		and thought.search_profile.core_resolution_count == 0, "recognized Nimzo Bxc3 stays in book despite a3 attacking the bishop")
+	_cleanup(cpu,model)
 
 
 func _test_immediate_win_and_urgent_defense_override() -> void:

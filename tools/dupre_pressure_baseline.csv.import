@@ -1,0 +1,17 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cb5f54bo03vph"
+
+[deps]
+
+files=["res://tools/dupre_pressure_baseline.comparison.translation", "res://tools/dupre_pressure_baseline.arm.translation", "res://tools/dupre_pressure_baseline.move.translation", "res://tools/dupre_pressure_baseline.status.translation", "res://tools/dupre_pressure_baseline.replies.translation", "res://tools/dupre_pressure_baseline.resolutions.translation", "res://tools/dupre_pressure_baseline.exact.translation", "res://tools/dupre_pressure_baseline.bonus.translation", "res://tools/dupre_pressure_baseline.probes.translation", "res://tools/dupre_pressure_baseline.focus.translation", "res://tools/dupre_pressure_baseline.wall.translation", "res://tools/dupre_pressure_baseline.max.translation"]
+
+source_file="res://tools/dupre_pressure_baseline.csv"
+dest_files=["res://tools/dupre_pressure_baseline.comparison.translation", "res://tools/dupre_pressure_baseline.arm.translation", "res://tools/dupre_pressure_baseline.move.translation", "res://tools/dupre_pressure_baseline.status.translation", "res://tools/dupre_pressure_baseline.replies.translation", "res://tools/dupre_pressure_baseline.resolutions.translation", "res://tools/dupre_pressure_baseline.exact.translation", "res://tools/dupre_pressure_baseline.bonus.translation", "res://tools/dupre_pressure_baseline.probes.translation", "res://tools/dupre_pressure_baseline.focus.translation", "res://tools/dupre_pressure_baseline.wall.translation", "res://tools/dupre_pressure_baseline.max.translation"]
+
+[params]
+
+compress=true
+delimiter=0

@@ -4,6 +4,7 @@ const SANDBOX := preload("res://scenes/sandbox/board_sandbox.tscn")
 
 func _ready() -> void:
 	var sandbox = SANDBOX.instantiate()
+	seed(84) # Rolls Leviathan for both sides.
 	add_child(sandbox)
 	await get_tree().process_frame
 	var model: ChessBoardModel = sandbox.model
@@ -13,27 +14,32 @@ func _ready() -> void:
 	_check(not sandbox.game.play_opening_presentation and sandbox.game.opening_director == null, "sandbox skips army setup and King activation presentation", failures)
 	_check(view.far_hand_rig.seat == ChessHandRig.Seat.FAR and view.far_hand_rig.hand_style.resource_path.ends_with("hood_hand_style.tres"), "sandbox explicitly previews Hood in the far seat", failures)
 	_check(model != null and sandbox.editor.editor_enabled, "sandbox starts in Edit Mode", failures)
-	_check(model.capture_position().pieces.size() == 32, "sandbox starts at normal position", failures)
+	_check(model.get_king("white") is LeviathanKing and model.get_king("black") is LeviathanKing and model.capture_position().pieces.size() == 26, "startup can roll a double-Leviathan opening", failures)
 	var starting_pieces_aligned := true
 	for row in model.board:
 		for piece in row:
 			if piece != null:
 				var piece_view := adapter.get_piece_view(piece) as PieceView
-				starting_pieces_aligned = starting_pieces_aligned and piece_view.position.is_equal_approx(view.grid_to_screen(piece.coordinate.x, piece.coordinate.y))
+				starting_pieces_aligned = starting_pieces_aligned and piece_view.position.is_equal_approx(view.get_piece_rest_position(piece_view, piece.coordinate))
 	_check(starting_pieces_aligned, "sandbox starts every piece perfectly aligned to its board square", failures)
 	_check(view.scale_world_with_projection, "sandbox inherits projection-scaled piece presentation", failures)
 	_check(is_equal_approx(view.viewport_height_width_ratio, 1.0), "sandbox inherits fluid board height ratio", failures)
 	_check(is_equal_approx(view.viewport_width_cap_ratio, 0.72), "sandbox inherits fluid board width cap", failures)
 	_check(sandbox.mode_button.text == "Mode: Edit [P]", "mode button identifies Edit Mode and its shortcut", failures)
 	_check(sandbox.panel.theme == null and sandbox.grip_profile_option.fit_to_longest_item, "desktop sidebar uses the default UI scale and displays full piece names", failures)
-	_check(sandbox.panel.size.x <= sandbox.grip_profile_option.get_parent().get_combined_minimum_size().x + 1 and sandbox.authority_options[0].get_item_text(0) == "Pure Core", "rules-authority readout fits the normal desktop sidebar width", failures)
+	_check(sandbox.panel.size.x <= sandbox.grip_profile_option.get_parent().get_combined_minimum_size().x + 1, "controls fit the normal desktop sidebar width", failures)
 	_check(sandbox.view_side_button.text == "View: White" and view.viewing_color == "white", "sandbox starts from White perspective", failures)
 	_check(sandbox.undo_button.text == "Undo [←]" and sandbox.redo_button.text == "Redo [→]" and sandbox.reset_button.text == "Reset [R]", "history controls display keyboard shortcuts", failures)
 	_check(is_equal_approx(sandbox.record_panel.anchor_left, 1.0) and sandbox.record_panel.get_global_rect().position.y >= sandbox.piece_palette.get_global_rect().end.y, "desktop record/replay panel is docked on the right beneath the piece selector", failures)
 	_check(is_equal_approx(sandbox.dupre_settings_panel.anchor_left, 1.0) and sandbox.dupre_settings_panel.get_global_rect().position.y >= sandbox.piece_palette.get_global_rect().end.y, "desktop Dupre time controls are docked on the right beneath the piece selector", failures)
 	_check(sandbox.piece_skin_option != null and sandbox.piece_skin_option.get_item_text(0) == "Classic" and sandbox.piece_skin_option.get_item_text(1) == "Chunky", "desktop sandbox exposes the Classic and Chunky piece skins", failures)
 	_check(sandbox.piece_scale_spin != null and sandbox.piece_base_x_spin != null and sandbox.piece_base_y_spin != null, "desktop sandbox exposes universal piece scale and base-anchor tuning", failures)
-	_check(sandbox.ai_mode_buttons[ChessCpuPlayer.ExecutionMode.DISABLED].button_pressed, "AI Off is visibly selected at startup", failures)
+	_check(sandbox.ai_mode_buttons[ChessCpuPlayer.ExecutionMode.AUTO].button_pressed, "AI Auto is visibly selected at startup", failures)
+	_check_manual_ai_visibility(sandbox, false, failures)
+	for ai_mode in [ChessCpuPlayer.ExecutionMode.MANUAL, ChessCpuPlayer.ExecutionMode.DISABLED, ChessCpuPlayer.ExecutionMode.MANUAL, ChessCpuPlayer.ExecutionMode.AUTO]:
+		sandbox.ai_mode_buttons[ai_mode].pressed.emit()
+		_check_manual_ai_visibility(sandbox, ai_mode == ChessCpuPlayer.ExecutionMode.MANUAL, failures)
+	_check_ai_seed_control(sandbox, failures)
 	_check(not sandbox.ai_side_buttons["white"].button_pressed and sandbox.ai_side_buttons["black"].button_pressed, "AI side toggles show the default Black selection", failures)
 	_check(sandbox.ai_brain_options.has("white") and sandbox.ai_brain_options.has("black"), "sandbox exposes an independent brain selector for each army", failures)
 	_check(sandbox.ai_brains.white == ChessCpuPlayer.BrainKind.DUPRE and sandbox.ai_brains.black == ChessCpuPlayer.BrainKind.DUPRE, "both sandbox armies default to Dupre", failures)
@@ -90,6 +96,7 @@ func _ready() -> void:
 	sandbox.interaction._on_square_entered(visibility_origin)
 	sandbox._on_visibility_square_entered(visibility_origin)
 	sandbox._set_mode(sandbox.Mode.PLAY)
+	_check(sandbox.game.black_cpu_player.execution_mode == ChessCpuPlayer.ExecutionMode.AUTO and sandbox.game_controller.player_controlled_colors == ["white"], "entering Play activates the default Black AI and gives White to the player", failures)
 	_check(not sandbox.visibility_check.button_pressed and sandbox.visibility_check.disabled and not origin_highlight.visible, "entering Play Mode turns off and clears the edit-only visibility viewer", failures)
 	_check(not sandbox.visibility_threshold_spin.editable, "LOS cutoff control is edit-only", failures)
 	sandbox._set_mode(sandbox.Mode.EDIT)
@@ -158,7 +165,7 @@ func _ready() -> void:
 	sandbox.piece_palette.king_selector.select(0)
 	sandbox.piece_palette._on_king_selected(0)
 	_check(sandbox.undo_button.disabled and sandbox.redo_button.disabled, "history actions start disabled", failures)
-	_check(sandbox.reset_button.disabled and not sandbox.clear_button.disabled, "editor action buttons expose their actual startup availability", failures)
+	_check(not sandbox.reset_button.disabled and not sandbox.clear_button.disabled, "Reset and Clear are available before any edit", failures)
 	_check(sandbox.think_button.disabled and sandbox.step_button.disabled and sandbox.execute_button.disabled, "manual AI buttons are unclickable while AI is unavailable", failures)
 	_check(sandbox.undo_button.focus_mode == Control.FOCUS_NONE and sandbox.think_button.focus_mode == Control.FOCUS_NONE, "disabled buttons cannot retain a white focus highlight", failures)
 	sandbox.clear_button.grab_focus()
@@ -193,6 +200,7 @@ func _ready() -> void:
 	sandbox.interaction._on_square_pressed(Vector2i(6, 0))
 	await get_tree().process_frame
 	_check(model.board[6][0] == null and sandbox.piece_palette.delete_item.selected_state, "Delete tool removes a clicked piece through editor mutation", failures)
+	_check_king_motes_after_edit(adapter, "deleting a pawn", failures)
 	var unaffected_rook := view.get_piece_node(Vector2i(7, 0)) as PieceView
 	_check(unaffected_rook.position.is_equal_approx(view.grid_to_screen(7, 0)), "an editor rebuild leaves unaffected pieces aligned without a first-edit position pop", failures)
 	_press_key(sandbox, KEY_LEFT)
@@ -210,7 +218,7 @@ func _ready() -> void:
 	sandbox.editor.select_palette_piece(&"queen", "black")
 	sandbox.editor.place_selected(Vector2i(4, 4))
 	_press_key(sandbox, KEY_R)
-	_check(model.board[4][4] == null and sandbox.history.cursor == 0, "R restores the sandbox baseline and resets history", failures)
+	_check(model.board[4][4] == null and sandbox.history.cursor == 0, "R discards edits and starts a fresh opening history", failures)
 	sandbox.editor.select_cursor_tool()
 	var first_square: Node = view.get_node("Squares").get_child(0)
 	sandbox.editor.clear_board()
@@ -223,7 +231,8 @@ func _ready() -> void:
 	sandbox.undo()
 	await get_tree().process_frame
 	_check(_count(model) == 32, "sandbox Undo restores model", failures)
-	_check(view.get_node("Pieces").get_child_count() == 32 and adapter.piece_views.size() == 32, "sandbox Undo rebuilds presentation mapping", failures)
+	var piece_count := model.capture_position().pieces.size()
+	_check(view.get_node("Pieces").get_child_count() == piece_count and adapter.piece_views.size() == piece_count, "sandbox Undo restores one view per opening piece", failures)
 	_check(not sandbox.redo_button.disabled, "Redo becomes available after Undo", failures)
 	var empty_square: SquareView = null
 	for square in view.get_node("Squares").get_children():
@@ -237,6 +246,7 @@ func _ready() -> void:
 	empty_square._on_input_event(null, click, 0)
 	await get_tree().process_frame
 	_check(model.board[4][4] != null and is_instance_valid(empty_square), "click-to-place preserves the input-emitting square", failures)
+	_check_king_motes_after_edit(adapter, "placing a pawn", failures)
 	sandbox.editor.select_palette_piece(&"queen", "black")
 	empty_square._on_input_event(null, click, 0)
 	await get_tree().process_frame
@@ -351,6 +361,21 @@ func _ready() -> void:
 	sandbox.undo()
 	await get_tree().process_frame
 	_check(model.board[6][0] != null and model.board[4][0] == null, "second gameplay Undo restores the baseline", failures)
+	var king_square := Vector2i(0, 4)
+	sandbox.editor.place_piece(&"necromancer_king", "black", king_square)
+	sandbox.editor.place_piece(&"knight", "white", Vector2i(2, 3))
+	sandbox._set_mode(sandbox.Mode.PLAY)
+	await model.submit_move(model.board[2][3], king_square)
+	_check(model.board[0][4].current_hp == 1, "a knight hit leaves the Necromancer at one HP", failures)
+	sandbox._set_mode(sandbox.Mode.EDIT)
+	sandbox.undo()
+	var bar := view.get_piece_node(king_square).get_node("HpBar")
+	var full_width: float = bar.get_node("Background").scale.x
+	_check(is_equal_approx(bar.get_node("Foreground").scale.x, full_width), "Undo shows a full HP bar before the hit", failures)
+	sandbox.redo()
+	bar = view.get_piece_node(king_square).get_node("HpBar")
+	_check(is_equal_approx(bar.get_node("Foreground").scale.x, full_width * 0.5), "Redo immediately shows the Necromancer's half-full HP bar after the hit", failures)
+	await _check_charge_highlights_after_redo(sandbox, failures)
 	sandbox._on_preset_selected(1)
 	model.forced_pass_delay_seconds = 0.0
 	sandbox._set_mode(sandbox.Mode.PLAY)
@@ -364,6 +389,68 @@ func _ready() -> void:
 	else:
 		for failure in failures: printerr(" - ", failure)
 		get_tree().quit(1)
+
+func _check_charge_highlights_after_redo(sandbox: BoardSandbox, failures: Array[String]) -> void:
+	sandbox._on_preset_selected(1)
+	var origin := Vector2i(4, 0)
+	var landing := Vector2i(4, 7)
+	sandbox.editor.place_piece(&"minotaur_king", "white", origin)
+	sandbox.editor.place_piece(&"classic_king", "black", Vector2i(0, 0))
+	sandbox.ai_sides = {"white": true, "black": false}
+	sandbox._configure_ai(ChessCpuPlayer.ExecutionMode.MANUAL)
+	sandbox.model.set_active_ability_cooldowns_disabled(true)
+	sandbox._set_mode(sandbox.Mode.PLAY)
+	_check(await sandbox.model.submit_active_ability(sandbox.model.get_king("white"), landing), "AI Charge reaches the wall", failures)
+	sandbox._set_mode(sandbox.Mode.EDIT)
+	sandbox.undo()
+	sandbox.redo()
+	var presentation := sandbox.board_presentation
+	_check(presentation.get_last_move_highlights().is_empty(), "Edit mode hides the last-move highlights after Redo", failures)
+	sandbox._set_mode(sandbox.Mode.PLAY)
+	_check(presentation.get_last_move_highlights() == [origin, landing], "resuming after Redo restores the Charge's actual endpoints", failures)
+	sandbox._set_mode(sandbox.Mode.EDIT)
+
+
+func _check_manual_ai_visibility(sandbox: BoardSandbox, expected: bool, failures: Array[String]) -> void:
+	for control in [sandbox.think_button, sandbox.execute_button, sandbox.step_button, sandbox.thought_label]:
+		_check(control.is_visible_in_tree() == expected, "%s visibility follows AI Mode %s" % [control.text, sandbox.ai_mode_buttons[sandbox.ai_mode].text], failures)
+
+
+func _check_ai_seed_control(sandbox: BoardSandbox, failures: Array[String]) -> void:
+	var dice := sandbox.random_seed_check
+	var field := sandbox.seed_spin
+	var initial := sandbox.seed_value
+	_check(dice.button_pressed and dice.icon != null and initial == int(field.value) and initial == sandbox.history.metadata[0].context.seed, "sandbox starts with a visible, recorded random AI seed", failures)
+	_check(sandbox.panel.get_global_rect().encloses(dice.get_global_rect()) and field.get_global_rect().end.x <= dice.get_global_rect().position.x, "dice checkbox fits inside the panel beside the seed field", failures)
+	_check(sandbox.game.white_cpu_player.rng.seed == initial and sandbox.game.black_cpu_player.rng.seed == initial, "both CPUs receive the displayed seed at startup", failures)
+	sandbox.editor.clear_board()
+	sandbox.undo()
+	sandbox.redo()
+	_check(sandbox.seed_value == initial, "editing and browsing history preserve the random seed", failures)
+	seed(1) # Rolls Rhetorician and Cannon.
+	sandbox.reset_button.pressed.emit()
+	_check(sandbox.model.get_king("white") is RhetoricianKing and sandbox.model.get_king("black") is CannonKing, "Reset button rolls both armies again", failures)
+	_check(sandbox.seed_value != initial and sandbox.seed_value == sandbox.history.metadata[0].context.seed, "reset rolls and records a new random seed", failures)
+	field.get_line_edit().text = "20261215"
+	field.apply()
+	seed(84)
+	_press_key(sandbox, KEY_R)
+	_check(sandbox.model.board[6][3] is LeviathanKing and sandbox.model.board[7][4] == sandbox.model.board[6][3] and sandbox.model.board[0][3] is LeviathanKing and sandbox.model.board[1][4] == sandbox.model.board[0][3], "R immediately rerolls both armies with their correct footprints", failures)
+	_check(sandbox.history.entries.size() == 1 and sandbox.history.entries[0].pieces.size() == 26 and sandbox.seed_value == 20261215, "reroll creates a fresh double-Leviathan baseline and preserves a fixed AI seed", failures)
+	_check(not sandbox.model.get_king("white").initial_cooldown_turn_pending and sandbox.model.get_king("black").initial_cooldown_turn_pending, "reset starts White on its first playable turn", failures)
+	sandbox._on_preset_selected(0)
+	_check(not dice.button_pressed and sandbox.seed_value == 20261215 and sandbox.game.black_cpu_player.rng.seed == 20261215, "typing a seed switches to fixed mode and preserves it on a fresh preset", failures)
+	dice.button_pressed = true
+	_check(sandbox.seed_value != 20261215 and sandbox.seed_value == int(field.value), "enabling the dice rolls a seed into the field", failures)
+
+
+func _check_king_motes_after_edit(adapter: ChessPresentationAdapter, edit: String, failures: Array[String]) -> void:
+	for color in ["white", "black"]:
+		var magic := adapter.get_king_magic_controller(color)
+		var cooldown := magic.cooldown_presentation
+		var king := magic.king.model as KingPiece
+		_check(cooldown.motes.size() == king.current_cooldown and cooldown.motes.all(func(mote): return mote.visible and mote.motion_state == ChessCooldownMote2D.MotionState.ORBITING), "%s's cooldown motes are in orbit after %s" % [color, edit], failures)
+		_check(cooldown.next_release_player == 0, "%s's mote release sound stays silent after %s" % [color, edit], failures)
 
 func _count(model: ChessBoardModel) -> int:
 	var count := 0

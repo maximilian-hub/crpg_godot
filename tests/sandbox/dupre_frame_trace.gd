@@ -1,7 +1,7 @@
 extends Node
 
 ## Run with -- <classic|necro|necro42|cannon|quarterly50|book|idle> <policy slice usec>
-## <decisions> <timed|fixed|complete> [breadth|incumbent] [bounds-off|bounds-on|cycle] [default|batch-cycle|summon-cycle|view-cycle|leaf-cycle|rescue-cycle].
+## <decisions> <timed|fixed|complete> [breadth|incumbent] [bounds-off|bounds-on|cycle] [default|batch-cycle|summon-cycle|view-cycle|leaf-cycle|rescue-cycle|attack-flat-cycle|attack-mask-cycle].
 const SANDBOX := preload("res://scenes/sandbox/board_sandbox.tscn")
 const MATCH := "res://saved_matches/android_player_minotaur_v_dupre_necro_quickloss.crpggame"
 
@@ -27,7 +27,12 @@ func _run() -> void:
 	var completion := args[4] if args.size() > 4 else "breadth"
 	var bounds := args[5] if args.size() > 5 else "bounds-off"
 	var batching := args[6] if args.size() > 6 else "default"
-	if batching not in ["default", "batch-cycle", "summon-cycle","view-cycle","leaf-cycle","rescue-cycle"] or (batching != "default" and (bounds == "cycle" or fixture == "idle" or budget != "timed")):
+	var leaf_tail := "leaf-tail" in args
+	if leaf_tail and (fixture != "wraith42" or batching != "pair-cycle"):
+		printerr("leaf-tail expects wraith42 pair-cycle")
+		get_tree().quit(1)
+		return
+	if batching not in ["default", "batch-cycle", "summon-cycle","view-cycle","leaf-cycle","rescue-cycle","pair-cycle","attack-flat-cycle","attack-mask-cycle","defaults-cycle"] or (batching != "default" and (bounds == "cycle" or fixture == "idle" or budget != "timed")):
 		printerr("An ordering comparison needs one fixed cutoff setting and a timed position")
 		get_tree().quit(1)
 		return
@@ -74,10 +79,31 @@ func _run() -> void:
 		var summon_arm := str(["idle","reference","reuse"][(run % 3 + floori(run / 3.0)) % 3]) if batching == "summon-cycle" else "default"
 		var view_arm := str(["idle","reference","reuse"][(run % 3 + floori(run / 3.0)) % 3]) if batching == "view-cycle" else "default"
 		var leaf_arm := str(["idle","full","compact"][(run % 3 + floori(run / 3.0)) % 3]) if batching == "leaf-cycle" else "default"
+		var attack_arm := "default"
+		if batching in ["attack-flat-cycle","attack-mask-cycle"]:
+			attack_arm = ["idle","off",batching.get_slice("-",1)][(run % 3 + floori(run / 3.0)) % 3]
 		cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
 		cpu.set_random_seed(90210)
 		var brain := cpu.brain as DupreAiBrain
+		# Reproduce the former desktop setup after construction. Alternate
+		# reference/current/current/reference; both use the same search code.
+		var explicit_desktop := batching == "defaults-cycle" and run % 4 in [0,3]
+		if explicit_desktop:
+			brain.pair_collateral_screen = true
+			brain.attack_query_probe = DupreClassicCoreBackend.AttackProbe.new(DupreClassicCoreBackend.AttackProbe.Mode.MASK)
+		if batching.begins_with("attack-"): brain.attack_query_probe = null # Actual scan reference.
+		if attack_arm in ["flat","mask"]:
+			brain.attack_query_probe = DupreClassicCoreBackend.AttackProbe.new(DupreClassicCoreBackend.AttackProbe.Mode.FLAT if attack_arm == "flat" else DupreClassicCoreBackend.AttackProbe.Mode.MASK)
+		if batching.begins_with("attack-"): brain.think_budget_msec = 7000
 		if batching == "rescue-cycle": brain.collateral_rescue_enabled = run % 4 in [1,2]
+		if batching == "pair-cycle":
+			brain.pair_collateral_screen = run % 4 in [1,2]
+			if "reverse-pair" in args: brain.pair_collateral_screen = not brain.pair_collateral_screen
+			brain.think_budget_msec = 7000
+		var tail_profile
+		if leaf_tail:
+			tail_profile = preload("res://tools/dupre_leaf_tail_probe.gd").new()
+			brain.leaf_profile = tail_profile
 		if batch_arm == "sync": brain.reply_classification_batch_size = 0
 		brain.reuse_summon_reply_facts = summon_arm != "reference"
 		brain.reuse_king_threat_view = view_arm != "reference"
@@ -96,9 +122,9 @@ func _run() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		var thought
-		if fixture == "idle" or arm == "idle" or batch_arm == "idle" or summon_arm == "idle" or view_arm == "idle" or leaf_arm == "idle":
+		if fixture == "idle" or arm == "idle" or batch_arm == "idle" or summon_arm == "idle" or view_arm == "idle" or leaf_arm == "idle" or attack_arm == "idle":
 			_mark(&"idle")
-			await get_tree().create_timer(5.0).timeout
+			await get_tree().create_timer(7.0 if attack_arm == "idle" else 5.0).timeout
 		else:
 			cpu.decision_trace = _mark
 			thought = await cpu.think()
@@ -112,6 +138,13 @@ func _run() -> void:
 		await get_tree().process_frame
 		recording = false
 		var profile := brain.get_last_profile()
+		var selected: Dictionary = {}
+		if thought:
+			for row in thought.candidates:
+				if row.selected:
+					selected = row
+					break
+		if tail_profile != null: print("LEAVES ", JSON.stringify({"run":run,"data":tail_profile.report()}))
 		print("TRACE ", JSON.stringify({
 			"fixture": fixture, "slice": threshold, "run": run, "budget": budget, "completion": completion,
 			"bounds": arm, "bounded_replies": profile.get("bounded_reply_count", 0),
@@ -119,7 +152,12 @@ func _run() -> void:
 			"summon_arm": summon_arm,
 			"view_arm": view_arm,
 			"leaf_arm": leaf_arm,
+			"attack_arm": attack_arm, "budget_msec":brain.think_budget_msec,
+			"explicit_desktop_reference": explicit_desktop,
 			"collateral_rescue": brain.collateral_rescue_enabled,
+			"pair_screen": brain.pair_collateral_screen, "attack_masks":brain.attack_query_probe != null and brain.attack_query_probe.mode == DupreClassicCoreBackend.AttackProbe.Mode.MASK,
+			"selected_rescue_clock_stop": selected.get("rescue_clock_stop", false),
+			"selected_avoided_collateral": selected.has("avoided_collateral"),
 			"renderer": RenderingServer.get_current_rendering_method(),
 			"display": DisplayServer.get_name(), "refresh": DisplayServer.screen_get_refresh_rate(),
 			"gpu": RenderingServer.get_video_adapter_name(), "window": str(get_window().size),

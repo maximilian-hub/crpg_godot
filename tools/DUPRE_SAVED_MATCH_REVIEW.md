@@ -1,6 +1,28 @@
 # Dupre: representative decision review, December 2026
 
+## Follow-up: Quarterly's Philidor recovery (display frame 15)
+
+In `dupre_QI_frame15.crpggame`, zero-based action 14, Black developed the f8 bishop to e7 in reach of White's f6 pawn. This was **not** a search timeout: the record shows a book hit, four previously played book moves and zero replies. The saved position, recorded RNG, Philidor family and fifth-move recovery recommendations reproduce …Be7 on the pre-fix brain. It was the only usable recommendation, scored −1.5 against a −2.0 book cutoff. A defender on e7 was enough to pass the undefended-piece check.
+
+The rules confirm …Be7 fxe7 Qxe7 trades a bishop for a pawn. This is a **local** loss, not proof that all Black replies lose material: Black can instead play …Qxd5 and take White's knight. The book hadn't verified either continuation. The fix consults the existing destination exchange estimate only for quiet non-pawn, non-king recovery moves; a loss of two pawn units or more removes that recommendation from the fast path. Other recommendations stay eligible. If none remain, normal search can still consider the legal move and its compensation. Recognized lines, captures, king rules and the search evaluator are unchanged.
+
+On the seven-second replay the replacement was a7×a2, using the pawn's recorded rook grant. Normal breadth search with both limits removed and the reconstructable history chose the same action: six exact roots, 269 covered replies, no invalid candidates. Separate rules audits settled all 44 replies to a7×a2 and all 46 to …Be7. Neither allows immediate defeat. The former preserves all four Black king HP against those replies; the latter allows one HP of damage. This isn't a forced win or proof the granted pawn survives. The regression requires handoff to search, **not** a prescribed substitute. Moving the white f6 pawn to g5 makes the defended exchange on e7 affordable and …Be7 remains an instantaneous book option with zero simulations.
+
+Pinned input: [position before …Be7](../tests/fixtures/dupre_replay/quarterly_philidor_before_be7.json). Reproduce the book decision and counterfactual with `godot --headless --path . tests/headless/dupre_opening_book_characterization.tscn`.
+
 ## What the recordings can tell us
+
+**Opening recovery — disastrous dupre opening, replay frames 9 and 13.**
+After the off-book 1.f3 against Minotaur, the recorded Nimzo-style recovery
+ignored c3 attacking Bb4, then b5 attacking Nc6. Recovery now hands the turn
+to normal search if an enemy pawn can take a friendly bishop or knight, even
+if that pawn could be recaptured. This isn't a veto on a deliberate trade.
+On separate seven-second headless replays of the two pre-move boards, Dupre
+chose ...Bc5 and ...Nd4 respectively (timeout choices, not forced moves).
+The [regression fixture](../tests/fixtures/dupre_replay/nimzo_recovery_before_nc6.json)
+pins the first board; four recorded legal moves reconstruct the second. The
+opening-book suite also checks safe off-script development and the recognized
+Nimzo ...Bxc3 exchange, both without simulating replies.
 
 The Godot record codec read all 21 schema-v2 exports: 14 Android and seven macOS,
 1,478 frames, 888 AI decisions, 806 search turns and 532 fallbacks **before**

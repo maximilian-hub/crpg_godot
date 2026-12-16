@@ -11,6 +11,7 @@ var checks := 0
 func _ready() -> void:
 	_test_geometry(Vector2(1920, 1080))
 	_test_geometry(Vector2(960, 540))
+	_test_last_move_circle()
 	_test_player_relative_orientation()
 	_test_adjustable_layout()
 	_test_board_body(Vector2(1920, 1080))
@@ -45,6 +46,27 @@ func _test_geometry(viewport_size: Vector2) -> void:
 			var far_cell := projection.get_cell_polygon(Vector2i(row, column))
 			var near_cell := projection.get_cell_polygon(Vector2i(row + 1, column))
 			_expect(far_cell[3] == near_cell[0] and far_cell[2] == near_cell[1], "vertical neighbors share their complete edge")
+
+
+func _test_last_move_circle() -> void:
+	var square: SquareView = preload("res://scenes/square.tscn").instantiate()
+	add_child(square)
+	square.highlight()
+	square.set_last_move_highlight(true)
+	var circle := square.get_node("LastMoveHighlight") as Polygon2D
+	var highlight := square.get_node("Highlight") as Polygon2D
+	var texture := circle.texture.get_image()
+	var size := texture.get_size()
+	_expect(circle.uv == PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size), Vector2(0, size.y)]), "the circle texture spans exactly one projected square")
+	var center := Vector2(size) * 0.5
+	for direction in [Vector2.RIGHT, Vector2.DOWN, Vector2.ONE.normalized()]:
+		for radius in [0.0, 0.2, 0.405]:
+			var interior := Vector2i(center + direction * size.x * radius)
+			var fill := circle.color * texture.get_pixelv(interior)
+			_expect(fill.is_equal_approx(highlight.color), "the filled circle uses the square highlight's color and opacity throughout")
+		var inset := Vector2i(center + direction * size.x * 0.46)
+		_expect(texture.get_pixelv(inset).a < 0.01, "the circle leaves a clear margin around its edge")
+	square.free()
 
 
 func _test_player_relative_orientation() -> void:

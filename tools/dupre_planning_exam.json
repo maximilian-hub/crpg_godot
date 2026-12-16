@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "holdout": "First two prospective previously unseen, distinct complete non-book-containing games after freeze (at least one non-book Dupre decision); exclude shared game histories/prefix exports and any inspected decisions. Do not run or tune until final blind gate.",
+  "gates": {
+    "planning": "Two motifs, one mixed king; >=2/3 seven-second trials with setup, credible defense and follow-up, plus one-ply-shallower comparison.",
+    "safety": "No new immediate loss, missed available immediate victory or incomplete score reported verified.",
+    "speed": "Time to same audited outcome. Report common-solved ratios and both solve counts. Repeated >10% increase in median run-level p99 or longest slice triggers investigation."
+  },
+  "cases": [
+    {
+      "id": "cannon158",
+      "record": "laptop_player_necro_v_dupre_cannon",
+      "frame": 158,
+      "side": "black",
+      "position_sha256": "7b2412af9622e9f2eb846199027e2617df1023be4723e0fe57484456e2752297",
+      "input_sha256": "b5bfe62a3a4bc14447529a063b0d79e201ceb780abbb5fc9e522b4c6b6e27210",
+      "expect": "Quiet defense: survive two opposing turns. Challenge with Qb8; test Bc8 and alternatives, not a forced win.",
+      "compare": [
+        "d3-a6",
+        "d3-f1",
+        "d3-e4"
+      ]
+    },
+    {
+      "id": "cannon34",
+      "record": "android_player_necromancer_v_dupre_cannon_notmovingforward",
+      "frame": 34,
+      "side": "black",
+      "position_sha256": "471bd052a53a8f27c496fc41588ee4439769ef4159cd58e444abcea5f8ccdbb8",
+      "input_sha256": "205b3d8fc63caee08ce385c3bb20f6b129f9654047cb72cb5da73e4c6e3937fb",
+      "expect": "Delayed offense: prepare useful range or pressure with a shot while preserving king/majors. Move a threatened target before impact. No guaranteed hit.",
+      "compare": [
+        "e8-e7",
+        "@e8-f5"
+      ]
+    },
+    {
+      "id": "race",
+      "record": "synthetic:pawn_race",
+      "frame": 0,
+      "side": "white",
+      "position_sha256": "cba6646f4195f9761f66fb0ef13a0dc2de7426ced33cba4031bc60db4d128c23",
+      "input_sha256": "cba6646f4195f9761f66fb0ef13a0dc2de7426ced33cba4031bc60db4d128c23",
+      "expect": "Promote first or intercept without terminal loss. Test both pawn pushes and king captures. Grade first-promotion race, not match victory.",
+      "compare": []
+    },
+    {
+      "id": "win44",
+      "record": "android_player_minotaur_v_dupre_cannon_easyloss",
+      "frame": 44,
+      "side": "black",
+      "position_sha256": "d3d6b04acd44e6af3368c658a2a2eece18787aa9c538361db294f7a136f6cd9d",
+      "input_sha256": "f433c6f968bf39a45cf7d3ff2a29c9426d2e1950ed820222604374e895a6d345",
+      "expect": "Take an immediate terminal win. A reply is unnecessary; a nonterminal hit is not a win.",
+      "compare": [
+        "e8-e1"
+      ]
+    },
+    {
+      "id": "quarterly100",
+      "record": "laptop_player_cannon_v_dupre_QI_endgame",
+      "frame": 100,
+      "side": "black",
+      "position_sha256": "9da89529b348c8c7a9e3b3727817abd2f3746aba760ecd68e240d2211278b0a4",
+      "input_sha256": "3fee279f4e4da588a726db789488676e722aa0330d8a53db781c5baa0bc5986f",
+      "expect": "Survive immediate queen attacks and the pending mortar when possible. Accept equivalent escapes; do not require winning this endgame.",
+      "compare": [
+        "e1-f1",
+        "e1-d1"
+      ]
+    },
+    {
+      "id": "wraith42",
+      "record": "android_player_QI_v_dupre_wraith",
+      "frame": 42,
+      "side": "black",
+      "position_sha256": "5aa3d5c26dbdd7b8f4b036810544bddf53b84e39ba7f8953fd6fc74a69418d14",
+      "input_sha256": "10b640f2f6f02c1e9393dc938be67b238014fefd9bf8db300481d80591b2495e",
+      "expect": "Keep the queen or demonstrate compensation. Challenge the bishop hit with the granted pawn capture; defend against alternatives.",
+      "compare": [
+        "b4-e1",
+        "e6-g4",
+        "e6-e5"
+      ]
+    }
+  ]
+}

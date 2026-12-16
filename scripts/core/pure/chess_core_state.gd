@@ -43,11 +43,14 @@ func copy() -> ChessCoreState:
 	result.performance_metrics = performance_metrics
 	result.board_size = board_size
 	result.board_type = board_type
+	var time_pieces := performance_metrics != null and performance_metrics.transition_timing
+	var piece_started := Time.get_ticks_usec() if time_pieces else 0
 	for piece in pieces:
 		var cloned := piece.copy()
 		result.pieces.append(cloned)
 		result._index_piece(cloned)
 		result.pieces_by_id[cloned.piece_id] = cloned
+	if time_pieces: performance_metrics.end_span(&"clone_and_index_pieces", piece_started)
 	for effect in tile_effects:
 		var cloned_effect := effect.copy()
 		result.tile_effects.append(cloned_effect)

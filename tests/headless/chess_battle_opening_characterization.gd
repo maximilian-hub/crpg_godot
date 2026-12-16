@@ -85,27 +85,25 @@ func _test_reactions_precede_black_activation() -> void:
 	var game: ChessGame = context.game
 	var director: ChessBattleOpeningDirector = game.opening_director
 	var order: Array[String] = []
-	var boundary := {"queue_empty": false, "no_pending": false}
 	game.model.reaction_selection_resolved.connect(func(_piece, _action, _target): order.append("reaction_resolved"), CONNECT_ONE_SHOT)
 	director.black_activation_started.connect(func():
 		order.append("black_activation")
-		boundary.queue_empty = game.model.selection_queue.is_empty()
-		boundary.no_pending = not game.model.has_pending_reaction()
+		_check(game.model.is_settled() and game.model.current_turn == "black", "Black activation starts on a settled Black turn")
 	, CONNECT_ONE_SHOT)
-	var victim: ModelPiece = game.model.board[0][1]
-	game.model.piece_move_committed.connect(func(_piece, _from, _to, _completion):
-		if game.model.is_piece_active(victim):
-			game.model.destroy_piece(victim, true)
-	, CONNECT_ONE_SHOT)
-	var accepted := await game.model.submit_move(game.model.board[6][0], Vector2i(5, 0))
-	_check(accepted and game.model.has_pending_reaction(), "The injected first White move pauses on Black's queued reaction selection")
+
+	var knight := Knight.new("black", Vector2i(5, 1))
+	_check(game.model.add_piece(knight, knight.coordinate), "Black's knight is in capture range of White's opening pawn")
+	var pawn_start := Vector2i(6, 0)
+	var accepted := await game.model.submit_move(game.model.board[pawn_start.x][pawn_start.y], knight.coordinate)
 	var pending := game.model.get_pending_reaction()
-	if not pending.is_empty():
-		await game.model.submit_reaction_selection(pending.targets[0])
+	_check(accepted and pending.get("action_type") == "raise_dead" and pending.get("calling_piece") == game.model.get_king("black"), "White's capture offers Black's Necromancer a Raise Dead choice")
+	_check(director.stage == ChessBattleOpeningDirector.Stage.AWAITING_BLACK_ACTIVATION and not game.model.is_settled(), "Black activation waits while Raise Dead is pending")
+	_check(await game.model.submit_reaction_selection(pawn_start), "Raise Dead accepts the square vacated by White's pawn")
 	await _wait_until(func(): return not game.opening_pending, 5.0)
-	_check(order == ["reaction_resolved", "black_activation"], "Every queued reaction resolves before Black activation begins")
-	_check(boundary.queue_empty and boundary.no_pending and game.model.is_settled(), "Black activation begins only after both reaction containers and the action are settled")
+	_check(order == ["reaction_resolved", "black_activation"] and not game.opening_pending, "Raise Dead resolves before Black activates and the opening completes")
 	await _destroy_game(game)
+	if is_instance_valid(knight):
+		knight.free()
 
 
 func _test_cancellation() -> void:

@@ -56,3 +56,22 @@ static func damage_value(type_id: StringName, current_hp: int, max_hp: int, is_k
 		return 50.0 if current_hp > 1 else 250.0
 	var value := material_value(type_id, false) * 10.0
 	return value if current_hp <= 1 else value * 0.3 / float(maxi(1, max_hp))
+
+
+static func volley_expected_score(occupancy: Dictionary, archer_color: String, archer_square: Vector2i) -> float:
+	var squares := ArcherCoreRules.volley_candidates(occupancy, archer_color, archer_square)
+	if squares.is_empty():
+		return 0.0
+	var probability := minf(1.0, float(ArcherCoreRules.VOLLEY_SQUARE_COUNT) / squares.size())
+	var score := 0.0
+	for square in squares:
+		var piece = occupancy.get(square)
+		var value: float
+		if piece is ChessCorePiece:
+			value = damage_value(piece.type_id, piece.current_hp, piece.max_hp, piece.is_king())
+		elif piece is ModelPiece:
+			value = damage_value(piece.get_position_type_id(), piece.current_hp, piece.max_hp, piece.is_king)
+		else:
+			continue
+		score += -value * FRIENDLY_VOLLEY_DAMAGE_MULTIPLIER if piece.color == archer_color else value
+	return score * probability / 10.0

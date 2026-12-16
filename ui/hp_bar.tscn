@@ -7,6 +7,7 @@
 script = ExtResource("1_x2jv1")
 
 [node name="Background" type="Sprite2D" parent="."]
+show_behind_parent = true
 modulate = Color(0.823529, 0.27451, 0.27451, 1)
 position = Vector2(-20, 0)
 scale = Vector2(40, 4)
@@ -14,6 +15,7 @@ texture = ExtResource("2_uclsu")
 centered = false
 
 [node name="Foreground" type="Sprite2D" parent="."]
+show_behind_parent = true
 modulate = Color(0.282353, 0.72549, 0.32549, 1)
 position = Vector2(-20, 0)
 scale = Vector2(40, 4)

@@ -16,6 +16,8 @@ func _ready() -> void:
 	await _test_minotaur_live_authority()
 	await _test_quarterly_live_authority()
 	await _test_archer_live_authority()
+	await _test_volley_friendly_fire()
+	await _test_archer_castling_after_volley()
 	_test_mandatory_authority()
 	if failures.is_empty():
 		print("CLASSIC CORE LIVE AUTHORITY: PASS (", checks, " checks)")
@@ -98,10 +100,11 @@ func _test_mandatory_authority() -> void:
 
 
 func _test_archer_live_authority() -> void:
-	var archer := ArcherKing.new("white", Vector2i(4, 4)); archer.current_cooldown = 0; archer.initial_cooldown_turn_pending = false
-	var target := Pawn.new("black", Vector2i(1, 4)); target.max_hp = 2; target.current_hp = 2
+	var archer := ArcherKing.new("white", Vector2i(7, 4)); archer.current_cooldown = 0; archer.initial_cooldown_turn_pending = false
+	var rook := Rook.new("white", Vector2i(7, 7))
+	var target := Rook.new("black", Vector2i(7, 6)); target.max_hp = 2; target.current_hp = 2
 	var black_pawn := Pawn.new("black", Vector2i(1, 0))
-	var model := _model([archer, ClassicKing.new("black", Vector2i(0, 7)), target, black_pawn])
+	var model := _model([archer, rook, ClassicKing.new("black", Vector2i(0, 7)), target, black_pawn])
 	var presented_shots := [0]
 	var state_messages: Array[String] = []
 	model.archer_attack_committed.connect(func(_attacker, _defender, _from, _to, _presentation): presented_shots[0] += 1)
@@ -111,9 +114,74 @@ func _test_archer_live_authority() -> void:
 	_expect(archer.is_drawing() and archer.draw_target == target.coordinate and "Drawing Bow" in state_messages, "live Archer exposes Drawing Bow state for its arc, float text, and sweat icon")
 	await model.submit_move(black_pawn, Vector2i(2, 0))
 	_expect(target.current_hp == 1 and presented_shots[0] == 1 and not archer.is_drawing(), "live Archer presents one shot at the beginning of its next turn")
-	_expect(archer.coordinate == Vector2i(4, 4) and model.has_tile_effect(&"archer_arrow", target.coordinate, archer.piece_id), "released shot projects its spent arrow without moving the Archer")
+	_expect(archer.coordinate == Vector2i(7, 4) and model.has_tile_effect(&"archer_arrow", target.coordinate, archer.piece_id), "released shot projects its spent arrow without moving the Archer")
+	_expect(model.board[7][7] == rook and not rook.has_moved and not archer.has_moved, "shooting a target on g1 preserves the king and rook's castling rights")
 	_expect(model.get_live_authority_diagnostics().projection_mismatches == 0, "Archer live projection matches authoritative state")
 	model.queue_free(); await get_tree().process_frame
+
+
+func _test_volley_friendly_fire() -> void:
+	for color in ["white", "black"]:
+		var enemy := "black" if color == "white" else "white"
+		var rank := 0 if enemy == "black" else 7
+		var archer := ArcherKing.new(color, Vector2i(rank, 0))
+		archer.set_cooldown(0)
+		var defender := ClassicKing.new(enemy, Vector2i(rank, 7))
+		defender.max_hp = 2
+		defender.current_hp = 2
+		var pieces := [archer, defender]
+		for file in range(1, 5):
+			pieces.append(Rook.new(color, Vector2i(rank, file)))
+		var model := _model(pieces, color)
+		model.set_archer_volley_random_seed(4404)
+		var targets: Array[Vector2i] = []
+		model.archer_volley_committed.connect(func(_king, squares, _gate): targets.assign(squares))
+		_expect(await model.submit_active_ability(archer, archer.coordinate), "%s Volley fires across a rank containing allies" % color)
+		_expect(targets.size() == 6 and targets.all(func(square): return square.x == rank and targets.count(square) == 1), "Volley presents six distinct targets in the firing area")
+		_expect(archer.coordinate not in targets and archer.current_hp == archer.max_hp, "the casting Archer is excluded even inside the firing area")
+		for file in range(1, 5):
+			var hit := Vector2i(rank, file) in targets
+			_expect((model.board[rank][file] == null) == hit, "a Volley arrow on an allied rook deals lethal damage")
+		_expect(defender.current_hp == defender.max_hp - int(defender.coordinate in targets), "an enemy hit still deals one damage")
+		model.queue_free()
+	await get_tree().process_frame
+
+
+func _test_archer_castling_after_volley() -> void:
+	for color in ["white", "black"]:
+		var white: bool = color == "white"
+		var row := 7 if white else 0
+		var archer := ArcherKing.new(color, Vector2i(row, 4))
+		archer.set_cooldown(0)
+		var rook := Rook.new(color, Vector2i(row, 7 if white else 0))
+		var moved_rook := Rook.new(color, Vector2i(row, 0 if white else 7))
+		moved_rook.has_moved = true
+		var opponent := ClassicKing.new("black" if white else "white", Vector2i(7 - row, 4))
+		opponent.max_hp = 3
+		opponent.current_hp = 3
+		var model := _model([archer, rook, moved_rook, opponent], color)
+		var destination := Vector2i(row, 6 if white else 2)
+		var other_wing := Vector2i(row, 2 if white else 6)
+		_expect(destination in model.get_legal_moves(archer), "%s Archer can castle before firing" % color)
+		_expect(await model.submit_active_ability(archer, archer.coordinate), "%s Archer fires Volley from its starting square" % color)
+		_expect(await model.submit_move(opponent, opponent.coordinate + Vector2i(0, 1)), "opponent replies after Volley")
+		var moves := model.get_legal_moves(archer)
+		_expect(not archer.has_moved and destination in moves and other_wing not in moves, "Volley preserves only the eligible rook's castling right")
+		_expect(await model.submit_move(archer, destination), "%s Archer castles after Volley" % color)
+		_expect(model.board[row][destination.y] == archer and model.board[row][5 if white else 3] == rook and archer.has_moved and rook.has_moved, "castling moves both pieces and records their movement")
+		_expect(model.get_live_authority_diagnostics().projection_mismatches == 0, "live Archer castling matches core state")
+		model.queue_free()
+
+	var moved := ArcherKing.new("white", Vector2i(7, 4))
+	moved.has_moved = true
+	moved.set_cooldown(0)
+	var corner := Rook.new("white", Vector2i(7, 7))
+	var enemy := ArcherKing.new("black", Vector2i(0, 4))
+	var board := _model([moved, corner, enemy])
+	_expect(await board.submit_active_ability(moved, moved.coordinate), "previously moved Archer can still fire Volley")
+	_expect(await board.submit_move(enemy, Vector2i(0, 5)), "Black replies to the moved Archer")
+	_expect(moved.has_moved and Vector2i(7, 6) not in board.get_legal_moves(moved), "Volley cannot restore a lost castling right")
+	board.queue_free()
 
 
 func _test_forced_passes() -> void:
@@ -184,6 +252,7 @@ func _test_minotaur_live_authority() -> void:
 	var model := _model([minotaur, ClassicKing.new("black", Vector2i(0, 7))])
 	_expect(model.set_live_authority(ChessBoardModel.LiveAuthority.CLASSIC_CORE), "Minotaur position activates pure authority")
 	_expect(await model.submit_active_ability(minotaur, Vector2i(4, 0)), "live core accepts wall Charge")
+	_expect(minotaur.has_moved, "a Charge that moves the Minotaur forfeits castling rights")
 	_expect(model.board[4][0] == minotaur and minotaur.stunned and minotaur.stun_timer == 2 and minotaur.cooldown_reset_pending, "wall Charge projects movement, stun, and cooldown")
 	_expect(model.get_live_authority_diagnostics().projection_mismatches == 0, "wall Charge projection matches authoritative state")
 	model.queue_free(); await get_tree().process_frame

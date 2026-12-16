@@ -14,10 +14,17 @@ are technically legal and safe, but feel pointless, unnatural, frustrating, or
 unfun. A small number of clearly explained examples is more useful than a large
 pile of unexplained game files.
 
+How we use reports: the existing Android collection is useful for replaying
+mechanics, timing and finding interesting positions. Treat its unreviewed
+move judgments as leads, not blunder labels or reasons to tune Dupre. Prefer
+a player-reviewed alternative and an actual punishing reply for quality
+decisions, on any platform. A failed attack in the recorded game can still
+have been a reasonable gamble. A good sacrifice is worth flagging too.
+
 Do We Need New Games Right Now?
 -------------------------------
 
-No new batch is needed for the current review. Watching an old replay shows
+No new batch is needed to start the planning roadmap. Watching an old replay shows
 what Dupre did THEN. For analysis we can give TODAY'S Dupre the settled
 position just before that move and ask again. If the old blunder is gone,
 that's a useful success to protect. If rules have changed or some match
@@ -25,6 +32,11 @@ history is missing, we'll label the comparison, not assume it's a repeat.
 
 Play at your usual settings. You don't need to replay a game at several
 speeds or leave your device thinking overnight; we can do that part offline.
+
+For the planning exam, one particularly useful optional note is: "What did
+this quiet move set up, what could the opponent do about it, and did Dupre
+follow through or adapt?" A plan you successfully spoiled is just as useful.
+Put it in the existing fields below; no extra form or annotation is required.
 
 
 What Games to Save
@@ -126,6 +138,10 @@ What's Most Useful to Send Next?
   reply is enough to start; no need for five copies of the same mistake.
 * A good move worth keeping. A loss where Dupre found a clever defense can
   tell us just as much as a win.
+* For the current trade study, one reviewed pair is more helpful than a batch:
+  one queen/rook offer you thought was worth the king damage, and one where
+  you could take the piece and escape. Flag the decision; say what you would
+  play after taking it or why you couldn't safely take it. Either platform is fine.
 
 One original .crpggame with a flagged turn and a sentence about the alternative
 and its consequence is enough. Either color and either result are useful.

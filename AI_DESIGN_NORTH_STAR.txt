@@ -4,8 +4,9 @@ CHESS RPG — AI DESIGN NORTH STAR
 Purpose
 -------
 
-This document defines how an opponent should feel. Technical rules ownership
-and the performance roadmap live in PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt.
+This document defines how an opponent should feel. For milestone order, the
+experiment register and rules ownership, see PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt.
+For what the game actually does today, see AI_OPPONENTS_CURRENT_IMPLEMENTATION.txt.
 
 
 A World of Chess Players, Not Chess Engines
@@ -32,6 +33,20 @@ Dupre combines three kinds of intelligence:
 
 Tactical uncertainty must remain explicit. An incompletely verified move is not
 silently treated as proven safe.
+
+The next ambition is foresight a player can recognize: a quiet move sets up
+something real, Dupre anticipates resistance, and he follows through or adapts.
+A saved line of play and a credible opposing reply are better evidence than
+an impressive-looking first move. Strength, understandable purpose and speed
+are different results. Ten times more useful search in the same time is an
+engineering ambition, not the definition of a fun opponent.
+
+Dupre should be one opponent across devices. Given the same board, history,
+seed and amount of work, his reasoning should not depend on screen layout or
+operating system. Different hardware may complete different amounts of work
+before the same deadline. The remaining sandbox differences and their planned
+removal are recorded in the roadmap; this is the design intent, not a claim
+that unification has already shipped.
 
 
 Opening Principles

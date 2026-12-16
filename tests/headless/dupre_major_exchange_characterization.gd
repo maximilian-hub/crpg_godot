@@ -202,6 +202,7 @@ func _collateral_recorded(brain: ReplyBudgetBrain, cpu: ChessCpuPlayer, model: C
 	var before := model.position_revision
 	var expected_work := []
 	brain.max_reply_leaves = -1
+	brain.pair_collateral_screen = false # Isolate the original fallback comparison.
 	for setting in [false,true]:
 		brain.collateral_rescue_enabled = setting
 		cpu.set_random_seed(1)
@@ -218,6 +219,18 @@ func _collateral_recorded(brain: ReplyBudgetBrain, cpu: ChessCpuPlayer, model: C
 		var work := [thought.search_profile.core_resolution_count,thought.search_profile.legal_action_generation_count]
 		if setting: check(work == expected_work, "equal-work choice uses no additional resolutions or legal-action passes")
 		expected_work = work
+	# Boundary inside round three: the reference has seen the queen taken
+	# three replies deep on the hit but only two replies on the rescue.
+	for paired in [false,true]:
+		brain.pair_collateral_screen = paired
+		cpu.set_random_seed(1)
+		brain.reply_budget = 26
+		var thought = await cpu.think()
+		if not check(thought != null, "partial-round decision"): return
+		var row: Dictionary = thought.candidates.filter(func(c): return c.selected)[0]
+		check(row.action.target == ([4,6] if paired else [7,4]) and thought.search_profile.unverified_selection,
+			"partial round uses actual comparable evidence; never calls the rescue verified")
+		check(thought.search_profile.evaluated_reply_count == 26,"no extra reply slots for paired rescue")
 	check(model.position_revision == before and model.find_piece_by_id("piece_23").coordinate == Vector2i(4,6), "no speculative move leaked to live board")
 
 
@@ -249,6 +262,35 @@ func _collateral_boundaries(brain: DupreAiBrain) -> void:
 		check(is_same(brain._prefer_collateral_rescue(best,both), best), "need positive evidence: " + str(pair[0]))
 		capture.set(pair[0],saved)
 	check(is_same(brain._prefer_collateral_rescue(best,both), alt), "equally screened capture of the actual taker can win a fallback")
+	alt.screen_status = DupreAiBrain.ScreenStatus.INCOMPLETE
+	alt.rescue_clock_stop = true
+	check(is_same(brain._prefer_collateral_rescue(best,both), alt), "only a clock cut can reuse the earlier committed replies")
+	for status in [DupreAiBrain.ScreenStatus.INVALID, DupreAiBrain.ScreenStatus.REFUTED, DupreAiBrain.ScreenStatus.PRUNED]:
+		alt.screen_status = status
+		check(is_same(brain._prefer_collateral_rescue(best,both), best), "failed or refuted rescue cannot borrow a clock flag")
+	alt.screen_status = DupreAiBrain.ScreenStatus.INCOMPLETE
+	alt.reply_scores = {}
+	alt.reply_lower_bounds = {0:1.0}
+	check(is_same(brain._prefer_collateral_rescue(best,both), best), "first interrupted reply or a bound alone is not prior exact evidence")
+	alt.reply_scores = {0:1.0}
+	var settled := ChessCoreState.new()
+	var ours := ChessCorePiece.new()
+	ours.piece_id = "king"
+	capture.king = ours.piece_id
+	capture.start_hp = 2
+	capture.friendly_majors.assign(["queen"])
+	var queen := ChessCorePiece.new()
+	queen.piece_id = "queen"
+	for danger in ["king damaged", "major lost", "king missing", "battle ended"]:
+		ours.current_hp = 1 if danger == "king damaged" else 2
+		settled.pieces_by_id = {"king":ours, "queen":queen}
+		if danger == "major lost": settled.pieces_by_id.erase("queen")
+		if danger == "king missing": settled.pieces_by_id.erase("king")
+		settled.battle_over = danger == "battle ended"
+		capture.unsafe = false
+		capture.rescue_reply(settled)
+		check(capture.unsafe and is_same(brain._prefer_collateral_rescue(best,both), best), "settled danger vetoes a clock-stopped rescue: " + danger)
+	capture.unsafe = false
 	best.candidate_reason = &"king_counterattack"
 	check(is_same(brain._prefer_collateral_rescue(best,both), best), "never override an emergency counterattack")
 

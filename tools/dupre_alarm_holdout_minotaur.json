@@ -1,0 +1,7 @@
+{
+  "counts": {"exports":1,"completed_segments":1,"low_hp_win":15,"eligible_win":12},
+  "cases": [
+    {"record":"laptop_player_wraith_v_dupre_minotaur","frame":44,"side":"black","outcome":"win","king":"minotaur_king","board":"3ccb5e8d870c406e6acdb693b99a428854761f8228a441a8c2df36b10f71187d"},
+    {"record":"laptop_player_wraith_v_dupre_minotaur","frame":32,"side":"black","outcome":"win","king":"minotaur_king","board":"3c92b24ef7fd697dd743fea98331556d34a7486b61d4b4eaca842ef351369fe9"}
+  ]
+}

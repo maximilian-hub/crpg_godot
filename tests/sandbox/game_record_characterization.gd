@@ -87,6 +87,7 @@ func _ready() -> void:
 	var playback = SANDBOX.instantiate()
 	add_child(playback)
 	await get_tree().process_frame
+	playback._configure_ai(ChessCpuPlayer.ExecutionMode.DISABLED)
 	playback._set_mode(playback.Mode.PLAY)
 	var pawn: ModelPiece = playback.model.board[6][0]
 	_check(await playback.model.submit_move(pawn, Vector2i(4, 0)), "animated replay fixture executes its source move", failures)

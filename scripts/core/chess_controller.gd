@@ -21,6 +21,7 @@ var cannon_touch_preview_anchor := Vector2i(-1, -1)
 var non_move_selection_mode: bool = false
 var player_controlled_colors: Array[String] = ["white", "black"]
 
+signal player_controlled_colors_changed()
 signal selection_piece_processing(piece: ModelPiece)
 signal selection_piece_processed()
 signal ability_targeting_started(king: KingPiece, ability_name: String, targets: Array)
@@ -147,10 +148,12 @@ func select_piece(piece: ModelPiece):
 		step_by_cell.clear()
 		preview_step = Vector2i(-1, -1)
 		if piece is LeviathanKing:
-			var body := ChessPieceCatalog.footprint(piece.type, piece.coordinate)
 			for anchor in legal_moves:
+				# The leading edge selects the move: the near file steps, the far file castles.
+				var previous_anchor: Vector2i = anchor - (anchor - piece.coordinate).sign()
+				var previous_body := ChessPieceCatalog.footprint(piece.type, previous_anchor)
 				for cell in ChessPieceCatalog.footprint(piece.type, anchor):
-					if cell not in body: step_by_cell[cell] = anchor
+					if cell not in previous_body: step_by_cell[cell] = anchor
 			legal_moves = step_by_cell.keys()
 		selection_targets_changed.emit(legal_moves)
 		piece_selected.emit(piece)
@@ -250,7 +253,9 @@ func select_active_ability(color: String):
 	ability_targeting_started.emit(active_king, active_king.get_active_ability_name(), legal_moves)
 
 func configure_player_controlled_colors(colors: Array[String]) -> void:
-	player_controlled_colors = colors.duplicate()
+	if player_controlled_colors != colors:
+		player_controlled_colors = colors.duplicate()
+		player_controlled_colors_changed.emit()
 	if selected_piece != null and not is_player_controlled(selected_piece.color):
 		deselect_piece()
 

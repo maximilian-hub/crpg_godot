@@ -47,6 +47,7 @@ var reduced_quiescence_evaluation := false
 var quiescence_bounds_enabled := false
 ## Development A/B switch. Only the ordinary pure-core fallback can use this evidence.
 var collateral_rescue_enabled := true
+var pair_collateral_screen := true # Developer comparisons may restore ordinary breadth order.
 ## Zero is the synchronous reference for development comparisons.
 var reply_classification_batch_size := 4
 ## Development reference switch; only affects Necromancer reply ordering.
@@ -58,6 +59,7 @@ var simulation_backend := SimulationBackend.AUTO
 ## Development instrumentation only; disabled in gameplay to avoid hot-loop timers.
 var core_detailed_profiling_enabled := false
 var leaf_profile: ClassicCoreBackend.LeafProfile
+var attack_query_probe := ClassicCoreBackend.AttackProbe.new(ClassicCoreBackend.AttackProbe.Mode.MASK)
 var compact_leaf_actions := false # Experimental until whole-turn and frame gates pass.
 var policy_detailed_profiling_enabled := false
 var policy_slice_usec := DEFAULT_COMPUTE_SLICE_USEC
@@ -70,6 +72,7 @@ var opening_session = OpeningSession.new()
 var _pending_book_action: Dictionary = {}
 var _tactical_map: DupreTacticalMap
 var _last_evaluation_complete := true
+var _core_reply_clock_stop := false
 var _evaluation_context_forcing := false
 var _active_simulation_backend := SimulationBackend.MODEL
 var _core_root_state: ChessCoreState
@@ -162,11 +165,12 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 	# First screen one forcing reply per candidate per round.
 	if player.decision_trace.is_valid(): player.decision_trace.call(&"reply_search")
 	var focus := _countercapture_focus(records)
+	var screen_order := records
 	while not _budget_exhausted():
 		if not _search_is_current(): return null
 		var advanced := false
 		var other_replies := 0
-		for record in records:
+		for record in screen_order:
 			if _budget_exhausted(): break
 			var screen_started := Time.get_ticks_usec()
 			if await _advance_candidate_reply(record, true, -INF):
@@ -175,6 +179,8 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 			last_profile.screening_usec += Time.get_ticks_usec() - screen_started
 		if not advanced: break
 		last_profile.breadth_screen_rounds += 1
+		if pair_collateral_screen and last_profile.breadth_screen_rounds == 1:
+			screen_order = CollateralRescue.next_round_order(records)
 		# Earn at most one extra reply per OTHER root just visited. No focus
 		# work can precede the first full round or displace all other defenses.
 		for _slot in range(other_replies):
@@ -409,6 +415,8 @@ static func _add_witness_diagnostics(diagnostic: Dictionary, record: Dictionary)
 		diagnostic["major_exchange"] = record.exchange_witness
 	if record.has("avoided_collateral"):
 		diagnostic["avoided_collateral"] = record.avoided_collateral
+	if record.get("rescue_clock_stop", false):
+		diagnostic["rescue_clock_stop"] = true
 	if record.get("exchange_rescue_preferred", false):
 		diagnostic["exchange_rescue_preferred"] = true
 		if record.has("avoided_exchange"):
@@ -620,6 +628,7 @@ func _advance_candidate_reply(record: Dictionary, forcing_only: bool, alpha: flo
 		if not evaluated.complete:
 			record.screen_status = ScreenStatus.INCOMPLETE
 			record.phase = &"incomplete"
+			if evaluated.get("rescue_clock_stop", false): record["rescue_clock_stop"] = true
 			return true
 		if evaluated.has("lower_bound"):
 			# This covers a slot but never establishes an exact reply score.
@@ -717,6 +726,7 @@ func _evaluate_core_record_reply(record: Dictionary, reply: Dictionary) -> Dicti
 				evidence = e
 				if not e.rescue: line = e.exchange_line(result.state, reply)
 				break
+	_core_reply_clock_stop = false
 	var score := await _evaluate_core_state(result.state, ceiling, line)
 	_evaluation_context_forcing = false
 	var complete := _last_evaluation_complete
@@ -734,6 +744,12 @@ func _evaluate_core_record_reply(record: Dictionary, reply: Dictionary) -> Dicti
 			_observe_major_exchange(record, reply, survives, _exchange_balance(result.state.pieces, player.controlled_color),
 				result.state.battle_over, result.state.battle_result)
 	last_profile.evaluated_reply_count += 1
+	if not complete and _core_reply_clock_stop and pair_collateral_screen and evidence != null and evidence.rescue and _search_is_current():
+		# The opponent's move settled; only its follow-ups timed out. Never
+		# return a partial score, commit the slot, or erase an observed loss.
+		for e: CollateralRescue in record.collateral:
+			if e.rescue: e.rescue_reply(result.state)
+		return {"valid":true, "complete":false, "rescue_clock_stop":true}
 	if complete and ceiling != null and ceiling.omitted > 0:
 		# The opponent's immediate action has already settled and its exchange
 		# evidence was collected above. Terminal states never enter extensions.
@@ -833,7 +849,8 @@ static func _prefer_collateral_rescue(best: Dictionary, eligible: Array[Dictiona
 		if hit.witness.is_empty(): continue
 		for r in eligible:
 			if is_same(r, best): continue
-			if not r.has("collateral") or r.screen_status != ScreenStatus.READY or r.fallback_risk != best.fallback_risk or r.known_loss > 0.0: continue
+			if not r.has("collateral") or r.fallback_risk != best.fallback_risk or r.known_loss > 0.0: continue
+			if r.screen_status != ScreenStatus.READY and not (r.screen_status == ScreenStatus.INCOMPLETE and r.get("rescue_clock_stop", false)): continue
 			if r.reply_scores.is_empty(): continue
 			if not r.forcing_coverage_complete and r.forcing_replies_evaluated < maxi(1, best.forcing_replies_evaluated): continue
 			for e: CollateralRescue in r.collateral:
@@ -1298,7 +1315,7 @@ func _evaluate_core_state(state: ChessCoreState, ceiling: ReplyCeiling = null, e
 	_last_evaluation_complete = true
 	# Aggregate evaluation timing is exported even without detailed profiling.
 	var started := Time.get_ticks_usec()
-	var static_result := ClassicCoreBackend.evaluate_static(state, player.controlled_color, _evaluation_context_forcing, true, endgame_policy_enabled, endgame_technique_enabled)
+	var static_result := ClassicCoreBackend.evaluate_static(state, player.controlled_color, _evaluation_context_forcing, true, endgame_policy_enabled, endgame_technique_enabled, null, false, attack_query_probe)
 	if core_detailed_profiling_enabled: last_profile.core_static_usec += Time.get_ticks_usec() - started
 	_record_endgame_evaluation(static_result.get("endgame", {}))
 	last_profile.core_evaluation_count += 1
@@ -1338,6 +1355,7 @@ func _evaluate_core_state(state: ChessCoreState, ceiling: ReplyCeiling = null, e
 	for index in range(forcing.size()):
 		if _dupre_budget_exhausted():
 			_last_evaluation_complete = false
+			_core_reply_clock_stop = _only_wall_deadline_reached()
 			last_profile.quiescence_incomplete_count += 1
 			_record_evaluation(started, yielded_usec)
 			return best
@@ -1363,7 +1381,7 @@ func _evaluate_core_state(state: ChessCoreState, ceiling: ReplyCeiling = null, e
 		if exchange_line != null: exchange_line.observe(result.state)
 		var static_started := Time.get_ticks_usec() if core_detailed_profiling_enabled else 0
 		if player.decision_trace.is_valid(): player.decision_trace.call(&"extension_static")
-		var continuation := ClassicCoreBackend.evaluate_static(result.state, player.controlled_color, true, not reduced_quiescence_evaluation, endgame_policy_enabled, endgame_technique_enabled, leaf_profile, compact_leaf_actions)
+		var continuation := ClassicCoreBackend.evaluate_static(result.state, player.controlled_color, true, not reduced_quiescence_evaluation, endgame_policy_enabled, endgame_technique_enabled, leaf_profile, compact_leaf_actions, attack_query_probe)
 		if player.decision_trace.is_valid(): player.decision_trace.call(&"extension_bookkeeping")
 		if core_detailed_profiling_enabled: last_profile.core_static_usec += Time.get_ticks_usec() - static_started
 		last_profile.core_evaluation_count += 1
@@ -1383,8 +1401,9 @@ func _evaluate_core_state(state: ChessCoreState, ceiling: ReplyCeiling = null, e
 
 
 func _core_has_hanging_major(state: ChessCoreState) -> bool:
+	var batch := attack_query_probe.begin(state) if attack_query_probe != null else null
 	for piece in state.pieces:
-		if not piece.is_king() and _material_value_id(piece.type_id) >= 5.0 and ClassicCoreBackend.is_hanging(state, piece):
+		if not piece.is_king() and _material_value_id(piece.type_id) >= 5.0 and ClassicCoreBackend.is_hanging(state, piece, batch):
 			return true
 	return false
 
@@ -1514,10 +1533,19 @@ func _has_hanging_major(tactical: DupreTacticalMap) -> bool:
 
 
 func _dupre_budget_exhausted() -> bool:
-	return _budget_exhausted() or (
-		max_reply_leaves >= 0
-		and int(last_profile.get("quiescence_node_count", 0)) + int(last_profile.get("evaluated_reply_count", 0)) >= max_reply_leaves
-	)
+	return _budget_exhausted() or _dupre_work_limit_reached()
+
+
+func _dupre_work_limit_reached() -> bool:
+	return (max_reply_leaves >= 0
+		and int(last_profile.get("quiescence_node_count", 0)) + int(last_profile.get("evaluated_reply_count", 0)) >= max_reply_leaves)
+
+
+## Only called at a core quiescence budget checkpoint, never to infer the
+## cause after a failed resolve. If both limits bound the search, fail closed.
+func _only_wall_deadline_reached() -> bool:
+	return (think_budget_msec >= 0 and Time.get_ticks_usec() - _search_started_usec >= think_budget_msec * 1000
+		and not _dupre_work_limit_reached())
 
 
 func choose_reaction_target(model: ChessBoardModel, calling_piece: ModelPiece, action_type: String, event_data, targets: Array):
@@ -1886,7 +1914,16 @@ func _try_opening_book(actions: Array[ChessPrimaryAction], policy: DuprePolicy):
 		return null
 	var matches: Array[ChessPrimaryAction] = []
 	var unsafe_book_match := false
-	for descriptor in _current_book_descriptors():
+	var losing_recovery := false
+	var descriptors := _current_book_descriptors()
+	# This batch is either recognized children or family-wide recovery moves.
+	# Even if theory has simply run out of children, recovery is not a line.
+	if not descriptors.is_empty() and int(descriptors[0].node) < 0 and policy.has_pawn_attack_on_minor():
+		opening_session.leave(&"recovery_pawn_attacks_minor")
+		last_profile.opening_book_fallback = true
+		_populate_book_profile()
+		return null
+	for descriptor in descriptors:
 		for action in actions:
 			if not _descriptor_matches_action(descriptor, action) or not player._is_acceptable_primary_action(action):
 				continue
@@ -1898,8 +1935,14 @@ func _try_opening_book(actions: Array[ChessPrimaryAction], policy: DuprePolicy):
 			if (bool(assessment.get("requires_verification", false)) and bool(assessment.get("high_impact", false))) or policy.creates_new_ability_emergency(action):
 				unsafe_book_match = true
 				continue
-			if not policy.creates_new_king_threat(action) and policy.newly_exposed_undefended_value(action) <= 0.0 and policy.score(action) >= -2.0 and action not in matches:
-				matches.append(action)
+			if policy.creates_new_king_threat(action) or policy.newly_exposed_undefended_value(action) > 0.0 or policy.score(action) < -2.0 or action in matches:
+				continue
+			# Recovery descriptors have no child in the matched line. Development
+			# bonuses should not fast-play a bishop for a pawn on an unfamiliar board.
+			if int(descriptor.node) < 0 and policy.losing_quiet_recovery(action):
+				losing_recovery = true
+				continue
+			matches.append(action)
 	if matches.is_empty():
 		if unsafe_book_match:
 			last_profile.opening_book_override = true
@@ -1907,7 +1950,7 @@ func _try_opening_book(actions: Array[ChessPrimaryAction], policy: DuprePolicy):
 			last_profile.opening_ability_override_reason = &"uncertain_or_new_ability_danger"
 			_populate_book_profile()
 			return null
-		opening_session.leave(&"no_legal_continuation")
+		opening_session.leave(&"unsafe_recovery_exchange" if losing_recovery else &"no_legal_continuation")
 		last_profile.opening_book_fallback = true
 		_populate_book_profile()
 		return null

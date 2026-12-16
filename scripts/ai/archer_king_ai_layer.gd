@@ -17,7 +17,7 @@ func action_policy_bonus(model: ChessBoardModel, action: ChessPrimaryAction, per
 	if action.piece is ArcherKing:
 		var archer := action.piece as ArcherKing
 		if action.kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY:
-			result += _volley_expected_score_model(model, archer)
+			result += ArcherPolicy.volley_expected_score(_model_occupancy(model), archer.color, archer.coordinate)
 		elif action.kind == ChessPrimaryAction.Kind.MOVE:
 			var target: ModelPiece = model.board[action.target.x][action.target.y]
 			if target != null and target.color != archer.color:
@@ -43,7 +43,7 @@ func action_is_forcing(model: ChessBoardModel, action: ChessPrimaryAction, _pers
 	if not action.piece is ArcherKing:
 		return false
 	if action.kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY:
-		return _volley_expected_score_model(model, action.piece) >= 6.0
+		return ArcherPolicy.volley_expected_score(_model_occupancy(model), action.piece.color, action.piece.coordinate) >= 6.0
 	var target: ModelPiece = model.board[action.target.x][action.target.y]
 	return target != null and target.color != action.piece.color and (target.is_king or ArcherPolicy.material_value(target.get_position_type_id()) >= 5.0)
 
@@ -83,7 +83,7 @@ func has_ability_threat_effects() -> bool:
 func describe_ability_action(model: ChessBoardModel, action: ChessPrimaryAction, _occupancy: Dictionary) -> Array[DupreAbilityEffect]:
 	if action.kind != ChessPrimaryAction.Kind.ACTIVE_ABILITY or not action.piece is ArcherKing:
 		return []
-	var score := _volley_expected_score_model(model, action.piece)
+	var score := ArcherPolicy.volley_expected_score(_model_occupancy(model), action.piece.color, action.piece.coordinate)
 	var effect := AbilityEffect.new()
 	effect.source_piece_id = action.piece.piece_id
 	effect.source_color = action.piece.color
@@ -151,22 +151,6 @@ func _pending_enemy_draw_response_bonus(model: ChessBoardModel, action: ChessPri
 	if projected_archer == null or projected_target == null or not _can_shoot_in_occupancy(enemy, action.target if action.piece == target else projected_target.coordinate, occupancy):
 		return ArcherPolicy.pending_draw_pressure(target.get_position_type_id(), target.current_hp, target.is_king, 1) / 10.0
 	return 0.0
-
-
-func _volley_expected_score_model(model: ChessBoardModel, archer: ArcherKing) -> float:
-	var enemy_color := model.get_other_color(archer.color)
-	var rear_rank := model.get_back_rank(enemy_color)
-	var occupancy := _model_occupancy(model)
-	var furthest_rank := ArcherCoreRules.volley_front_rank(occupancy, enemy_color)
-	var square_count := (absi(furthest_rank - rear_rank) + 1) * 8
-	var probability := minf(1.0, float(ArcherKing.VOLLEY_SQUARE_COUNT) / float(maxi(1, square_count)))
-	var score := 0.0
-	for cell: Vector2i in occupancy:
-		if cell.x < mini(rear_rank, furthest_rank) or cell.x > maxi(rear_rank, furthest_rank): continue
-		var piece: ModelPiece = occupancy[cell]
-		var value := ArcherPolicy.damage_value(piece.get_position_type_id(), piece.current_hp, piece.max_hp, piece.is_king) * probability / 10.0
-		score += value if piece.color != archer.color else -value * ArcherPolicy.FRIENDLY_VOLLEY_DAMAGE_MULTIPLIER
-	return score
 
 
 func _can_shoot_in_occupancy(archer: ArcherKing, target: Vector2i, occupancy: Dictionary) -> bool:

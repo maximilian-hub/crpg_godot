@@ -1,0 +1,17 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://ddt5rg5dgwu67"
+
+[deps]
+
+files=["res://tools/dupre_alarm_frequency_results.frame.translation", "res://tools/dupre_alarm_frequency_results.side.translation", "res://tools/dupre_alarm_frequency_results.outcome.translation", "res://tools/dupre_alarm_frequency_results.king.translation", "res://tools/dupre_alarm_frequency_results.board.translation", "res://tools/dupre_alarm_frequency_results.mode.translation", "res://tools/dupre_alarm_frequency_results.baseline.translation", "res://tools/dupre_alarm_frequency_results.challenger.translation", "res://tools/dupre_alarm_frequency_results.paired.translation", "res://tools/dupre_alarm_frequency_results.nomination.translation", "res://tools/dupre_alarm_frequency_results.proof.translation", "res://tools/dupre_alarm_frequency_results.proof.translation", "res://tools/dupre_alarm_frequency_results.reserve.translation", "res://tools/dupre_alarm_frequency_results.result.translation", "res://tools/dupre_alarm_frequency_results.incumbent.translation", "res://tools/dupre_alarm_frequency_results.extra.translation", "res://tools/dupre_alarm_frequency_results.reserve.translation", "res://tools/dupre_alarm_frequency_results.status.translation", "res://tools/dupre_alarm_frequency_results.baseline.translation", "res://tools/dupre_alarm_frequency_results.challenger.translation", "res://tools/dupre_alarm_frequency_results.baseline.translation", "res://tools/dupre_alarm_frequency_results.challenger.translation"]
+
+source_file="res://tools/dupre_alarm_frequency_results.csv"
+dest_files=["res://tools/dupre_alarm_frequency_results.frame.translation", "res://tools/dupre_alarm_frequency_results.side.translation", "res://tools/dupre_alarm_frequency_results.outcome.translation", "res://tools/dupre_alarm_frequency_results.king.translation", "res://tools/dupre_alarm_frequency_results.board.translation", "res://tools/dupre_alarm_frequency_results.mode.translation", "res://tools/dupre_alarm_frequency_results.baseline.translation", "res://tools/dupre_alarm_frequency_results.challenger.translation", "res://tools/dupre_alarm_frequency_results.paired.translation", "res://tools/dupre_alarm_frequency_results.nomination.translation", "res://tools/dupre_alarm_frequency_results.proof.translation", "res://tools/dupre_alarm_frequency_results.proof.translation", "res://tools/dupre_alarm_frequency_results.reserve.translation", "res://tools/dupre_alarm_frequency_results.result.translation", "res://tools/dupre_alarm_frequency_results.incumbent.translation", "res://tools/dupre_alarm_frequency_results.extra.translation", "res://tools/dupre_alarm_frequency_results.reserve.translation", "res://tools/dupre_alarm_frequency_results.status.translation", "res://tools/dupre_alarm_frequency_results.baseline.translation", "res://tools/dupre_alarm_frequency_results.challenger.translation", "res://tools/dupre_alarm_frequency_results.baseline.translation", "res://tools/dupre_alarm_frequency_results.challenger.translation"]
+
+[params]
+
+compress=true
+delimiter=0

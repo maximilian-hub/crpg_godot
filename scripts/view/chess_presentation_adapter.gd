@@ -60,6 +60,9 @@ const SKULL_BURST_SCENE := preload("res://effects/skull_burst.tscn")
 @export_range(0.0, 16.0, 0.5) var wraith_idle_sway_distance := 2.5
 
 var piece_views: Dictionary = {}
+var _last_move_piece: ModelPiece
+var _last_move_origin := Vector2i(-1, -1)
+var _last_move_landing := Vector2i(-1, -1)
 var necromancer_auras: Dictionary = {}
 var selection_effect_piece: ModelPiece = null
 var player_move_submission_active := false
@@ -105,6 +108,8 @@ func _ready() -> void:
 	view.projection_changed.connect(_refresh_wave_markers)
 	model.board_initialized.connect(_on_board_initialized)
 	model.board_rebuilt.connect(_on_board_rebuilt)
+	model.primary_piece_acting.connect(_on_primary_piece_acting)
+	model.piece_landed.connect(_on_piece_landed)
 	model.piece_added.connect(_on_piece_added)
 	model.piece_summoned.connect(_on_piece_summoned)
 	model.piece_engulfed.connect(_on_piece_engulfed)
@@ -129,6 +134,7 @@ func _ready() -> void:
 	model.reaction_selection_preparing.connect(_on_reaction_selection_preparing)
 	model.reaction_selection_committed.connect(_on_reaction_selection_committed)
 	model.reaction_queued.connect(_on_reaction_queued)
+	model.raise_dead_targets_available.connect(_spawn_raise_dead_skull_anchor)
 	model.reaction_finished.connect(_on_reaction_finished)
 	model.ability_effect_resolved.connect(_on_ability_effect_resolved)
 	model.battle_finished.connect(_on_battle_finished)
@@ -142,6 +148,7 @@ func _ready() -> void:
 	model.wave_knockoff.connect(_on_wave_knockoff)
 	model.arc_mortar_impact.connect(_on_arc_mortar_impact)
 	model.settled_action_completed.connect(_on_archer_board_state_settled)
+	controller.player_controlled_colors_changed.connect(_refresh_last_move_highlights)
 	controller.ability_targeting_started.connect(_on_ability_targeting_started)
 	controller.ability_targeting_preparing.connect(_on_ability_targeting_preparing)
 	controller.ability_targeting_ended.connect(_on_ability_targeting_ended)
@@ -196,6 +203,7 @@ func present_playable_turn(color: String) -> void:
 func _on_board_initialized(board: Array) -> void:
 	_clear_all_archer_targeting()
 	piece_views = view.draw_board(board)
+	_restore_last_move_from_position()
 	for piece in piece_views:
 		_register_piece(piece, piece_views[piece])
 		if piece is ArcherKing:
@@ -220,12 +228,51 @@ func _on_board_rebuilt(board: Array) -> void:
 	selection_effect_piece = null
 	player_move_submission_active = false
 	piece_views = view.rebuild_board(board)
+	_restore_last_move_from_position()
 	for piece in piece_views:
-		_register_piece(piece, piece_views[piece])
+		_register_piece(piece, piece_views[piece], true)
 		if piece.stunned: view.spawn_stun_stars(piece_views[piece])
 	if result_view != null:
 		result_view.reset_result()
 	_rebuild_nonphysical_views()
+
+func _on_primary_piece_acting(piece: ModelPiece) -> void:
+	_last_move_piece = piece if _is_ai_opponent(piece) else null
+	_last_move_origin = piece.coordinate
+	_last_move_landing = Vector2i(-1, -1)
+	_refresh_last_move_highlights()
+
+func _on_piece_landed(piece: ModelPiece, _from: Vector2i, to: Vector2i, _completion: CompletionGate) -> void:
+	if piece == _last_move_piece:
+		_last_move_landing = to
+		_refresh_last_move_highlights()
+
+func _restore_last_move_from_position() -> void:
+	_last_move_piece = model.last_move.get("piece")
+	_last_move_origin = model.last_move.get("from", Vector2i(-1, -1))
+	_last_move_landing = model.last_move.get("to", Vector2i(-1, -1))
+	_refresh_last_move_highlights()
+
+func get_last_move_highlights() -> Array[Vector2i]:
+	var squares: Array[Vector2i] = []
+	if (is_instance_valid(_last_move_piece) and _is_ai_opponent(_last_move_piece)
+			and _last_move_landing == _last_move_piece.coordinate and _last_move_landing != _last_move_origin):
+		squares.assign([_last_move_origin, _last_move_landing])
+	return squares
+
+func restore_last_move_highlights(squares: Array[Vector2i]) -> void:
+	_last_move_piece = null
+	if squares.size() == 2:
+		_last_move_origin = squares[0]
+		_last_move_landing = squares[1]
+		_last_move_piece = model.board[_last_move_landing.x][_last_move_landing.y]
+	_refresh_last_move_highlights()
+
+func _refresh_last_move_highlights() -> void:
+	view.highlight_last_move(get_last_move_highlights())
+
+func _is_ai_opponent(piece: ModelPiece) -> bool:
+	return controller.player_controlled_colors.size() == 1 and not controller.is_player_controlled(piece.color)
 
 func _clear_nonphysical_views() -> void:
 	for node in tile_effect_views.values():
@@ -800,7 +847,6 @@ func _on_archer_attack_committed(attacker: ArcherKing, defender: ModelPiece, _fr
 	var lethal := defender.current_hp <= 1
 	if lethal and not defender is KingPiece:
 		pending_projectile_defeats[defender] = defender_view
-	pending_attack_damage_visuals[defender] = []
 	var projectile_profile := spike_profile.resolved_projectile_profile().duplicate(true) as ChessProjectilePresentationProfile
 	var projectile := ChessProjectileEffect.new()
 	projectile.name = "ArcherSharpshooterArrow"
@@ -812,9 +858,6 @@ func _on_archer_attack_committed(attacker: ArcherKing, defender: ModelPiece, _fr
 	await projectile.fly_arc(start, finish, lift, presentation_policy.duration_scale())
 	projectile.play_impact(view, finish, presentation_policy.duration_scale(), true)
 	presentation.mark_impact()
-	await get_tree().process_frame
-	_flush_pending_attack_damage(defender)
-	pending_attack_damage_visuals.erase(defender)
 	var knockoff_completion: CompletionGate = null
 	if lethal and not defender is KingPiece and is_instance_valid(defender_view):
 		knockoff_completion = CompletionGate.new()
@@ -831,6 +874,9 @@ func _on_archer_attack_committed(attacker: ArcherKing, defender: ModelPiece, _fr
 
 
 func _on_piece_destroyed(piece: ModelPiece) -> void:
+	if piece == _last_move_piece:
+		_last_move_piece = null
+		_refresh_last_move_highlights()
 	pending_attack_damage_visuals.erase(piece)
 	pending_charge_aura_impacts.erase(piece)
 	committed_charge_actions.erase(piece)
@@ -890,6 +936,8 @@ func _on_battle_finished(_winner_color: String) -> void:
 
 
 func _on_piece_transformed(old_piece: ModelPiece, new_piece: ModelPiece) -> void:
+	if old_piece == _last_move_piece:
+		_last_move_piece = new_piece
 	if presented_promotions.erase(new_piece):
 		return
 	var old_node: Node = piece_views.get(old_piece)
@@ -942,7 +990,8 @@ func _flush_pending_attack_damage(piece: ModelPiece) -> void:
 	var queued_visuals: Array = pending_attack_damage_visuals[piece]
 	while not queued_visuals.is_empty():
 		_present_piece_damage(piece, int(queued_visuals.pop_front()))
-	_release_pending_damage_reactions(piece)
+	if pending_damage_reactions.erase(piece):
+		_play_reaction_sound()
 
 
 func _present_piece_damage(piece: ModelPiece, current_hp: int) -> void:
@@ -1071,7 +1120,7 @@ func _play_targeted_projectile(context, source_view: PieceView, target_view: Pie
 	context.finish_aftermath()
 
 
-func _on_archer_volley_committed(king: ArcherKing, targets: Array[Vector2i], completion: CompletionGate) -> void:
+func _on_archer_volley_committed(king: ArcherKing, targets: Array[Vector2i], completion: ChessBoardModel.VolleyGate) -> void:
 	if not presentation_policy.should_hold_completion_gate():
 		return
 	var source_view := get_piece_view(king) as PieceView
@@ -1112,7 +1161,7 @@ func _on_archer_volley_committed(king: ArcherKing, targets: Array[Vector2i], com
 		fall_completion.hold()
 		fall_completion.close()
 		fall_completions.append(fall_completion)
-		_play_archer_volley_fall(target, index, source_view, projectile_profile, fall_completion)
+		_play_archer_volley_fall(target, index, source_view, projectile_profile, fall_completion, completion)
 		if index < presented_targets.size() - 1:
 			await get_tree().create_timer(0.055 * presentation_policy.duration_scale()).timeout
 	for fall_completion in fall_completions:
@@ -1120,7 +1169,7 @@ func _on_archer_volley_committed(king: ArcherKing, targets: Array[Vector2i], com
 	completion.release()
 
 
-func _play_archer_volley_fall(target: Vector2i, index: int, source_view: PieceView, projectile_profile: ChessProjectilePresentationProfile, completion: CompletionGate) -> void:
+func _play_archer_volley_fall(target: Vector2i, index: int, source_view: PieceView, projectile_profile: ChessProjectilePresentationProfile, completion: CompletionGate, volley: ChessBoardModel.VolleyGate) -> void:
 	var finish := view.grid_to_screen(target.x, target.y)
 	var falling := ChessProjectileEffect.new()
 	falling.name = "ArcherVolleyArrow"
@@ -1134,7 +1183,9 @@ func _play_archer_volley_fall(target: Vector2i, index: int, source_view: PieceVi
 	var occupant: ModelPiece = model.board[target.x][target.y]
 	var occupant_view := get_piece_view(occupant) as PieceView
 	var knockoff_completion: CompletionGate = null
-	if occupant != null and occupant.current_hp <= 1 and not occupant is KingPiece and is_instance_valid(occupant_view):
+	if occupant != null:
+		volley.arrow_hit.emit(occupant)
+	if occupant != null and occupant.current_hp <= 0 and not occupant is KingPiece and is_instance_valid(occupant_view):
 		silently_removed_piece_views[occupant] = true
 		knockoff_completion = CompletionGate.new()
 		knockoff_completion.hold()
@@ -1352,26 +1403,11 @@ func _on_reaction_selection_committed(calling_piece: ModelPiece, action_type: St
 		_hide_necromancer_aura(calling_piece)
 
 
-func _on_reaction_queued(calling_piece: ModelPiece, action_type: String, event_data, sequence: int) -> void:
-	if action_type == "retaliating_rage" and pending_attack_damage_visuals.has(calling_piece):
-		var pending: Array = pending_damage_reactions.get(calling_piece, [])
-		pending.append({"action_type": action_type, "event_data": event_data, "sequence": sequence})
-		pending_damage_reactions[calling_piece] = pending
+func _on_reaction_queued(calling_piece: ModelPiece, action_type: String, _event_data, _sequence: int) -> void:
+	if pending_attack_damage_visuals.has(calling_piece) and action_type in ["retaliating_rage", "split"]:
+		pending_damage_reactions[calling_piece] = true
 		return
-	_present_queued_reaction(action_type, event_data, sequence)
-
-
-func _present_queued_reaction(action_type: String, event_data, sequence: int) -> void:
-	_schedule_reaction_sound()
-	if action_type == "raise_dead" and event_data is Vector2i:
-		_spawn_raise_dead_skull_anchor(event_data, sequence)
-
-
-func _release_pending_damage_reactions(piece: ModelPiece) -> void:
-	var pending: Array = pending_damage_reactions.get(piece, [])
-	pending_damage_reactions.erase(piece)
-	for reaction in pending:
-		_present_queued_reaction(reaction.action_type, reaction.event_data, reaction.sequence)
+	_play_reaction_sound()
 
 
 func _on_reaction_finished(calling_piece: ModelPiece, action_type: String, _event_data, sequence: int, _resolved: bool) -> void:
@@ -1397,15 +1433,12 @@ func _finalize_retained_capture_view(piece: ModelPiece, piece_node: Node, keep_c
 		_dispose_king_magic(magic)
 
 
-func _schedule_reaction_sound() -> void:
+func _play_reaction_sound() -> void:
 	if reaction_sound_scheduled:
 		return
 	reaction_sound_scheduled = true
-	_play_coalesced_reaction_sound.call_deferred()
-
-
-func _play_coalesced_reaction_sound() -> void:
-	reaction_sound_scheduled = false
+	# Start in the same audio mix as the hit. Coalesce other cues from this beat.
+	set_deferred(&"reaction_sound_scheduled", false)
 	if reaction_trigger_sound == null:
 		return
 	reaction_sound_player.stream = reaction_trigger_sound
@@ -1414,7 +1447,7 @@ func _play_coalesced_reaction_sound() -> void:
 
 
 func _spawn_raise_dead_skull_anchor(coordinate: Vector2i, sequence: int) -> void:
-	if not model.is_in_bounds(coordinate.x, coordinate.y):
+	if raise_dead_skull_anchors.has(sequence) or not model.is_in_bounds(coordinate.x, coordinate.y):
 		return
 	var anchor := SKULL_BURST_SCENE.instantiate() as GPUParticles2D
 	view.add_child(anchor)
@@ -1580,7 +1613,7 @@ func _hide_necromancer_aura(piece: NecromancerKing) -> void:
 		aura.emitting = false
 
 
-func _register_piece(piece: ModelPiece, piece_node: Node) -> void:
+func _register_piece(piece: ModelPiece, piece_node: Node, restoring_position := false) -> void:
 	if not is_instance_valid(piece_node):
 		return
 	piece_views[piece] = piece_node
@@ -1595,15 +1628,15 @@ func _register_piece(piece: ModelPiece, piece_node: Node) -> void:
 		if not king.active_availability_changed.is_connected(_on_active_availability_changed):
 			king.active_availability_changed.connect(_on_active_availability_changed)
 		if king.cooldown_reset_pending:
-			_on_cooldown_scheduled(king)
+			view.pending_cooldown_display(king)
 		elif king.current_cooldown > 0:
-			_on_cooldown_changed(king, king.current_cooldown)
+			view.update_cooldown_display(king, king.current_cooldown)
 		else:
-			_on_cooldown_ready(king)
-		_register_king_magic(piece, piece_node)
+			view.ready_cooldown_display(king)
+		_register_king_magic(king, piece_node, restoring_position)
 
 
-func _register_king_magic(piece: KingPiece, piece_node: PieceView) -> void:
+func _register_king_magic(piece: KingPiece, piece_node: PieceView, restoring_position := false) -> void:
 	if not is_instance_valid(piece_node) or king_magic_controllers.has(piece):
 		return
 	var army_profile := player_presentation if piece.color == player_color else opponent_presentation
@@ -1615,8 +1648,12 @@ func _register_king_magic(piece: KingPiece, piece_node: PieceView) -> void:
 	view.add_child(magic)
 	magic.configure(view, view.get_hand_rig_for_color(piece.color), piece_node, king_profile, piece.get_position_type_id(), cooldown_presentation_profile)
 	king_magic_controllers[piece] = magic
-	if playable_turn_colors.has(piece.color):
+	if restoring_position:
+		magic.set_cooldown(piece.current_cooldown, false)
+	elif playable_turn_colors.has(piece.color):
 		magic.release_initial_cooldown_motes()
+	if piece.cooldown_reset_pending:
+		magic.set_cooldown_pending(true)
 
 
 func _get_king_magic(piece: ModelPiece) -> Node:

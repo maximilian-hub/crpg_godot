@@ -19,10 +19,14 @@ func _ready() -> void:
 	adapter = game.get_node("ChessPresentationAdapter")
 	adapter.presentation_policy.speed = ChessPresentationPolicy.Speed.INSTANT
 	await _test_move_and_capture()
+	await _test_last_move_highlights()
 	await _test_castle()
 	await _test_promotion()
 	await _test_arakne_presentation()
 	await _test_necromancer_presentation()
+	await _test_blocked_raise_dead()
+	await _test_king_capture_reaction_sound()
+	await _test_volley_reaction_sounds()
 	await _test_wraith_projectile_capture_presentation()
 	await _test_archer_presentation()
 	await _test_minotaur_presentation()
@@ -64,12 +68,58 @@ func _test_move_and_capture() -> void:
 	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.INSTANT)
 
 
+func _test_last_move_highlights() -> void:
+	game.controller.configure_player_controlled_colors(["white"])
+	_load([ClassicKing.new("white", Vector2i(7, 7)), ClassicKing.new("black", Vector2i(0, 7)), Rook.new("black", Vector2i(2, 3)), Pawn.new("white", Vector2i(5, 3))])
+	var opening := model.capture_position()
+	_expect(await model.submit_move(model.board[7][7], Vector2i(7, 6)) and _marked_squares().is_empty(), "a human move leaves no last-move highlights")
+	_expect(await model.submit_move(model.board[2][3], Vector2i(5, 3)), "Black AI capture completes")
+	var endpoints := [Vector2i(2, 3), Vector2i(5, 3)]
+	_expect(_marked_squares() == endpoints, "Black AI capture marks both endpoints")
+	var after_capture := model.capture_position()
+	adapter.view.highlight_squares(endpoints)
+	adapter.view.preview_area([endpoints[1]])
+	adapter.view.clear_area_preview()
+	adapter.view.clear_highlights()
+	adapter.view.set_viewing_color("black")
+	_expect(_marked_squares() == endpoints, "overlays and reversing the board preserve the marked model squares")
+	for square: SquareView in adapter.view.get_node("Squares").get_children():
+		if square.coordinate in endpoints:
+			var circle := square.get_node("LastMoveHighlight") as Polygon2D
+			_expect(circle.polygon == adapter.view.projection.get_cell_polygon(square.coordinate), "circle uses its square's reprojected corners")
+	adapter.view.set_viewing_color("white")
+	_expect(await model.submit_move(model.board[7][6], Vector2i(7, 7)) and _marked_squares().is_empty(), "committing a human reply clears the previous AI move")
+	model.load_position(after_capture)
+	_expect(_marked_squares() == endpoints, "restoring a position restores its opponent move")
+	game.controller.configure_player_controlled_colors([])
+	_expect(_marked_squares().is_empty(), "AI versus AI hides the last-move highlights")
+	game.controller.configure_player_controlled_colors(["white", "black"])
+	_expect(await model.submit_move(model.board[7][6], Vector2i(7, 7)) and _marked_squares().is_empty(), "human versus human leaves no last-move highlights")
+	game.controller.configure_player_controlled_colors(["black"])
+	_expect(_marked_squares().is_empty(), "assigning an AI side never relabels a previous human move")
+	game.controller.configure_player_controlled_colors(["white"])
+	model.load_position(opening)
+	_expect(_marked_squares().is_empty(), "restoring the opening clears both highlights")
+	game.controller.configure_player_controlled_colors(["white", "black"])
+
+
+func _marked_squares() -> Array[Vector2i]:
+	var marked: Array[Vector2i] = []
+	for square: SquareView in adapter.view.get_node("Squares").get_children():
+		if square.get_node("LastMoveHighlight").visible:
+			marked.append(square.coordinate)
+	return marked
+
+
 func _test_castle() -> void:
+	game.controller.configure_player_controlled_colors(["black"])
 	_load([ClassicKing.new("white", Vector2i(7, 4)), Rook.new("white", Vector2i(7, 7)), ClassicKing.new("black", Vector2i(0, 7))])
 	var king := model.board[7][4] as ModelPiece
 	var rook := model.board[7][7] as ModelPiece
 	_expect(await model.submit_move(king, Vector2i(7, 6)), "presented core castle completes")
 	_expect(model.board[7][6] == king and model.board[7][5] == rook and is_instance_valid(adapter.get_piece_view(king)) and is_instance_valid(adapter.get_piece_view(rook)), "castling presentation preserves both visual identities")
+	_expect(_marked_squares() == [Vector2i(7, 4), Vector2i(7, 6)], "castling highlights only the king's origin and landing")
+	game.controller.configure_player_controlled_colors(["white", "black"])
 
 
 func _test_promotion() -> void:
@@ -91,12 +141,15 @@ func _test_promotion() -> void:
 
 
 func _test_arakne_presentation() -> void:
+	game.controller.configure_player_controlled_colors(["black"])
 	var source := ArakneKing.new("white", Vector2i(4, 4)); source.set_cooldown(0); source.initial_cooldown_turn_pending = false
 	_load([source, ClassicKing.new("black", Vector2i(0, 7))])
 	var arakne := model.board[4][4] as ArakneKing
 	var view := adapter.get_piece_view(arakne)
 	_expect(await model.submit_move_path(arakne, [Vector2i(4, 5), Vector2i(3, 6)]), "presented core Skitter completes")
 	_expect(model.board[3][6] == arakne and adapter.get_piece_view(arakne) == view, "Skitter preserves Arakne's visual identity across both landings")
+	_expect(_marked_squares() == [Vector2i(3, 6), Vector2i(4, 4)], "Skitter highlights its original square and final landing")
+	game.controller.configure_player_controlled_colors(["white", "black"])
 
 	source = ArakneKing.new("white", Vector2i(4, 4)); source.set_cooldown(0); source.initial_cooldown_turn_pending = false
 	var target := Rook.new("black", Vector2i(4, 5)); target.max_hp = 2; target.current_hp = 2
@@ -107,10 +160,22 @@ func _test_arakne_presentation() -> void:
 	_expect(live_target.current_hp == 1 and is_instance_valid(adapter.get_piece_view(live_target)) and arakne.cooldown_reset_pending, "Spike Burst preserves its target view, damage, and scheduled cooldown presentation")
 
 	source = ArakneKing.new("white", Vector2i(4, 4)); source.set_cooldown(0); source.initial_cooldown_turn_pending = false
-	_load([source, ClassicKing.new("black", Vector2i(0, 7)), Pawn.new("black", Vector2i(4, 5))])
+	_load([source, NecromancerKing.new("black", Vector2i(0, 7)), Bishop.new("black", Vector2i(4, 5))])
 	arakne = model.board[4][4] as ArakneKing
 	live_target = model.board[4][5] as ModelPiece
-	_expect(await model.submit_active_ability(arakne, live_target.coordinate), "presented lethal Spike Burst completes")
+	var clack := {"reaction_playing": false}
+	var watch_director := func(node: Node):
+		if node is ChessSpecialMoveDirector:
+			node.final_impact_sound_selected.connect(func(cue: StringName):
+				clack.reaction_playing = cue == &"capture_clack" and adapter.reaction_sound_scheduled and adapter.reaction_sound_player.playing
+			, CONNECT_ONE_SHOT)
+	adapter.view.child_entered_tree.connect(watch_director)
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.FAST)
+	_expect(await model.submit_active_ability(arakne, live_target.coordinate), "presented lethal Spike Burst reaches Raise Dead")
+	adapter.view.child_entered_tree.disconnect(watch_director)
+	_expect(clack.reaction_playing, "Spike Burst starts the reaction sound with the final clack before the bishop flies off")
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.INSTANT)
+	_expect(await model.submit_reaction_selection(Vector2i(3, 5)), "Raise Dead selection resolves after the knockoff")
 	_expect(model.board[4][5] == null and not adapter.piece_views.has(live_target), "lethal Spike Burst removes the ordinary target's visual mapping")
 
 	source = ArakneKing.new("white", Vector2i(4, 4)); source.set_cooldown(0); source.initial_cooldown_turn_pending = false
@@ -148,15 +213,16 @@ func _test_necromancer_presentation() -> void:
 	capture_hand.capture_placement_duration = 0.01
 	capture_hand.release_hold_duration = 0.01
 	capture_hand.retreat_duration = 0.08
-	var contact_feedback := {"pickup_seen": false, "seen": false, "reaction_sound": false, "skulls": false, "queued": 0}
+	adapter.reaction_sound_player.stop()
+	var contact_feedback := {"pickup_frame": -1, "seen": false, "reaction_sound": false, "skulls": false, "queued": 0}
 	capture_hand.captured_piece_grabbed.connect(func(_captured):
-		contact_feedback.pickup_seen = true
+		contact_feedback.pickup_frame = Engine.get_process_frames()
 	, CONNECT_ONE_SHOT)
 	model.reaction_queued.connect(func(_caller, action_type: String, _event_data, _sequence):
 		if action_type == "raise_dead":
 			contact_feedback.queued += 1
-			contact_feedback.seen = contact_feedback.pickup_seen and capture_hand.is_animating
-			contact_feedback.reaction_sound = adapter.reaction_sound_scheduled
+			contact_feedback.seen = contact_feedback.pickup_frame == Engine.get_process_frames() and capture_hand.is_animating
+			contact_feedback.reaction_sound = adapter.reaction_sound_player.playing and adapter.reaction_sound_scheduled
 			contact_feedback.skulls = get_tree().get_nodes_in_group(&"reaction_skull_anchor").any(
 				func(anchor): return anchor.get_parent() == adapter.view and anchor.emitting
 			)
@@ -173,7 +239,93 @@ func _test_necromancer_presentation() -> void:
 	_expect(adapter.view._get_descendant_effects_in_group(reaction_view, &"stun").size() == 1, "Raise Dead sickness retains its stun-star warning")
 
 
+func _test_blocked_raise_dead() -> void:
+	var corner := Vector2i.ZERO
+	_load([ClassicKing.new("white", Vector2i(7, 7)), Knight.new("white", Vector2i(2, 1)),
+		NecromancerKing.new("black", Vector2i(0, 7)), Bishop.new("black", corner),
+		Pawn.new("black", Vector2i(1, 0)), Pawn.new("black", Vector2i(0, 1)), Pawn.new("black", Vector2i(1, 1))])
+	var cues: Array[String] = []
+	var on_child := func(child: Node):
+		if child.scene_file_path == adapter.SKULL_BURST_SCENE.resource_path: cues.append("skulls")
+	var on_queued := func(_caller, action_type, _coord, _sequence):
+		if action_type == "raise_dead" and adapter.reaction_sound_player.playing: cues.append("sound")
+	var on_finished := func(_caller, action_type, _coord, _sequence, resolved):
+		if action_type == "raise_dead" and not resolved: cues.append("skipped")
+	adapter.view.child_entered_tree.connect(on_child)
+	model.reaction_queued.connect(on_queued)
+	model.reaction_finished.connect(on_finished)
+	adapter.reaction_sound_player.stop()
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.FAST)
+	_expect(await model.submit_move(model.board[2][1], corner), "knight captures a fully surrounded bishop in the corner")
+	_expect(cues == ["sound", "skipped"] and adapter.raise_dead_skull_anchors.is_empty(), "blocked Raise Dead plays its trigger sound and never creates skull particles")
+	_expect(model.current_turn == "black" and model.is_settled() and not model.has_pending_reaction(), "blocked Raise Dead advances directly to Black's turn")
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.INSTANT)
+	adapter.view.child_entered_tree.disconnect(on_child)
+	model.reaction_queued.disconnect(on_queued)
+	model.reaction_finished.disconnect(on_finished)
+
+	# Both Necromancers can initially use the only empty square. The first
+	# summon fills it, so the second marker must also stop emitting.
+	_load([NecromancerKing.new("white", Vector2i(7, 7)), Knight.new("white", Vector2i(2, 1)),
+		NecromancerKing.new("black", Vector2i(0, 7)), Bishop.new("black", corner),
+		Pawn.new("black", Vector2i(0, 1)), Pawn.new("black", Vector2i(1, 1))])
+	_expect(await model.submit_move(model.board[2][1], corner), "capture queues two Necromancers for one open square")
+	var anchors := adapter.raise_dead_skull_anchors.values()
+	_expect(anchors.size() == 2, "both eligible Raise Dead reactions have a marker")
+	_expect(await model.submit_reaction_selection(Vector2i(1, 0)), "first Raise Dead fills the last open square")
+	_expect(model.is_settled() and adapter.raise_dead_skull_anchors.is_empty() and anchors.all(func(anchor): return not anchor.emitting), "both skull effects stop when the remaining summon becomes blocked")
+
+
+func _test_king_capture_reaction_sound() -> void:
+	_load([ClassicKing.new("white", Vector2i(4, 4)), Bishop.new("black", Vector2i(4, 5)), NecromancerKing.new("black", Vector2i(0, 7))])
+	var beats := {"impact": -1, "sound": -1, "count": 0}
+	adapter.get_king_magic_controller("white").capture_impact.connect(func(_defender):
+		beats.impact = Engine.get_process_frames()
+	, CONNECT_ONE_SHOT)
+	var on_queued := func(_caller, _type, _coord, _sequence):
+		beats.count += 1
+		if adapter.reaction_sound_player.playing and adapter.reaction_sound_scheduled:
+			beats.sound = Engine.get_process_frames()
+	model.reaction_queued.connect(on_queued)
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.FAST)
+	_expect(await model.submit_move(model.board[4][4], Vector2i(4, 5)), "King knockoff triggers Raise Dead")
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.INSTANT)
+	_expect(await model.submit_reaction_selection(Vector2i(3, 5)), "Raise Dead resolves after the King's capture")
+	model.reaction_queued.disconnect(on_queued)
+	_expect(beats.impact >= 0 and beats.sound == beats.impact and beats.count == 1, "King capture plays one reaction cue on the knockoff impact frame")
+
+
+func _test_volley_reaction_sounds() -> void:
+	var archer := ArcherKing.new("white", Vector2i(7, 4))
+	archer.set_cooldown(0)
+	var pieces := [archer, NecromancerKing.new("black", Vector2i(0, 7))]
+	for file in range(7):
+		pieces.append(Bishop.new("black", Vector2i(0, file)))
+	_load(pieces)
+	var cue_frames := {}
+	var impact_frames := {}
+	var observe_cue := func(_caller, action_type, coordinate, _sequence):
+		if action_type == "raise_dead" and adapter.reaction_sound_player.playing:
+			cue_frames[coordinate] = Engine.get_process_frames()
+	var observe_knockoff := func(piece: ModelPiece, active: bool):
+		if active:
+			impact_frames[piece.coordinate] = Engine.get_process_frames()
+	model.reaction_queued.connect(observe_cue)
+	adapter.archer_volley_knockoff_state_changed.connect(observe_knockoff)
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.FAST)
+	_expect(await model.submit_active_ability(model.get_king("white"), archer.coordinate), "Archer fires its opening volley")
+	_expect(not impact_frames.is_empty() and impact_frames == cue_frames, "each volley casualty cues Raise Dead on its own arrow's impact frame")
+	model.reaction_queued.disconnect(observe_cue)
+	adapter.archer_volley_knockoff_state_changed.disconnect(observe_knockoff)
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.INSTANT)
+	while model.has_pending_reaction():
+		if not await model.submit_reaction_selection(model.get_pending_reaction().targets[0]):
+			_expect(false, "volley Raise Dead selection resolves")
+			break
+
+
 func _test_archer_presentation() -> void:
+	game.controller.configure_player_controlled_colors(["black"])
 	var source := ArcherKing.new("white", Vector2i(4, 4))
 	var target := Pawn.new("black", Vector2i(1, 4)); target.max_hp = 2; target.current_hp = 2
 	var reply_pawn := Pawn.new("black", Vector2i(1, 0))
@@ -184,6 +336,8 @@ func _test_archer_presentation() -> void:
 	var committed_shots := [0]
 	model.archer_attack_committed.connect(func(_attacker, _defender, _from, _to, _presentation): committed_shots[0] += 1)
 	_expect(await model.submit_move(archer, live_target.coordinate), "presented Archer Draw completes")
+	_expect(_marked_squares().is_empty(), "a stationary Archer Draw leaves its target unmarked")
+	game.controller.configure_player_controlled_colors(["white", "black"])
 	var archer_view := adapter.get_piece_view(archer) as PieceView
 	var drawing_text_visible := adapter.view.find_children("*", "Label", true, false).any(func(label: Label): return label.text == "Drawing Bow")
 	_expect(committed_shots[0] == 0 and live_target.current_hp == 2 and adapter.get_piece_view(live_target) == target_view, "Draw leaves the target untouched and presents no premature shot")
@@ -216,6 +370,7 @@ func _test_wall_charge_arrival() -> void:
 
 
 func _test_minotaur_presentation() -> void:
+	game.controller.configure_player_controlled_colors(["black"])
 	var source := MinotaurKing.new("white", Vector2i(4, 0)); source.set_cooldown(0); source.initial_cooldown_turn_pending = false
 	var target := MinotaurKing.new("black", Vector2i(4, 4)); target.stunned = true; target.stun_timer = 20
 	_load([source, target])
@@ -223,13 +378,43 @@ func _test_minotaur_presentation() -> void:
 	var target_view := adapter.get_piece_view(model.board[4][4])
 	_expect(await model.submit_active_ability(minotaur, Vector2i(4, 4)), "presented durable Charge completes")
 	_expect(model.board[4][3] == minotaur and model.board[4][4].current_hp == 2 and adapter.get_piece_view(model.board[4][4]) == target_view, "durable Charge presents adjacent landing and retains the damaged target view")
+	_expect(_marked_squares() == [Vector2i(4, 0), Vector2i(4, 3)], "Charge highlights the square where the king lands")
+	game.controller.configure_player_controlled_colors(["white", "black"])
 
 	var rook := Rook.new("white", Vector2i(4, 0))
 	var victim := Bishop.new("white", Vector2i(3, 3))
 	var defender := MinotaurKing.new("black", Vector2i(4, 4))
-	_load([ClassicKing.new("white", Vector2i(7, 7)), rook, victim, defender])
+	_load([NecromancerKing.new("white", Vector2i(7, 7)), rook, victim, defender])
 	var live_victim := model.board[3][3] as ModelPiece
+	var hand := adapter.view.get_hand_rig_for_color("white")
+	var hp_bar := adapter.get_piece_view(model.board[4][4]).get_node("HpBar")
+	var beats: Array[String] = []
+	hand.piece_grabbed.connect(func(_piece):
+		if not adapter.reaction_sound_scheduled and hp_bar.current_hp == defender.max_hp:
+			beats.append("approach")
+	, CONNECT_ONE_SHOT)
+	hand.attack_contact.connect(func(_piece):
+		if adapter.reaction_sound_scheduled and adapter.reaction_sound_player.playing and hp_bar.current_hp == defender.max_hp - 1:
+			beats.append("impact")
+	, CONNECT_ONE_SHOT)
+	model.ability_started.connect(func(_king, _ability, _gate): beats.append("retaliation"), CONNECT_ONE_SHOT)
+	var collateral_hit := {"frame": -1, "cue_frames": []}
+	var on_damage := func(piece, _amount, _hp, _max_hp):
+		if piece == live_victim:
+			collateral_hit.frame = Engine.get_process_frames()
+	var on_reaction := func(_caller, action_type, coordinate, _sequence):
+		if action_type == "raise_dead" and coordinate == live_victim.coordinate and adapter.reaction_sound_player.playing and adapter.reaction_sound_scheduled:
+			collateral_hit.cue_frames.append(Engine.get_process_frames())
+	model.piece_damaged.connect(on_damage)
+	model.reaction_queued.connect(on_reaction)
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.FAST)
 	_expect(await model.submit_move(model.board[4][0], Vector2i(4, 4)), "presented automatic Rage completes")
+	_expect(beats == ["approach", "impact", "retaliation"], "Retaliate sounds with the HP loss at hand contact before the passive animation starts")
+	_expect(collateral_hit.frame >= 0 and collateral_hit.cue_frames == [collateral_hit.frame], "Retaliate killing the bishop plays one Raise Dead cue on the collateral hit")
+	model.piece_damaged.disconnect(on_damage)
+	model.reaction_queued.disconnect(on_reaction)
+	adapter.set_presentation_speed(ChessPresentationPolicy.Speed.INSTANT)
+	_expect(await model.submit_reaction_selection(Vector2i(2, 3)), "Raise Dead resolves after the retaliation")
 	_expect(not adapter.piece_views.has(live_victim) and model.board[3][3] == null and model.is_settled(), "Rage presentation removes destroyed adjacent-piece visuals and settles")
 
 

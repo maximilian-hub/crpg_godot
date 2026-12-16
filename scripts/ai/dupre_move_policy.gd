@@ -589,6 +589,29 @@ func material_risk(piece: ModelPiece) -> Dictionary:
 	return exchange_analyzer.analyze_piece_risk(piece, tactical_map)
 
 
+## Veto automatic off-line development, not the legal action. On captures the
+## mover may already have earned material; kings use their separate HP checks.
+func losing_quiet_recovery(action: ChessPrimaryAction) -> bool:
+	if (action.kind != ChessPrimaryAction.Kind.MOVE or action.piece.is_king or _piece_value(action.piece) < 3.0
+			or model.board[action.target.x][action.target.y] != null):
+		return false
+	var risk := material_risk_after(action, action.piece)
+	return float(risk.loss) >= 2.0 # At least a minor piece for a pawn, after the estimated recapture.
+
+
+## Off-script development is optional. A lethal pawn capture of a minor
+## wins at least the minor for a pawn, even if the pawn can be recaptured.
+## Hand compensation/king pressure to the real search, not the book picker.
+func has_pawn_attack_on_minor() -> bool:
+	for piece in tactical_map.occupancy.values():
+		if not piece is ModelPiece or piece.color != color or piece.type not in ["bishop", "knight"]:
+			continue
+		for attacker in tactical_map.attackers(piece.coordinate, _other_color(color)):
+			if attacker.type in ["pawn", "bone_pawn", "slime_pawn"] and attacker.attack_power >= piece.current_hp:
+				return true
+	return false
+
+
 func material_risk_after(action: ChessPrimaryAction, piece: ModelPiece) -> Dictionary:
 	var cache_key := "%s|%s" % [_action_key(action), piece.piece_id if piece != null else ""]
 	if _material_risk_after_results.has(cache_key):

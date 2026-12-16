@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "race_control",
+  "role": "Supplement only. Frozen after the original six, before any incumbent runs on this board. Do not pool with the six or count as a holdout.",
+  "use_position": "tests/fixtures/dupre_replay/planning_pawn_race.json",
+  "coordinates_by_id": {"piece_33": [7,0], "piece_34": [2,2], "piece_35": [0,7], "piece_36": [5,5]},
+  "all_pieces_have_moved": true,
+  "side": "white",
+  "expect": "White can force first promotion by ply three against every legal Black response, without first losing its king. A quiet king move gives Black the first promotion against best play. Winning the race is not winning the game.",
+  "compare": ["c6-c7", "a1-a2"],
+  "grader": "All legal actions, minimax to four half-moves or first promotion/terminal; report unresolved separately. Verify first-promotion timing independently of the brain. A correct pawn push alone is not evidence of planning."
+}

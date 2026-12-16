@@ -557,6 +557,10 @@ func get_square_color(row: int, col: int):
 func show_legal_moves(legal_moves: Array):
 	highlight_squares(legal_moves)
 
+func highlight_last_move(squares: Array[Vector2i]) -> void:
+	for square: SquareView in $Squares.get_children():
+		square.set_last_move_highlight(square.coordinate in squares)
+
 func highlight_squares(squares_to_highlight: Array):
 	_base_highlight_squares = squares_to_highlight.duplicate()
 	var squares = $Squares.get_children()

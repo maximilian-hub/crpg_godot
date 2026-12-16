@@ -79,8 +79,14 @@ Root Reference Documents
   a large king roster.
 
 * PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt
-  Current rules architecture, exact implementation map, measured performance,
-  engineering constraints, validation pointers, and the next optimization plan.
+  Authoritative rules map and Dupre's seven-second planning roadmap. Start at
+  "Dupre roadmap" for milestones M1–M7 or "Decision register" for experiments.
+  The measured starting point and reproducible planning exam are in
+  tools/DUPRE_PLANNING_EXAM.md.
+
+* AI_OPPONENTS_CURRENT_IMPLEMENTATION.txt
+  How the running brains work today, including Dupre's shared playing policy
+  across sandbox layouts. The roadmap distinguishes shipped and proposed work.
 
 * CHESS_PRESENTATION_INTENT.txt
   The physical-board battle aesthetic, piece-art standard, hands, effects, and

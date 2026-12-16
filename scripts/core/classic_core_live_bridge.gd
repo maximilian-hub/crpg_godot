@@ -19,6 +19,8 @@ var last_rejection_context := ""
 var last_projection_mismatch_context := ""
 var pending_completion_events: Array[ChessCoreEvent] = []
 var presented_reaction_sequences: Dictionary = {}
+# Individual animation impacts and the remaining event pass share these hits.
+var projected_hits: Dictionary = {}
 
 
 func _init(owner: ChessBoardModel) -> void:
@@ -121,7 +123,6 @@ func set_cooldowns_disabled(disabled: bool) -> void:
 
 func _submit_matching_action(piece: ModelPiece, kind: ChessCoreAction.Kind, target: Vector2i, path: Array[Vector2i]) -> bool:
 	if not active or state == null or piece == null: return false
-	presented_reaction_sequences.clear()
 	var action: ChessCoreAction
 	for candidate in ClassicChessCore.legal_actions(state, state.current_turn):
 		if candidate.kind == kind and candidate.piece_id == piece.piece_id and candidate.target == target and candidate.path == path:
@@ -141,6 +142,9 @@ func _submit_matching_action(piece: ModelPiece, kind: ChessCoreAction.Kind, targ
 		state = before
 		_record_rejection("live model refused to begin the projected action")
 		return false
+	model.primary_piece_acting.emit(piece)
+	presented_reaction_sequences.clear()
+	projected_hits.clear()
 	var quarterly_context = null
 	var rhetorician_context = null
 	if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY and piece is ArcherKing:
@@ -161,9 +165,7 @@ func _submit_matching_action(piece: ModelPiece, kind: ChessCoreAction.Kind, targ
 		await _present_primary_transition(before, result.state, action, piece, result.events)
 	await _present_tile_effect_additions(result.events, result.state)
 	await _present_archer_effect_events(result.events)
-	await _present_turn_entry_consequences(result.events)
-	await _present_socratic_action(result.events)
-	await _present_automatic_reaction_timeline(result.events)
+	await _present_consequences(result.events)
 	var completion_events: Array[ChessCoreEvent] = result.events.duplicate()
 	if result.status == ChessCoreStepResult.Status.PENDING_CHOICE:
 		if result.choice.kind == &"movement_type_grant":
@@ -179,6 +181,7 @@ func _submit_matching_action(piece: ModelPiece, kind: ChessCoreAction.Kind, targ
 			if grant_target != null and target_core != null:
 				grant_target.grant_movement_type(StringName(selected))
 			result = choice_result
+			await _present_consequences(choice_result.events)
 			if quarterly_context != null:
 				quarterly_context.report_effect()
 				await quarterly_context.wait_for_aftermath()
@@ -193,7 +196,7 @@ func _submit_matching_action(piece: ModelPiece, kind: ChessCoreAction.Kind, targ
 			await rhetorician_context.wait_for_aftermath()
 		if result.status == ChessCoreStepResult.Status.PENDING_CHOICE:
 			pending_completion_events.assign(completion_events)
-			await _present_reaction_events(completion_events, false, false)
+			await _present_reaction_events(completion_events, false)
 			return true
 	await _complete_action_from_events(completion_events)
 	return true
@@ -231,9 +234,7 @@ func _present_quarterly_ability_started(before: ChessCoreState, after: ChessCore
 	await context.wait_for_impact()
 	var damage_event := _first_damage_event(events, king.piece_id)
 	if damage_event != null:
-		var damage := int(damage_event.data.get("amount", 0))
-		king.current_hp = int(damage_event.data.get("current_hp", king.current_hp - damage))
-		model.piece_damaged.emit(king, damage, king.current_hp, king.max_hp)
+		_project_damage(king, damage_event, events)
 		if king.current_hp <= 0:
 			model.destroy_piece(king, true)
 	if after.pending_choice == null:
@@ -252,16 +253,18 @@ func _present_active_ability(before: ChessCoreState, after: ChessCoreState, acti
 	context.close_claims()
 	await context.wait_for_impact()
 	if king is NecromancerKing:
-		await _present_piece_events(events)
+		for event in events:
+			if event.kind == &"piece_summoned":
+				await _present_summoned_piece(event)
+				break
 	elif king is MinotaurKing:
 		await _present_charge_effect(before, after, action, king, target, events)
 	else:
 		var damage_event := _first_damage_event(events, target.piece_id)
-		var damage := int(damage_event.data.get("amount", 0)) if damage_event != null else 0
-		target.current_hp = int(damage_event.data.get("current_hp", target.current_hp - damage)) if damage_event != null else target.current_hp
-		model.piece_damaged.emit(target, damage, target.current_hp, target.max_hp)
-		if target.current_hp <= 0:
-			model.destroy_piece(target, true)
+		if damage_event != null:
+			_project_damage(target, damage_event, events)
+			if target.current_hp <= 0:
+				model.destroy_piece(target, true)
 	var final_king := after.piece_by_id(king.piece_id)
 	if final_king != null:
 		king.current_cooldown = final_king.current_cooldown
@@ -277,23 +280,36 @@ func _present_active_ability(before: ChessCoreState, after: ChessCoreState, acti
 
 func _present_archer_volley(archer: ArcherKing, events: Array[ChessCoreEvent]) -> void:
 	var targets: Array[Vector2i] = []
+	var hits: Array[ChessCoreEvent] = []
 	for event in events:
 		if event.kind == &"archer_volley_committed":
-			targets.assign(event.data.get("targets", []))
+			targets.assign(event.data.targets)
+		elif event.kind in [&"cooldown_scheduled", &"cooldown_ready"]:
 			break
-	var gate := CompletionGate.new()
+		elif event.kind == &"piece_damaged":
+			hits.append(event)
+
+	var gate := ChessBoardModel.VolleyGate.new()
+	var remaining_hits := hits.duplicate()
+	gate.arrow_hit.connect(func(piece: ModelPiece):
+		for hit in remaining_hits:
+			if hit.data.piece_id == piece.piece_id:
+				remaining_hits.erase(hit)
+				_project_damage(piece, hit, events)
+				break
+	)
 	model.archer_volley_committed.emit(archer, targets, gate)
 	gate.close()
 	await gate.wait_until_released()
-	for event in events:
-		if event.kind == &"turn_changed": break
-		if event.kind != &"piece_damaged": continue
-		var target := model.find_piece_by_id(String(event.data.get("piece_id", "")))
-		if target == null: continue
-		var amount := int(event.data.get("amount", 0))
-		target.current_hp = int(event.data.get("current_hp", target.current_hp - amount))
-		model.piece_damaged.emit(target, amount, target.current_hp, target.max_hp)
-		if target.current_hp <= 0: model.destroy_piece(target, true)
+	# Instant presentation has no flying arrows. Apply any unreported hits in core order.
+	for hit in remaining_hits:
+		var target := model.find_piece_by_id(hit.data.piece_id)
+		if target != null:
+			_project_damage(target, hit, events)
+	for hit in hits:
+		if hit.data.current_hp <= 0:
+			var target := model.find_piece_by_id(hit.data.piece_id)
+			if target != null: model.destroy_piece(target, true)
 	_sync_piece_from_core(archer, state.piece_by_id(archer.piece_id))
 
 
@@ -386,6 +402,7 @@ func submit_reaction_selection(coord: Vector2i) -> bool:
 	if not active or state == null or state.pending_choice == null or state.pending_choice.kind not in [&"raise_dead", &"split", &"engulf_release"] or coord not in state.pending_choice.options:
 		return false
 	var choice_kind: StringName = state.pending_choice.kind
+	var choice_sequence := state.pending_choice.sequence
 	model.pending_reaction.clear()
 	var result := ClassicChessCore.resolve_choice(state, coord)
 	if result.status not in [ChessCoreStepResult.Status.COMPLETED, ChessCoreStepResult.Status.PENDING_CHOICE]:
@@ -395,8 +412,17 @@ func submit_reaction_selection(coord: Vector2i) -> bool:
 	model.authoritative_selection_committed.emit(choice_kind, coord)
 	resolution_count += 1
 	pending_completion_events.append_array(result.events)
-	await _present_reaction_events(result.events, true)
-	await _present_turn_entry_consequences(result.events)
+	# Finish the selected reaction before presenting any hits it causes on turn entry.
+	var choice_end := result.events.size()
+	for index in range(result.events.size()):
+		var event := result.events[index]
+		if event.kind == &"reaction_finished" and event.data.sequence == choice_sequence:
+			choice_end = index + 1
+			break
+	await _present_reaction_events(result.events.slice(0, choice_end), true)
+	var consequences := result.events.slice(choice_end)
+	await _present_consequences(consequences)
+	await _present_reaction_events(consequences, false)
 	result = await _present_promotions(result, pending_completion_events)
 	if result.status == ChessCoreStepResult.Status.REJECTED: return false
 	if result.status == ChessCoreStepResult.Status.PENDING_CHOICE: return true
@@ -419,8 +445,7 @@ func _present_promotions(result: ChessCoreStepResult, events: Array[ChessCoreEve
 		resolution_count += 1
 		events.append_array(result.events)
 		await _present_promotion(before, state, pawn)
-		await _present_turn_entry_consequences(result.events)
-		await _present_automatic_reaction_timeline(result.events)
+		await _present_consequences(result.events)
 	return result
 
 
@@ -433,14 +458,15 @@ func resolve_unplayable_turns() -> bool:
 		return false
 	state = result.state
 	resolution_count += 1
-	await _present_turn_entry_consequences(result.events)
-	await _present_automatic_reaction_timeline(result.events)
+	presented_reaction_sequences.clear()
+	projected_hits.clear()
+	await _present_consequences(result.events)
 	var events := result.events.duplicate()
 	result = await _present_promotions(result, events)
 	if result.status == ChessCoreStepResult.Status.REJECTED: return false
 	if result.status == ChessCoreStepResult.Status.PENDING_CHOICE:
 		pending_completion_events.assign(events)
-		await _present_reaction_events(result.events, false, false)
+		await _present_reaction_events(result.events, false)
 		return true
 	await _apply_turn_events(events)
 	model.position_revision += 1
@@ -457,9 +483,10 @@ func _present_primary_transition(before: ChessCoreState, after: ChessCoreState, 
 	if piece.type == "pawn" and defender == null and origin.y != action.target.y:
 		captured_at = Vector2i(origin.x, action.target.y)
 		defender = model.board[captured_at.x][captured_at.y] as ModelPiece
-	var after_piece := after.piece_by_id(piece.piece_id)
-	var castle := piece is KingPiece and not piece is ArcherKing and action.path.size() == 1 and origin.y == 4 and action.target.y in [2, 6]
-	if piece is LeviathanKing:
+	var castle := _castling_event(piece, events)
+	if castle != null:
+		await _present_castle(piece as KingPiece, castle)
+	elif piece is LeviathanKing:
 		for event in events:
 			if event.kind != &"leviathan_step": continue
 			if event.data.victims.is_empty():
@@ -468,12 +495,7 @@ func _present_primary_transition(before: ChessCoreState, after: ChessCoreState, 
 				await _present_leviathan_contact(piece, action.target, event, events)
 			break
 	elif action.path.size() == 2 and piece is ArakneKing:
-		var intermediate: Vector2i = action.path[0]
-		await _present_move(piece, origin, intermediate)
-		model.skitter_step_started.emit(piece, intermediate, action.target)
-		await _present_move(piece, intermediate, action.target)
-	elif castle:
-		await _present_castle(piece as KingPiece, origin, action.target)
+		await _present_skitter(piece, origin, action.path[0], action.target, events)
 	elif piece is ArcherKing and defender != null:
 		var attack_committed := events.any(func(event: ChessCoreEvent):
 			return event.kind == &"archer_attack_committed" and String(event.data.get("attacker_id", "")) == piece.piece_id
@@ -485,40 +507,34 @@ func _present_primary_transition(before: ChessCoreState, after: ChessCoreState, 
 			presentation.close_claims()
 			await presentation.wait_for_impact()
 			if damage_event != null:
-				var amount := int(damage_event.data.get("amount", 0))
-				defender.current_hp = int(damage_event.data.get("current_hp", defender.current_hp - amount))
-				model.piece_damaged.emit(defender, amount, defender.current_hp, defender.max_hp)
+				_project_damage(defender, damage_event, events)
 				if defender.current_hp <= 0: model.destroy_piece(defender, true)
 			elif after.piece_by_id(defender.piece_id) == null:
 				model.destroy_piece(defender, true)
 			await presentation.wait_for_aftermath()
 	elif defender != null and defender.current_hp > piece.attack_power:
-		await _present_damage(piece, defender, _first_damage_event(events, defender.piece_id), action.target)
+		await _present_damage(piece, defender, events, action.target)
 	elif defender != null and after.piece_by_id(defender.piece_id) == null:
 		await _present_capture(piece, defender, origin, action.target, captured_at, events)
 	else:
 		await _present_move(piece, origin, action.target)
 	model.last_move = {"from": origin, "to": action.target, "piece": piece}
 	if not _has_automatic_reaction(events) and not events.any(func(event): return event.kind == &"wave_started"):
-		var final_piece := state.piece_by_id(piece.piece_id)
-		if final_piece == null and model.is_piece_active(piece):
-			model.destroy_piece(piece, true)
-		else:
-			_sync_piece_from_core(piece, final_piece)
+		_sync_piece_from_core(piece, state.piece_by_id(piece.piece_id))
 
 
-func _present_reaction_events(events: Array[ChessCoreEvent], include_piece_events: bool, include_queued := true) -> void:
+func _present_reaction_events(events: Array[ChessCoreEvent], include_piece_events: bool) -> void:
 	var selected_reaction_active := false
 	for event in events:
 		var piece_id := String(event.data.get("piece_id", ""))
 		var caller := model.find_piece_by_id(piece_id)
 		var action_type := String(event.data.get("action_type", ""))
 		match event.kind:
-			&"reaction_queued":
-				if include_queued:
-					_present_reaction_queued_event(event)
 			&"reaction_selection_preparing":
 				if caller != null:
+					# An earlier choice can open a square that was blocked at impact.
+					if action_type == "raise_dead":
+						model.raise_dead_targets_available.emit(event.data.event_coordinate, event.data.sequence)
 					var gate := CompletionGate.new()
 					model.reaction_selection_preparing.emit(caller, action_type, event.data.get("targets", []).duplicate(), gate)
 					gate.close()
@@ -552,9 +568,7 @@ func _present_reaction_events(events: Array[ChessCoreEvent], include_piece_event
 				if include_piece_events and selected_reaction_active:
 					var damaged := model.find_piece_by_id(piece_id)
 					if damaged != null:
-						var amount := int(event.data.get("amount", 0))
-						damaged.current_hp = int(event.data.get("current_hp", damaged.current_hp - amount))
-						model.piece_damaged.emit(damaged, amount, damaged.current_hp, damaged.max_hp)
+						_project_damage(damaged, event, events)
 			&"piece_summoned":
 				if include_piece_events: await _present_summoned_piece(event)
 			&"piece_released":
@@ -567,57 +581,15 @@ func _present_reaction_events(events: Array[ChessCoreEvent], include_piece_event
 				if caller != null: model.reaction_selection_resolved.emit(caller, action_type, event.data.get("target"))
 				selected_reaction_active = false
 			&"reaction_finished":
-				# Automatic Rage lifecycle is replayed by the ordered timeline before
-				# any subsequent coordinate choice is exposed.
-				if action_type != "retaliating_rage":
-					model.reaction_finished.emit(caller, action_type, event.data.get("event_coordinate"), int(event.data.get("sequence", 0)), bool(event.data.get("resolved", false)))
-
-
-func _present_automatic_reaction_timeline(events: Array[ChessCoreEvent]) -> void:
-	var automatic_active := false
-	for event in events:
-		var piece_id := String(event.data.get("piece_id", ""))
-		var caller := model.find_piece_by_id(piece_id)
-		var action_type := String(event.data.get("action_type", ""))
-		match event.kind:
-			&"reaction_queued":
-				_present_reaction_queued_event(event)
-			&"automatic_reaction_started":
-				automatic_active = true
-				if caller is MinotaurKing:
-					await model.announce_ability_started(caller, MinotaurKing.PASSIVE_ABILITY_NAME)
-			&"piece_damaged":
-				if automatic_active and caller != null:
-					var amount := int(event.data.get("amount", 0))
-					caller.current_hp = int(event.data.get("current_hp", caller.current_hp - amount))
-					model.piece_damaged.emit(caller, amount, caller.current_hp, caller.max_hp)
-			&"piece_destroyed":
-				if automatic_active and caller != null:
-					model.destroy_piece(caller, true)
-			&"automatic_reaction_resolved":
-				if caller is MinotaurKing:
-					model.ability_effect_resolved.emit(caller, MinotaurKing.PASSIVE_ABILITY_NAME, event.data.get("affected_coordinates", []).duplicate())
-				automatic_active = false
-			&"reaction_finished":
-				if action_type == "retaliating_rage":
-					model.reaction_finished.emit(caller, action_type, null, int(event.data.get("sequence", 0)), bool(event.data.get("resolved", false)))
-
-
-func _present_socratic_action(events: Array[ChessCoreEvent]) -> void:
-	for index in range(events.size()):
-		var selected := events[index]
-		if selected.kind != &"socratic_action_selected": continue
-		var segment: Array[ChessCoreEvent] = []
-		for following in range(index + 1, events.size()):
-			if events[following].kind == &"socratic_action_selected": break
-			segment.append(events[following])
-		await _present_one_socratic_action(selected, segment)
+				if include_piece_events:
+					_present_reaction_finished(event)
 
 
 func _present_one_socratic_action(selected: ChessCoreEvent, consequence_events: Array[ChessCoreEvent]) -> void:
 	var piece := model.find_piece_by_id(String(selected.data.get("piece_id", "")))
 	if piece == null:
 		return
+	model.primary_piece_acting.emit(piece)
 	var origin: Vector2i = selected.data.get("from", piece.coordinate)
 	var target: Vector2i = selected.data.get("target", Vector2i(-1, -1))
 	var path: Array[Vector2i] = []
@@ -627,30 +599,20 @@ func _present_one_socratic_action(selected: ChessCoreEvent, consequence_events: 
 	if piece.type == "pawn" and defender == null and origin.y != target.y:
 		captured_at = Vector2i(origin.x, target.y)
 		defender = model.board[captured_at.x][captured_at.y] as ModelPiece
-	var castle := piece is KingPiece and not piece is ArcherKing and path.size() == 1 and origin.y == 4 and target.y in [2, 6]
-	if path.size() == 2 and piece is ArakneKing:
-		await _present_move(piece, origin, path[0])
-		model.skitter_step_started.emit(piece, path[0], target)
-		await _present_move(piece, path[0], target)
-	elif castle:
-		await _present_castle(piece as KingPiece, origin, target)
+	var castle := _castling_event(piece, consequence_events)
+	if castle != null:
+		await _present_castle(piece as KingPiece, castle)
+	elif path.size() == 2 and piece is ArakneKing:
+		await _present_skitter(piece, origin, path[0], target, consequence_events)
 	elif defender != null:
 		var damage_event := _first_damage_event(consequence_events, defender.piece_id)
 		if damage_event != null and int(damage_event.data.get("current_hp", defender.current_hp)) > 0:
-			await _present_damage(piece, defender, damage_event)
+			await _present_damage(piece, defender, consequence_events)
 		else:
 			await _present_capture(piece, defender, origin, target, captured_at, consequence_events)
 	else:
 		await _present_move(piece, origin, target)
 	model.last_move = {"from": origin, "to": target, "piece": piece}
-
-func _present_piece_events(events: Array[ChessCoreEvent]) -> void:
-	for event in events:
-		if event.kind == &"piece_summoned": await _present_summoned_piece(event)
-		elif event.kind == &"piece_destroyed":
-			var piece := model.find_piece_by_id(String(event.data.get("piece_id", "")))
-			if piece != null: model.destroy_piece(piece, true)
-
 
 func _present_summoned_piece(event: ChessCoreEvent) -> void:
 	var coordinate: Vector2i = event.data.get("coordinate", Vector2i(-1, -1))
@@ -667,7 +629,7 @@ func _present_summoned_piece(event: ChessCoreEvent) -> void:
 func _present_released_piece(event: ChessCoreEvent) -> void:
 	var coordinate: Vector2i = event.data.get("coordinate", Vector2i(-1, -1))
 	var piece_id := String(event.data.get("piece_id", ""))
-	var core_piece := state.piece_by_id(piece_id)
+	var core_piece := SlimeCoreRules.restore_snapshot(event.data.snapshot, coordinate)
 	if core_piece == null:
 		return
 	var piece := ChessPieceCatalog.create_piece(core_piece.type_id, core_piece.color, coordinate)
@@ -686,7 +648,23 @@ func _present_released_piece(event: ChessCoreEvent) -> void:
 	await gate.wait_until_released()
 
 
-func _present_move(piece: ModelPiece, origin: Vector2i, target: Vector2i, self_propelled := false, arrival_stun_duration := 0) -> void:
+func _present_skitter(piece: ArakneKing, origin: Vector2i, intermediate: Vector2i, target: Vector2i, events: Array[ChessCoreEvent]) -> void:
+	await _present_move(piece, origin, intermediate)
+	# A wraith can hit on the first landing and end the skitter there.
+	var landed_at := -1
+	for index in range(events.size()):
+		var event := events[index]
+		if event.kind == &"piece_landed" and event.data.piece_id == piece.piece_id and event.data.to == intermediate:
+			landed_at = index
+		elif event.kind == &"skitter_step_started" and event.data.piece_id == piece.piece_id and landed_at >= 0:
+			if index > landed_at + 1:
+				await _present_consequences(events.slice(landed_at + 1, index))
+			model.skitter_step_started.emit(piece, intermediate, target)
+			await _present_move(piece, intermediate, target)
+			return
+
+
+func _present_move(piece: ModelPiece, origin: Vector2i, target: Vector2i, self_propelled := false, arrival_stun_duration := 0, on_arrival := Callable()) -> void:
 	model.clear_live_piece(piece)
 	piece.coordinate = target
 	model.index_live_piece(piece)
@@ -695,6 +673,7 @@ func _present_move(piece: ModelPiece, origin: Vector2i, target: Vector2i, self_p
 	model.piece_move_committed.emit(piece, origin, target, presentation)
 	presentation.close_claims()
 	await presentation.wait_for_arrival(piece)
+	if on_arrival.is_valid(): on_arrival.call()
 	if arrival_stun_duration > 0:
 		piece.stunned = true
 		piece.stun_timer = arrival_stun_duration
@@ -720,10 +699,8 @@ func _present_leviathan_contact(king: LeviathanKing, anchor: Vector2i, step: Che
 	await presentation.wait_for_impact()
 	for victim: ModelPiece in hits:
 		var hit: ChessCoreEvent = hits[victim]
-		victim.current_hp = int(hit.data.current_hp)
-		model.piece_damaged.emit(victim, int(hit.data.amount), victim.current_hp, victim.max_hp)
+		_project_damage(victim, hit, events)
 		if victim in defeated:
-			_present_capture_reactions_at_impact(events, victim.coordinate)
 			model.destroy_piece(victim, true)
 	await presentation.wait_for_arrival(king)
 	if step.data.advance:
@@ -748,19 +725,19 @@ func _present_capture(attacker: ModelPiece, defender: ModelPiece, origin: Vector
 	# Pure Core resolves the complete action before presentation begins, but a
 	# capture reaction should still announce itself at physical contact. This is
 	# the hand rig's defender-pickup/clack beat, before its placement and retreat.
-	_present_capture_reactions_at_impact(events, captured_at)
+	_present_capture_reactions_at_impact(events, defender.piece_id)
 	model.destroy_piece(defender, false)
 	await presentation.wait_for_arrival(attacker)
 	await model._announce_piece_landed(attacker, origin, target)
 	await presentation.wait_for_aftermath()
 
 
-func _present_capture_reactions_at_impact(events: Array[ChessCoreEvent], captured_at: Vector2i) -> void:
+func _present_capture_reactions_at_impact(events: Array[ChessCoreEvent], victim_id: String) -> void:
 	for event in events:
 		if (
 			event.kind == &"reaction_queued"
 			and StringName(event.data.get("action_type", &"")) == &"raise_dead"
-			and event.data.get("event_coordinate") == captured_at
+			and event.data.get("victim_id") == victim_id
 		):
 			_present_reaction_queued_event(event)
 
@@ -773,6 +750,8 @@ func _present_reaction_queued_event(event: ChessCoreEvent) -> void:
 	if caller == null:
 		return
 	presented_reaction_sequences[sequence] = true
+	if event.data.action_type == &"raise_dead" and _raise_dead_has_targets(sequence):
+		model.raise_dead_targets_available.emit(event.data.event_coordinate, sequence)
 	model.reaction_queued.emit(
 		caller,
 		String(event.data.get("action_type", "")),
@@ -781,14 +760,41 @@ func _present_reaction_queued_event(event: ChessCoreEvent) -> void:
 	)
 
 
-func _present_damage(attacker: ModelPiece, defender: ModelPiece, damage_event: ChessCoreEvent, contact := Vector2i(-1, -1)) -> void:
+func _raise_dead_has_targets(sequence: int) -> bool:
+	var choice := state.pending_choice
+	if choice != null and choice.kind == &"raise_dead" and choice.sequence == sequence:
+		return not choice.options.is_empty()
+	for reaction in state.reaction_queue:
+		if reaction.sequence == sequence:
+			return not ClassicChessCore.raise_dead_targets(state, reaction.event_coordinate).is_empty()
+	return false
+
+
+func _present_reaction_finished(event: ChessCoreEvent) -> void:
+	model.reaction_finished.emit(model.find_piece_by_id(event.data.piece_id), event.data.action_type, event.data.event_coordinate, event.data.sequence, event.data.resolved)
+
+
+func _project_damage(piece: ModelPiece, hit: ChessCoreEvent, events: Array[ChessCoreEvent]) -> void:
+	if projected_hits.has(hit):
+		return
+	projected_hits[hit] = true
+	piece.current_hp = int(hit.data.current_hp)
+	model.piece_damaged.emit(piece, int(hit.data.amount), piece.current_hp, piece.max_hp)
+	# The core emits the reactions caused by this hit directly after piece_damaged.
+	# Stop at the next event so later hits in the same action keep their own cues.
+	var index := events.find(hit) + 1
+	while index < events.size() and events[index].kind == &"reaction_queued":
+		_present_reaction_queued_event(events[index])
+		index += 1
+
+
+func _present_damage(attacker: ModelPiece, defender: ModelPiece, events: Array[ChessCoreEvent], contact := Vector2i(-1, -1)) -> void:
 	var gate := CompletionGate.new()
 	model.piece_attack_committed.emit(attacker, defender, attacker.coordinate, defender.coordinate if contact.x < 0 else contact, gate)
 	gate.close()
+	var damage_event := _first_damage_event(events, defender.piece_id)
 	if damage_event != null:
-		var amount := int(damage_event.data.get("amount", 0))
-		defender.current_hp = int(damage_event.data.get("current_hp", defender.current_hp - amount))
-		model.piece_damaged.emit(defender, amount, defender.current_hp, defender.max_hp)
+		_project_damage(defender, damage_event, events)
 	await gate.wait_until_released()
 
 
@@ -812,14 +818,13 @@ func _present_charge_effect(before: ChessCoreState, after: ChessCoreState, actio
 	var landing := action.target - direction
 	if final_minotaur != null and final_minotaur.coordinate != landing:
 		landing = final_minotaur.coordinate
-	await _present_move(minotaur, action.from, landing)
 	var damage_event := _first_damage_event(events, target.piece_id)
-	if damage_event != null:
-		var amount := int(damage_event.data.get("amount", 0))
-		target.current_hp = int(damage_event.data.get("current_hp", target.current_hp - amount))
-		model.piece_damaged.emit(target, amount, target.current_hp, target.max_hp)
-		if target.current_hp <= 0:
-			model.destroy_piece(target, true)
+	await _present_move(minotaur, action.from, landing, false, 0, func():
+		if damage_event != null:
+			_project_damage(target, damage_event, events)
+			if target.current_hp <= 0:
+				model.destroy_piece(target, true)
+	)
 
 
 func _first_damage_event(events: Array[ChessCoreEvent], piece_id: String) -> ChessCoreEvent:
@@ -837,16 +842,28 @@ func _has_automatic_reaction(events: Array[ChessCoreEvent]) -> bool:
 	return false
 
 
-func _present_castle(king: KingPiece, origin: Vector2i, target: Vector2i) -> void:
-	var rook_from := Vector2i(origin.x, 7 if target.y == 6 else 0)
-	var rook_to := Vector2i(origin.x, 5 if target.y == 6 else 3)
+func _castling_event(piece: ModelPiece, events: Array[ChessCoreEvent]) -> ChessCoreEvent:
+	if not piece is KingPiece: return null
+	for event in events:
+		# A forced move later in this turn has its own presentation.
+		if event.kind == &"socratic_action_selected": break
+		if event.kind == &"pieces_castled" and event.data.king_id == piece.piece_id:
+			return event
+	return null
+
+
+func _present_castle(king: KingPiece, event: ChessCoreEvent) -> void:
+	var origin: Vector2i = event.data.king_from
+	var target: Vector2i = event.data.king_to
+	var rook_from: Vector2i = event.data.rook_from
+	var rook_to: Vector2i = event.data.rook_to
 	var rook := model.board[rook_from.x][rook_from.y] as ModelPiece
-	model.board[origin.x][origin.y] = null
-	model.board[rook_from.x][rook_from.y] = null
-	model.board[rook_to.x][rook_to.y] = rook
-	model.board[target.x][target.y] = king
+	model.clear_live_piece(king)
+	model.clear_live_piece(rook)
 	king.coordinate = target; king.has_moved = true
 	rook.coordinate = rook_to; rook.has_moved = true
+	model.index_live_piece(king)
+	model.index_live_piece(rook)
 	var presentation := PieceArrivalContext.new([rook, king])
 	model.piece_castling_committed.emit(king, rook, origin, target, rook_from, rook_to, presentation)
 	presentation.close_claims()
@@ -1049,21 +1066,40 @@ func _sync_piece_from_core(piece: ModelPiece, core_piece: ChessCorePiece) -> voi
 					slime.cooldown_ready.emit(slime)
 
 
-func _present_turn_entry_consequences(events: Array[ChessCoreEvent]) -> void:
+func _present_consequences(events: Array[ChessCoreEvent]) -> void:
 	var wave_id := ""
 	var wave_direction := 0
-	var presenting_mortar := false
-	var presenting_wraith := false
 	var archer_presentation: PieceArrivalContext
 	var archer_defender_id := ""
-	for event in events:
-		if event.kind == &"tile_effect_removed" and StringName(event.data.get("type_id", &"")) == &"cursed_mark":
+	var turn_changed := false
+	for index in range(events.size()):
+		var event := events[index]
+		if event.kind == &"reaction_queued":
+			_present_reaction_queued_event(event)
+		elif event.kind == &"automatic_reaction_started":
+			var caller := model.find_piece_by_id(event.data.piece_id) as MinotaurKing
+			if caller != null:
+				await model.announce_ability_started(caller, MinotaurKing.PASSIVE_ABILITY_NAME)
+		elif event.kind == &"automatic_reaction_resolved":
+			var caller := model.find_piece_by_id(event.data.piece_id) as MinotaurKing
+			if caller != null:
+				model.ability_effect_resolved.emit(caller, MinotaurKing.PASSIVE_ABILITY_NAME, event.data.affected_coordinates.duplicate())
+		elif event.kind == &"reaction_finished":
+			_present_reaction_finished(event)
+		elif event.kind == &"socratic_action_selected":
+			var end := index + 1
+			while end < events.size() and events[end].kind != &"socratic_action_selected":
+				end += 1
+			await _present_one_socratic_action(event, events.slice(index + 1, end))
+		elif event.kind == &"turn_changed":
+			turn_changed = true
+		elif event.kind == &"tile_effect_removed" and StringName(event.data.get("type_id", &"")) == &"cursed_mark":
 			_present_tile_effect_removed(event)
 		elif event.kind == &"tile_effect_refreshed" and StringName(event.data.get("type_id", &"")) == &"cursed_mark":
 			_present_tile_effect_refreshed(event, state)
 		elif event.kind == &"tile_effect_added" and StringName(event.data.get("spawn_reason", &"")) == &"wraith_projectile_capture":
 			_present_tile_effect_added(event, state)
-		elif event.kind == &"archer_attack_committed":
+		elif turn_changed and event.kind == &"archer_attack_committed":
 			var attacker := model.find_piece_by_id(String(event.data.get("attacker_id", ""))) as ArcherKing
 			var defender := model.find_piece_by_id(String(event.data.get("defender_id", "")))
 			if attacker != null and defender != null:
@@ -1072,20 +1108,25 @@ func _present_turn_entry_consequences(events: Array[ChessCoreEvent]) -> void:
 				model.archer_attack_committed.emit(attacker, defender, event.data.get("from", attacker.coordinate), event.data.get("to", defender.coordinate), archer_presentation)
 				archer_presentation.close_claims()
 				await archer_presentation.wait_for_impact()
-		elif archer_presentation != null and event.kind == &"piece_damaged" and String(event.data.get("piece_id", "")) == archer_defender_id:
-			var damaged := model.find_piece_by_id(archer_defender_id)
+		elif event.kind == &"piece_damaged":
+			var damaged := model.find_piece_by_id(event.data.piece_id)
 			if damaged != null:
-				var amount := int(event.data.get("amount", 0))
-				damaged.current_hp = int(event.data.get("current_hp", damaged.current_hp - amount))
-				model.piece_damaged.emit(damaged, amount, damaged.current_hp, damaged.max_hp)
-				if damaged.current_hp > 0:
+				_project_damage(damaged, event, events)
+				if archer_presentation != null and damaged.piece_id == archer_defender_id and damaged.current_hp > 0:
 					await archer_presentation.wait_for_aftermath()
 					archer_presentation = null
-		elif archer_presentation != null and event.kind == &"piece_destroyed" and String(event.data.get("piece_id", "")) == archer_defender_id:
-			var destroyed := model.find_piece_by_id(archer_defender_id)
-			if destroyed != null: model.destroy_piece(destroyed, true)
-			await archer_presentation.wait_for_aftermath()
-			archer_presentation = null
+				elif not wave_id.is_empty() and damaged.current_hp <= 0 and not damaged.is_king:
+					var gate := CompletionGate.new()
+					model.wave_knockoff.emit(damaged, wave_direction, gate)
+					gate.close()
+					await gate.wait_until_released()
+		elif event.kind == &"piece_destroyed":
+			var destroyed := model.find_piece_by_id(event.data.piece_id)
+			if destroyed != null:
+				model.destroy_piece(destroyed, true)
+			if archer_presentation != null and event.data.piece_id == archer_defender_id:
+				await archer_presentation.wait_for_aftermath()
+				archer_presentation = null
 		elif event.kind == &"wave_started":
 			wave_id = event.data.entity_id
 			var wave := _model_entity(wave_id)
@@ -1098,44 +1139,14 @@ func _present_turn_entry_consequences(events: Array[ChessCoreEvent]) -> void:
 		elif event.kind == &"wave_pushed":
 			var pushed := model.find_piece_by_id(event.data.piece_id)
 			if pushed != null: await _present_move(pushed, event.data.from, event.data.to, true)
-		elif event.kind == &"piece_damaged" and not wave_id.is_empty():
-			var piece := model.find_piece_by_id(event.data.piece_id)
-			if piece != null:
-				piece.current_hp = int(event.data.current_hp)
-				model.piece_damaged.emit(piece, int(event.data.amount), piece.current_hp, piece.max_hp)
-				if piece.current_hp <= 0 and not piece.is_king:
-					var gate := CompletionGate.new()
-					model.wave_knockoff.emit(piece, wave_direction, gate)
-					gate.close()
-					await gate.wait_until_released()
-		elif event.kind == &"autonomous_entity_removed" and event.data.entity_id == wave_id:
-			await _present_entity_removed(event)
-			wave_id = ""
 		elif event.kind == &"arc_mortar_impact":
-			presenting_mortar = true
-			var entity_id := String(event.data.get("entity_id", ""))
-			var entity: ChessAutonomousEntityState
-			for candidate in model.autonomous_entities:
-				if candidate.entity_id == entity_id: entity = candidate; break
+			var entity := _model_entity(event.data.entity_id)
 			if entity != null:
 				var gate := CompletionGate.new()
 				model.arc_mortar_impact.emit(entity, event.data.get("affected_coordinates", []).duplicate(), gate)
 				gate.close()
 				await gate.wait_until_released()
-		elif presenting_mortar and event.kind == &"piece_damaged":
-			var damaged := model.find_piece_by_id(String(event.data.get("piece_id", "")))
-			if damaged != null:
-				var amount := int(event.data.get("amount", 0))
-				damaged.current_hp = int(event.data.get("current_hp", damaged.current_hp - amount))
-				model.piece_damaged.emit(damaged, amount, damaged.current_hp, damaged.max_hp)
-		elif presenting_mortar and event.kind == &"piece_destroyed":
-			var destroyed := model.find_piece_by_id(String(event.data.get("piece_id", "")))
-			if destroyed != null: model.destroy_piece(destroyed, true)
-		elif presenting_mortar and event.kind == &"autonomous_entity_removed":
-			await _present_entity_removed(event)
-			presenting_mortar = false
 		elif event.kind == &"autonomous_entity_moved":
-			presenting_wraith = true
 			var entity := _model_entity(String(event.data.get("entity_id", "")))
 			if entity != null:
 				var from: Vector2i = event.data.get("from", entity.coordinate)
@@ -1145,28 +1156,12 @@ func _present_turn_entry_consequences(events: Array[ChessCoreEvent]) -> void:
 				model.autonomous_entity_moved.emit(entity, from, to, gate)
 				gate.close()
 				await gate.wait_until_released()
-		elif presenting_wraith and event.kind == &"piece_damaged":
-			var damaged := model.find_piece_by_id(String(event.data.get("piece_id", "")))
-			if damaged != null:
-				var amount := int(event.data.get("amount", 0))
-				damaged.current_hp = int(event.data.get("current_hp", damaged.current_hp - amount))
-				model.piece_damaged.emit(damaged, amount, damaged.current_hp, damaged.max_hp)
-		elif presenting_wraith and event.kind == &"piece_destroyed":
-			var destroyed := model.find_piece_by_id(String(event.data.get("piece_id", "")))
-			if destroyed != null: model.destroy_piece(destroyed, true)
-		elif presenting_wraith and event.kind == &"autonomous_entity_removed":
-			await _present_entity_removed(event)
-			presenting_wraith = false
-		elif event.kind == &"piece_destroyed":
-			# A lethal Wraith impact removes the projectile before reporting the
-			# target's destruction. Keep destruction presentation independent of
-			# the projectile's lifetime so the defeated view and its effect are not
-			# left behind after the authoritative piece has gone away.
-			var destroyed := model.find_piece_by_id(String(event.data.get("piece_id", "")))
-			if destroyed != null: model.destroy_piece(destroyed, true)
 		elif event.kind == &"autonomous_entity_removed":
-			var removed_entity := _model_entity(String(event.data.get("entity_id", "")))
-			if removed_entity != null and removed_entity.type_id in [&"wraith", &"tidal_wave"]: await _present_entity_removed(event)
+			if event.data.entity_id == wave_id:
+				wave_id = ""
+			var removed_entity := _model_entity(event.data.entity_id)
+			if removed_entity != null:
+				await _present_entity_removed(event)
 
 
 func _model_entity(entity_id: String) -> ChessAutonomousEntityState:

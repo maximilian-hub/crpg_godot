@@ -1,0 +1,17 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bfuxd8v04fj8d"
+
+[deps]
+
+files=["res://tools/dupre_quality_baseline.budget.translation", "res://tools/dupre_quality_baseline.elapsed.translation", "res://tools/dupre_quality_baseline.move.translation", "res://tools/dupre_quality_baseline.status.translation", "res://tools/dupre_quality_baseline.stop.translation", "res://tools/dupre_quality_baseline.covered.translation", "res://tools/dupre_quality_baseline.exact.translation", "res://tools/dupre_quality_baseline.pruned.translation", "res://tools/dupre_quality_baseline.refuted.translation", "res://tools/dupre_quality_baseline.incomplete.translation", "res://tools/dupre_quality_baseline.invalid.translation", "res://tools/dupre_quality_baseline.chosen.translation", "res://tools/dupre_quality_baseline.audited.translation", "res://tools/dupre_quality_baseline.unsettled.translation", "res://tools/dupre_quality_baseline.immediate.translation", "res://tools/dupre_quality_baseline.allows.translation", "res://tools/dupre_quality_baseline.hp.translation", "res://tools/dupre_quality_baseline.queens.translation", "res://tools/dupre_quality_baseline.balance.translation", "res://tools/dupre_quality_baseline.rooks.translation", "res://tools/dupre_quality_baseline.enemy.translation", "res://tools/dupre_quality_baseline.worst.translation", "res://tools/dupre_quality_baseline.losing.translation"]
+
+source_file="res://tools/dupre_quality_baseline.csv"
+dest_files=["res://tools/dupre_quality_baseline.budget.translation", "res://tools/dupre_quality_baseline.elapsed.translation", "res://tools/dupre_quality_baseline.move.translation", "res://tools/dupre_quality_baseline.status.translation", "res://tools/dupre_quality_baseline.stop.translation", "res://tools/dupre_quality_baseline.covered.translation", "res://tools/dupre_quality_baseline.exact.translation", "res://tools/dupre_quality_baseline.pruned.translation", "res://tools/dupre_quality_baseline.refuted.translation", "res://tools/dupre_quality_baseline.incomplete.translation", "res://tools/dupre_quality_baseline.invalid.translation", "res://tools/dupre_quality_baseline.chosen.translation", "res://tools/dupre_quality_baseline.audited.translation", "res://tools/dupre_quality_baseline.unsettled.translation", "res://tools/dupre_quality_baseline.immediate.translation", "res://tools/dupre_quality_baseline.allows.translation", "res://tools/dupre_quality_baseline.hp.translation", "res://tools/dupre_quality_baseline.queens.translation", "res://tools/dupre_quality_baseline.balance.translation", "res://tools/dupre_quality_baseline.rooks.translation", "res://tools/dupre_quality_baseline.enemy.translation", "res://tools/dupre_quality_baseline.worst.translation", "res://tools/dupre_quality_baseline.losing.translation"]
+
+[params]
+
+compress=true
+delimiter=0

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ChessKingAuraCatalog" load_steps=10 format=3 uid="uid://csre3s1oq46ch"]
+[gd_resource type="Resource" script_class="ChessKingAuraCatalog" load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://scripts/view/chess_king_aura_catalog.gd" id="1_catalog"]
 [ext_resource type="Script" path="res://scripts/view/chess_king_aura_entry.gd" id="2_entry"]
@@ -44,6 +44,107 @@ script = ExtResource("2_entry")
 king_type_id = &"arakne_king"
 aura_profile = SubResource("AuraArakne")
 
+[sub_resource type="Resource" id="Resource_7p8am"]
+script = ExtResource("3_aura")
+core_color = Color(1, 0.9490196, 0.6901961, 0)
+accent_color = Color(0.44705883, 0.84705883, 1, 0)
+square_size = 1.0
+square_density = 0.0
+rise_speed = 0.0
+horizontal_spread = 0.0
+
+[sub_resource type="Resource" id="Resource_htbvo"]
+script = ExtResource("2_entry")
+aura_profile = SubResource("Resource_7p8am")
+
+[sub_resource type="Resource" id="Resource_lvp22"]
+script = ExtResource("3_aura")
+core_color = Color(0.1882353, 0, 0.41960785, 1)
+accent_color = Color(0.422606, 0.37789917, 0.4765625, 1)
+
+[sub_resource type="Resource" id="Resource_al361"]
+script = ExtResource("2_entry")
+king_type_id = &"wraith_king"
+aura_profile = SubResource("Resource_lvp22")
+
+[sub_resource type="Resource" id="Resource_eqewr"]
+script = ExtResource("3_aura")
+core_color = Color(1, 0.74975586, 0.21875, 1)
+accent_color = Color(0.96875, 0.94013214, 0.6357422, 1)
+square_size = 1.5
+square_density = 84.0
+horizontal_spread = 47.0
+
+[sub_resource type="Resource" id="Resource_n6aio"]
+script = ExtResource("2_entry")
+king_type_id = &"rhetorician_king"
+aura_profile = SubResource("Resource_eqewr")
+
+[sub_resource type="Resource" id="Resource_vg3hp"]
+script = ExtResource("3_aura")
+core_color = Color(0.54296875, 0.54296875, 0.54296875, 1)
+accent_color = Color(1, 0.5078125, 0.5078125, 1)
+square_size = 1.5
+square_density = 84.0
+horizontal_spread = 47.0
+
+[sub_resource type="Resource" id="Resource_xaiwq"]
+script = ExtResource("2_entry")
+king_type_id = &"cannon_king"
+aura_profile = SubResource("Resource_vg3hp")
+
+[sub_resource type="Resource" id="Resource_p2fv4"]
+script = ExtResource("3_aura")
+core_color = Color(0.01171875, 0.01171875, 0.01171875, 1)
+accent_color = Color(0.90234375, 0.22911072, 0.22911072, 1)
+square_size = 1.5
+square_density = 84.0
+horizontal_spread = 47.0
+
+[sub_resource type="Resource" id="Resource_ijy6i"]
+script = ExtResource("2_entry")
+king_type_id = &"quarterly_initiative_king"
+aura_profile = SubResource("Resource_p2fv4")
+
+[sub_resource type="Resource" id="Resource_qp4w0"]
+script = ExtResource("3_aura")
+core_color = Color(0, 0.34375, 0.061767578, 1)
+accent_color = Color(0.4313593, 0.6796875, 0.2442627, 1)
+square_size = 1.5
+square_density = 84.0
+horizontal_spread = 47.0
+
+[sub_resource type="Resource" id="Resource_7ragb"]
+script = ExtResource("2_entry")
+king_type_id = &"archer_king"
+aura_profile = SubResource("Resource_qp4w0")
+
+[sub_resource type="Resource" id="Resource_4lx35"]
+script = ExtResource("3_aura")
+core_color = Color(0.003112793, 0.796875, 0.14743322, 1)
+accent_color = Color(0.4313593, 0.6796875, 0.2442627, 1)
+square_size = 1.5
+square_density = 84.0
+horizontal_spread = 47.0
+
+[sub_resource type="Resource" id="Resource_ccush"]
+script = ExtResource("2_entry")
+king_type_id = &"slime_king"
+aura_profile = SubResource("Resource_4lx35")
+
+[sub_resource type="Resource" id="Resource_kjrkf"]
+script = ExtResource("3_aura")
+core_color = Color(1, 1, 1, 1)
+accent_color = Color(1, 0.671875, 0.671875, 1)
+square_size = 1.5
+square_density = 84.0
+horizontal_spread = 47.0
+
+[sub_resource type="Resource" id="Resource_s2emk"]
+script = ExtResource("2_entry")
+king_type_id = &"leviathan_king"
+aura_profile = SubResource("Resource_kjrkf")
+
 [resource]
 script = ExtResource("1_catalog")
-entries = Array[Resource]([SubResource("EntryMinotaur"), SubResource("EntryNecromancer"), SubResource("EntryArakne")])
+entries = Array[Resource]([SubResource("EntryMinotaur"), SubResource("EntryNecromancer"), SubResource("EntryArakne"), SubResource("Resource_htbvo"), SubResource("Resource_al361"), SubResource("Resource_n6aio"), SubResource("Resource_xaiwq"), SubResource("Resource_ijy6i"), SubResource("Resource_7ragb"), SubResource("Resource_ccush"), SubResource("Resource_s2emk")])

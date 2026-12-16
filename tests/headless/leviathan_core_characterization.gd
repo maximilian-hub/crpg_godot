@@ -6,6 +6,7 @@ var failures: Array[String] = []
 
 func _ready() -> void:
 	_formation()
+	await _castling()
 	await _melee()
 	await _animated_contact("white", [1])
 	await _animated_contact("black", [1, 1])
@@ -48,6 +49,73 @@ func _formation() -> void:
 	var overlap: ChessPosition = ChessPositionEditor.move_piece(position, Vector2i(7, 4), Vector2i(2, 4)).position
 	var overlap_state: ChessCoreState = ClassicChessCore.import_position(overlap).state
 	_expect(overlap.pieces.size() == 25 and overlap_state.occupant(Vector2i(0, 3)) == null and overlap_state.occupant(Vector2i(1, 3)).color == "white", "partial overlap removes an entire opposing Leviathan")
+
+
+func _castling() -> void:
+	var game := preload("res://scenes/chess_game.tscn").instantiate() as ChessGame
+	game.play_opening_presentation = false
+	game.control_mode = ChessGame.ControlMode.PLAYER_VS_PLAYER
+	add_child(game)
+	await get_tree().process_frame
+	var model := game.model
+	var controller := game.controller
+	var board := game.get_node("CanvasLayer/ChessBoard") as ChessBoardView
+	var adapter := game.get_node("ChessPresentationAdapter") as ChessPresentationAdapter
+	for side in ["white", "black"]:
+		var back := 7 if side == "white" else 0
+		var anchor_row := mini(back, 6)
+		game.set_viewing_color(side)
+		for kingside in [false, true]:
+			var opening := ChessPositionPresets.normal_start(&"leviathan_king", &"leviathan_king")
+			opening.current_turn = side
+			var state: ChessCoreState = ClassicChessCore.import_position(opening).state
+			var king := state.occupant(Vector2i(anchor_row, 3))
+			var target := Vector2i(anchor_row, 5 if kingside else 1)
+			var rook := state.occupant(Vector2i(back, 7 if kingside else 0))
+			var rook_to := Vector2i(back, 4 if kingside else 3)
+			var blockers: Array[ChessCorePiece] = []
+			for cell in ChessPieceCatalog.footprint(king.type_id, target):
+				blockers.append(state.occupant(cell))
+				state.remove_piece(blockers.back())
+			for blocker in blockers:
+				state.add_piece(blocker)
+				_expect(_find_action(state, king.piece_id, ChessCoreAction.Kind.MOVE, target) == null, "each occupied square on either rank blocks the castle")
+				state.remove_piece(blocker)
+			for participant in [king, rook]:
+				participant.has_moved = true
+				_expect(_find_action(state, king.piece_id, ChessCoreAction.Kind.MOVE, target) == null, "each castling partner must retain its movement right")
+				participant.has_moved = false
+			var action := _find_action(state, king.piece_id, ChessCoreAction.Kind.MOVE, target)
+			_expect(action != null, "clearing the two ranks allows castling from the Leviathan opening")
+			if action == null: continue
+			var silent := DupreClassicCoreBackend.resolve(state, DupreClassicCoreBackend.describe(action))
+			_expect(model.load_position(ClassicChessCore.export_position(state)), "cleared opening loads into live play")
+			var live_king := model.get_king(side)
+			var live_rook := model.find_piece_by_id(rook.piece_id)
+			var body := adapter.get_piece_view(live_king) as PieceView
+			var near_file := 5 if kingside else 2
+			var far_file := 6 if kingside else 1
+			controller.select_piece(live_king)
+			for row in range(anchor_row, anchor_row + 2):
+				_expect(controller.step_by_cell.get(Vector2i(row, near_file)) == Vector2i(anchor_row, 4 if kingside else 2), "near file still selects an ordinary step")
+				_expect(controller.step_by_cell.get(Vector2i(row, far_file)) == target, "either square on the far file selects castling")
+			var click := Vector2i(back, far_file)
+			if kingside:
+				adapter.set_presentation_speed(ChessPresentationPolicy.Speed.FAST)
+				await controller._on_square_clicked(click)
+			else:
+				adapter.set_presentation_speed(ChessPresentationPolicy.Speed.INSTANT)
+				await controller._on_touch_square_clicked(click)
+				_expect(controller.preview_step == target and live_king.coordinate == king.coordinate, "first tap previews the castle")
+				await controller._on_touch_square_clicked(click)
+			_expect(live_king.coordinate == target and live_king.has_moved and live_rook.coordinate == rook_to and live_rook.has_moved, "king and rook finish the castle on the expected squares")
+			for cell in ChessPieceCatalog.footprint(king.type_id, target):
+				_expect(model.board[cell.x][cell.y] == live_king, "all four destination squares contain the same king")
+			_expect(body.position.is_equal_approx(board.get_piece_rest_position(body, target)), "castling leaves the rendered king centered over its new footprint")
+			_expect(silent.status == ChessCoreStepResult.Status.COMPLETED and ChessPositionCodec.to_json(model.capture_position(), false) == ChessPositionCodec.to_json(ClassicChessCore.export_position(silent.state), false), "AI simulation and live castling agree")
+			_expect(model.get_live_authority_diagnostics().projection_mismatches == 0, "the live board projects the compound move exactly")
+	game.queue_free()
+	await get_tree().process_frame
 
 
 func _melee() -> void:
@@ -260,6 +328,7 @@ func _sandbox_controls() -> void:
 	var sandbox = preload("res://scenes/sandbox/board_sandbox.tscn").instantiate()
 	add_child(sandbox)
 	var model: ChessBoardModel = sandbox.model
+	sandbox._on_preset_selected(0)
 	var opening := ChessPositionCodec.to_json(model.capture_position(), false)
 	var release := InputEventMouseButton.new()
 	release.button_index = MOUSE_BUTTON_LEFT
@@ -320,6 +389,7 @@ func _record_wave(sandbox, board: ChessBoardView) -> void:
 			piece.current_cooldown = 0
 			piece.initial_cooldown_turn_pending = false
 	sandbox._start_live_from_position(opening, "Wave replay")
+	sandbox._configure_ai(ChessCpuPlayer.ExecutionMode.DISABLED)
 	sandbox._set_speed(4)
 	sandbox._set_mode(sandbox.Mode.PLAY)
 	_expect(await model.submit_active_ability(model.get_king("white"), Vector2i(7, 0)), "recorded wave cast")

@@ -4,6 +4,11 @@ class_name ChessCorePerformanceMetrics
 ## Fine-grained timers add Time calls inside hot loops, so normal gameplay keeps
 ## them off. Performance harnesses explicitly enable them.
 var detailed_analysis_enabled := false
+# A separate opt-in for the offline matched-depth exam. Not enabled by normal
+# detailed analysis; inherited by child states through their existing collector.
+var transition_timing := false
+var transition_usec := {}
+var transition_calls := {}
 var pass_probe_count := 0
 var pass_probe_actions_built := 0
 var pass_probe_usec := 0
@@ -26,6 +31,12 @@ var tactical_attacker_scan_count := 0
 var tactical_attacker_usec := 0
 var resolution_by_action_kind := {}
 var resolution_by_king_type := {}
+
+
+func end_span(label: StringName, start: int) -> void:
+	var duration := Time.get_ticks_usec() - start
+	transition_usec[label] = int(transition_usec.get(label, 0)) + duration
+	transition_calls[label] = int(transition_calls.get(label, 0)) + 1
 
 
 func record_state_copy(elapsed_usec: int) -> void:

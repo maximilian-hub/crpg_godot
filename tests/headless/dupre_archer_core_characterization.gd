@@ -126,7 +126,7 @@ func _test_poisoned_recovery_and_denial() -> void:
 
 func _test_volley_assessment() -> void:
 	var model := _empty_model()
-	var archer := ArcherKing.new("white", Vector2i(7, 4)); archer.set_cooldown(0); archer.initial_cooldown_turn_pending = false
+	var archer := ArcherKing.new("white", Vector2i(0, 6)); archer.set_cooldown(0); archer.initial_cooldown_turn_pending = false
 	for piece in [archer, ClassicKing.new("black", Vector2i(0, 4)), Queen.new("black", Vector2i(0, 0)), Rook.new("black", Vector2i(0, 1)), Bishop.new("black", Vector2i(0, 2))]: model.add_piece(piece, piece.coordinate)
 	var volley: ChessPrimaryAction
 	for action in model.get_legal_primary_actions("white"):
@@ -134,6 +134,16 @@ func _test_volley_assessment() -> void:
 	var layer = ChessKingAiRegistry.layer_for(&"archer_king")
 	var effects: Array[DupreAbilityEffect] = layer.describe_ability_action(model, volley, DupreTacticalMap.from_model(model).occupancy) if volley != null else []
 	_expect(volley != null and effects.size() == 1 and effects[0].certainty == DupreAbilityEffect.Certainty.SIMULATION_REQUIRED and bool(effects[0].metadata.get("randomized", false)), "Volley is preserved as a randomized authoritative effect requiring simulation")
+	if volley != null:
+		var original_score: float = layer.action_policy_bonus(model, volley, "white")
+		var ally := Queen.new("white", Vector2i(0, 7))
+		model.add_piece(ally, ally.coordinate)
+		var expected := original_score - 9.0 * ArcherPolicy.FRIENDLY_VOLLEY_DAMAGE_MULTIPLIER * 6.0 / 7.0
+		_expect(is_equal_approx(layer.action_policy_bonus(model, volley, "white"), expected), "Volley accounts for a six-in-seven chance of hitting the allied queen while excluding its caster")
+		var state: ChessCoreState = ClassicChessCore.import_position(model.capture_position()).state
+		for action in ClassicChessCore.legal_actions(state, "white"):
+			if action.kind == ChessCoreAction.Kind.ACTIVE_ABILITY:
+				_expect(is_equal_approx(CoreBackend.classify_quiescence(state, action).priority, expected), "pure-core search accounts for the same friendly-fire risk")
 	model.free()
 	await get_tree().process_frame
 

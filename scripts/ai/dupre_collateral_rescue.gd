@@ -16,6 +16,29 @@ var ready := false
 var unsafe := false
 var witness := {}
 
+## Only after a full round and a demonstrated loss. Swap *slots*, not records:
+## visit the matching rescue before the hit on later forcing rounds. A deadline
+## between the two can no longer make it trail the hit by one solely by order.
+## Neither gains extra replies; fallback still checks actual completed evidence.
+static func next_round_order(records: Array[Dictionary]) -> Array[Dictionary]:
+	for i in range(records.size()):
+		var hit := records[i]
+		if not hit.has("collateral") or hit.phase != &"screening" or hit.known_loss > 0.0: continue
+		for loss in hit.collateral:
+			if loss.rescue or loss.witness.is_empty(): continue
+			for j in range(i + 1, records.size()):
+				var alt := records[j]
+				if (not alt.has("collateral") or alt.phase != &"screening" or alt.reply_scores.is_empty()
+						or alt.known_loss > 0.0 or alt.fallback_risk != hit.fallback_risk
+						or alt.forcing_replies_evaluated >= alt.forcing_replies_total): continue
+				for save in alt.collateral:
+					if save.rescue and save.ready and not save.unsafe and save.major == loss.major and save.attacker == loss.attacker:
+						var order := records.duplicate()
+						order[i] = alt
+						order[j] = hit
+						return order
+	return records
+
 static func arm(state: ChessCoreState, records: Array[Dictionary], own_king: ModelPiece, balance_of: Callable, threshold: int) -> void:
 	if own_king == null: return
 	var hits: Array[Dictionary] = []

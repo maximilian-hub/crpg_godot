@@ -450,3 +450,7 @@ compact mobility includes testing lethality while consuming the batches,
 so compare mobility **plus** lethal across arms. Counts of `objects` are
 materialized action-list entries, not a process-wide allocation counter.
 Setup, quiescence resolution and frame waits are outside these timers.
+
+### Compact attacker-query experiment
+
+For the flat array vs. bitboard comparison, fixed-work parity gate, seven-second saved decisions, and rendered desktop command, see [Dupre: compact direct-attack queries](DUPRE_ATTACK_QUERY.md).

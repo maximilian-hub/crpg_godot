@@ -1,0 +1,17 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dcnp5yokoxt3r"
+
+[deps]
+
+files=["res://tools/dupre_pressure_handoff_results.comparison.translation", "res://tools/dupre_pressure_handoff_results.arm.translation", "res://tools/dupre_pressure_handoff_results.move.translation", "res://tools/dupre_pressure_handoff_results.status.translation", "res://tools/dupre_pressure_handoff_results.covered.translation", "res://tools/dupre_pressure_handoff_results.resolutions.translation", "res://tools/dupre_pressure_handoff_results.exact.translation", "res://tools/dupre_pressure_handoff_results.bonus.translation", "res://tools/dupre_pressure_handoff_results.probes.translation", "res://tools/dupre_pressure_handoff_results.permits.translation", "res://tools/dupre_pressure_handoff_results.wall.translation", "res://tools/dupre_pressure_handoff_results.max.translation"]
+
+source_file="res://tools/dupre_pressure_handoff_results.csv"
+dest_files=["res://tools/dupre_pressure_handoff_results.comparison.translation", "res://tools/dupre_pressure_handoff_results.arm.translation", "res://tools/dupre_pressure_handoff_results.move.translation", "res://tools/dupre_pressure_handoff_results.status.translation", "res://tools/dupre_pressure_handoff_results.covered.translation", "res://tools/dupre_pressure_handoff_results.resolutions.translation", "res://tools/dupre_pressure_handoff_results.exact.translation", "res://tools/dupre_pressure_handoff_results.bonus.translation", "res://tools/dupre_pressure_handoff_results.probes.translation", "res://tools/dupre_pressure_handoff_results.permits.translation", "res://tools/dupre_pressure_handoff_results.wall.translation", "res://tools/dupre_pressure_handoff_results.max.translation"]
+
+[params]
+
+compress=true
+delimiter=0

@@ -112,6 +112,31 @@ different game/threat family, with no audited regressions and affordable
 rechecks, would justify discussing a sandbox-only opt-in. Until then, this
 need not hold up unrelated AI work.
 
+## Prospective game 1: Wraith vs Minotaur (14 December)
+
+An unflagged recording from a different matchup, received after the rule
+and sampling method were frozen. The rook hit Black's Minotaur on frame 27;
+Dupre then made **15 decisions at one HP**, through the winning two-damage
+Charge from h1 to e1 on frame 56. The final-five-half-moves exclusion left
+12 eligible decisions. The existing board-hash sampler chose frames 44 and
+32; we did not select the finishing move or hunt for a trap. These two turns
+are one winning game, separate from the original 16-position cohort.
+
+| Frame | Recorded and both replay choices | Seven-second reserve / recovery | Independent survival check |
+|---|---|---|---|
+| 32 | Charge e1→a1, taking White's rook | 399 / 399 resolutions; the shared first stage tested one suspected trap and found an escape (57 resolutions). No recovery. | Held all 40 legal setups. |
+| 44 | Minotaur b2→a1 | 116 / 116 resolutions; no trap nominated. No recovery. | Held all 29 legal setups. |
+
+The matched-work control at frame 44 also finished at 116 resolutions in
+both arms. All six decisions retained the recorded move. Frame 32 was an
+unverified fallback in the original game; both headless replays finished it.
+The separate survival checks cover two opposing turns with modeled reactions,
+not the whole endgame. This is useful evidence of **non-interference on
+already sound play**, not another rescue. Keep the rule offline.
+To rerun the A/B study, use the command below with
+[`dupre_alarm_holdout_minotaur.json`](dupre_alarm_holdout_minotaur.json)
+instead of the original manifest.
+
 ## Reproduce
 
 From the project root, use a fresh output directory and a Godot 4.5.2 executable:

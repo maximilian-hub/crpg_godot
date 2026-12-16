@@ -10,11 +10,10 @@ func _ready() -> void:
 	add_child(sandbox)
 	await get_tree().process_frame
 	var model: ChessBoardModel = sandbox.model
-	_expect(not sandbox.authority_options.is_empty() and sandbox.authority_options[0].get_item_count() == 1 and sandbox.authority_options[0].disabled, "sandbox shows pure core as the sole authoritative engine")
+	_expect(String(model.get_live_authority_diagnostics().active) == "classic_core", "sandbox starts with pure-core authority")
 	var classic := _position([ClassicKing.new("white", Vector2i(7, 7)), ClassicKing.new("black", Vector2i(0, 7)), Rook.new("white", Vector2i(4, 4))])
 	_expect(model.load_position(classic), "sandbox-compatible Classic position loads through the core")
-	sandbox._refresh_control_states()
-	_expect(String(model.get_live_authority_diagnostics().active) == "classic_core" and "Pure Core" in sandbox.authority_status_labels[0].text, "sandbox reports mandatory pure-core authority")
+	_expect(String(model.get_live_authority_diagnostics().active) == "classic_core", "loading a Classic position retains pure-core authority")
 	var archer := _position([ArcherKing.new("white", Vector2i(7, 7)), ClassicKing.new("black", Vector2i(0, 7))])
 	_expect(model.load_position(archer), "migrated Archer positions also retain core authority")
 	var before := ChessPositionCodec.to_json(model.capture_position(), false)

@@ -8,6 +8,9 @@ class_name ChessBoardModel
 enum StartupMode { DEFAULT_BATTLE, EMPTY }
 enum LiveAuthority { CLASSIC_CORE }
 
+class VolleyGate extends CompletionGate:
+	signal arrow_hit(piece: ModelPiece)
+
 const TargetedAbilityContext := preload("res://scripts/core/chess_targeted_ability_presentation_context.gd")
 const PieceArrivalContext := preload("res://scripts/core/chess_piece_arrival_context.gd")
 const ArcherKing := preload("res://scripts/pieces/archer_king.gd")
@@ -34,6 +37,8 @@ var current_turn: String = "white"	# can be white or black
 signal turn_changed(current_turn: String)
 signal piece_destroyed(piece: ModelPiece)
 signal action_started(owner_color: String)
+## Includes automatic Socratic moves presented within another action.
+signal primary_piece_acting(piece: ModelPiece)
 signal primary_action_committed(descriptor: Dictionary)
 signal action_finished()
 signal action_cancelled()
@@ -67,7 +72,7 @@ signal piece_stunned(piece: ModelPiece, duration: int)
 signal piece_recovered(piece: ModelPiece)
 signal ability_started(piece: KingPiece, ability_name: String, completion: CompletionGate)
 signal targeted_ability_committed(context)
-signal archer_volley_committed(king: ArcherKing, targets: Array[Vector2i], completion: CompletionGate)
+signal archer_volley_committed(king: ArcherKing, targets: Array[Vector2i], completion: VolleyGate)
 signal archer_state_changed(king: ArcherKing, state: StringName, message: String)
 signal archer_arrow_dropped(effect: ChessTileEffectState)
 signal archer_arrow_collected(piece: ModelPiece, king: ArcherKing)
@@ -77,6 +82,7 @@ signal reaction_selection_preparing(calling_piece: ModelPiece, action_type: Stri
 signal reaction_selection_committed(calling_piece: ModelPiece, action_type: String, target: Vector2i)
 signal reaction_selection_resolved(calling_piece: ModelPiece, action_type: String, target: Vector2i)
 signal reaction_queued(calling_piece: ModelPiece, action_type: String, event_data, sequence: int)
+signal raise_dead_targets_available(death_square: Vector2i, sequence: int)
 signal reaction_finished(calling_piece: ModelPiece, action_type: String, event_data, sequence: int, resolved: bool)
 signal tile_effect_added(effect: ChessTileEffectState)
 signal tile_effect_removed(effect: ChessTileEffectState)

@@ -8,6 +8,9 @@ func _ready() -> void:
 	await _test_capture_square_marks()
 	await _test_summon_and_autonomous_lifecycle()
 	await _test_projectile_curse_marks_and_boosts()
+	await _test_projectile_routes()
+	await _test_target_lands_on_wraith()
+	await _test_special_move_contact()
 	await _test_target_destruction_cleanup()
 	await _test_forced_pass_pursuit()
 	await _test_necromancer_reaction_order()
@@ -119,6 +122,104 @@ func _test_projectile_curse_marks_and_boosts() -> void:
 	ClassicChessCore._run_wraith_phase(state, "white", events, true)
 	_expect(state.tile_effects.size() == 1 and state.tile_effects[0].coordinate == target.coordinate, "target impact takes priority and leaves its Cursed Mark untouched")
 	model.free(); await get_tree().process_frame
+
+
+func _test_projectile_routes() -> void:
+	var king := WraithKing.new("white", Vector2i(7, 7))
+	var target := Rook.new("black", Vector2i(2, 4))
+	var model := _model([king, target, ClassicKing.new("black", Vector2i(0, 7))])
+	var state: ChessCoreState = ClassicChessCore.import_position(model.capture_position()).state
+	var origin := Vector2i(4, 4)
+	var side_mark := Vector2i(3, 3)
+	_add_core_mark(state, king.piece_id, "white", side_mark)
+	_add_core_wraith(state, king.piece_id, target.piece_id, origin, "white")
+	var events: Array[ChessCoreEvent] = []
+	ClassicChessCore._run_wraith_phase(state, "white", events, true)
+	var steps := events.filter(func(event): return event.kind == &"autonomous_entity_moved")
+	_expect(steps.size() == 2 and steps[0].data.to == side_mark and steps[1].data.to == target.coordinate, "a wraith takes the diagonal mark and hits a target two ranks away in one activation")
+	_expect(state.piece_by_id(target.piece_id) == null and not state.has_effect(&"cursed_mark", side_mark), "the diagonal shortcut consumes its mark and deals lethal damage")
+
+	state = ClassicChessCore.import_position(model.capture_position()).state
+	var core_target := state.piece_by_id(target.piece_id)
+	origin = Vector2i(6, 4)
+	_add_core_mark(state, king.piece_id, "white", Vector2i(7, 3))
+	_expect(WraithCoreRules.next_projectile_square(state, origin, core_target) == Vector2i(5, 4), "a mark behind the projectile leaves the direct route preferable")
+	_add_core_mark(state, king.piece_id, "white", Vector2i(4, 6))
+	_add_core_mark(state, king.piece_id, "white", Vector2i(3, 5))
+	_expect(WraithCoreRules.next_projectile_square(state, origin, core_target) == Vector2i(5, 5), "a wraith aims for a faster chain even when its first step is unmarked")
+	model.free(); await get_tree().process_frame
+
+
+func _test_target_lands_on_wraith() -> void:
+	var king := WraithKing.new("black", Vector2i(0, 7))
+	var target := Rook.new("white", Vector2i(4, 1))
+	target.max_hp = 2
+	target.current_hp = 2
+	var bystander := Rook.new("white", Vector2i(6, 4))
+	var model := _model([king, target, bystander, ClassicKing.new("white", Vector2i(7, 7))])
+	var state: ChessCoreState = ClassicChessCore.import_position(model.capture_position()).state
+	var square := Vector2i(4, 4)
+	_add_core_wraith(state, king.piece_id, target.piece_id, square, "black")
+	state.autonomous_entities[0].custom_state.next_move_turn = state.global_turn_number + 3
+	var missed := ClassicChessCore.resolve_action(state, _find(state, ChessCoreAction.Kind.MOVE, bystander.piece_id, square))
+	_expect(missed.state.autonomous_entities.size() == 1 and missed.state.occupant(square).current_hp == 1, "an unrelated piece can land on the wraith safely")
+	var move := _find(state, ChessCoreAction.Kind.MOVE, target.piece_id, square)
+	var hit := ClassicChessCore.resolve_action(state, move)
+	_expect(hit.state.occupant(square).current_hp == 1 and hit.state.autonomous_entities.is_empty(), "the target takes one hit on landing during its own turn, before pursuit is due")
+	_expect(not hit.events.any(func(event): return event.kind == &"autonomous_entity_moved"), "contact with a stationary wraith needs no projectile movement")
+	_expect(_json(ClassicChessCore.resolve_action(state, move, false).state) == _json(hit.state), "search resolves the same contact without presentation events")
+	_expect(model.load_position(ClassicChessCore.export_position(state)), "the live board loads a waiting wraith")
+	_expect(await model.submit_move(model.board[4][1], square) and _json(hit.state) == ChessPositionCodec.to_json(model.capture_position(), false), "live movement projects the contact damage and removes the waiting wraith")
+	model.free(); await get_tree().process_frame
+
+	var pawn := Pawn.new("white", Vector2i(1, 3))
+	king = WraithKing.new("black", Vector2i(0, 7))
+	model = _model([king, pawn, ClassicKing.new("white", Vector2i(7, 7))])
+	state = ClassicChessCore.import_position(model.capture_position()).state
+	square = Vector2i(0, 3)
+	_add_core_wraith(state, king.piece_id, pawn.piece_id, square, "black")
+	hit = ClassicChessCore.resolve_action(state, _find(state, ChessCoreAction.Kind.MOVE, pawn.piece_id, square))
+	_expect(hit.status == ChessCoreStepResult.Status.COMPLETED and hit.state.pending_choice == null and hit.state.occupant(square) == null, "a pawn killed on landing cannot promote")
+	_expect(hit.state.autonomous_entities.is_empty() and hit.state.has_effect(&"cursed_mark", square, king.piece_id), "lethal landing contact leaves the Wraith King's mark on the impact square")
+	model.free(); await get_tree().process_frame
+
+
+func _test_special_move_contact() -> void:
+	var source := WraithKing.new("black", Vector2i(0, 7))
+	var leviathan := LeviathanKing.new("white", Vector2i(4, 3))
+	var model := _model([source, leviathan])
+	var state: ChessCoreState = ClassicChessCore.import_position(model.capture_position()).state
+	_add_core_wraith(state, source.piece_id, leviathan.piece_id, Vector2i(3, 4), "black")
+	var result := ClassicChessCore.resolve_action(state, _find(state, ChessCoreAction.Kind.MOVE, leviathan.piece_id, Vector2i(3, 3)))
+	_expect(result.state.occupant(Vector2i(3, 4)).current_hp == leviathan.current_hp - 1 and result.state.autonomous_entities.is_empty(), "Leviathan makes contact with the leading edge of its footprint")
+	model.free(); await get_tree().process_frame
+
+	source = WraithKing.new("black", Vector2i(0, 7))
+	var king := ClassicKing.new("white", Vector2i(7, 4))
+	var rook := Rook.new("white", Vector2i(7, 7))
+	model = _model([source, king, rook])
+	state = ClassicChessCore.import_position(model.capture_position()).state
+	_add_core_wraith(state, source.piece_id, rook.piece_id, Vector2i(7, 5), "black")
+	result = ClassicChessCore.resolve_action(state, _find(state, ChessCoreAction.Kind.MOVE, king.piece_id, Vector2i(7, 6)))
+	_expect(result.state.occupant(Vector2i(7, 6)).piece_id == king.piece_id and result.state.piece_by_id(rook.piece_id) == null, "castling a tracked rook onto its wraith hits the rook")
+	model.free(); await get_tree().process_frame
+
+	for hp in [1, 2]:
+		source = WraithKing.new("black", Vector2i(0, 7))
+		var arakne := ArakneKing.new("white", Vector2i(5, 3))
+		arakne.current_hp = hp
+		model = _model([source, arakne])
+		state = ClassicChessCore.import_position(model.capture_position()).state
+		var path: Array[Vector2i] = [Vector2i(4, 3), Vector2i(3, 4)]
+		_add_core_wraith(state, source.piece_id, arakne.piece_id, path[0], "black")
+		_expect(model.load_position(ClassicChessCore.export_position(state)), "Skitter contact fixture loads")
+		var beats: Array = []
+		model.piece_damaged.connect(func(piece, _amount, _current_hp, _max_hp): beats.append(piece.coordinate))
+		model.skitter_step_started.connect(func(_piece, _from, to): beats.append(to))
+		_expect(await model.submit_move_path(model.get_king("white"), path), "tracked Arakne can skitter onto its wraith")
+		_expect(beats == ([path[0]] if hp == 1 else path), "Skitter presents the hit on its first landing and continues only if Arakne survives")
+		_expect(model.battle_over == (hp == 1) and model.autonomous_entities.is_empty() and model.get_live_authority_diagnostics().projection_mismatches == 0, "Skitter contact settles consistently in the core and live board")
+		model.free(); await get_tree().process_frame
 
 
 func _test_summon_and_autonomous_lifecycle() -> void:

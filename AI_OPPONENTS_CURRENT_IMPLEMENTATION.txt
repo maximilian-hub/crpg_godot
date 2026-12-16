@@ -1,7 +1,7 @@
 CHESS RPG — CURRENT AI OPPONENTS
 ================================
 
-Last reviewed: November 2026
+Roadmap and platform-status cross-reference updated: 14 December 2026
 
 Purpose
 -------
@@ -9,8 +9,9 @@ Purpose
 This document describes how the selectable CPU brains currently choose actions.
 It is an implementation reference, not a promise that every heuristic is final.
 AI design goals and future opponent-knowledge ideas remain in
-AI_DESIGN_NORTH_STAR.txt. Rules ownership and native-performance intentions live
-in PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt.
+AI_DESIGN_NORTH_STAR.txt. For the seven-second planning milestones, experiment
+register and rules ownership, see PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt.
+The iterative-deepening challenger described there is planned, not live.
 
 
 Shared CPU Execution
@@ -96,6 +97,11 @@ data.
 The default ceiling is seven successfully executed book moves by Dupre, not
 seven full rounds. Recognized opponent replies advance the selected branch.
 After a modest deviation, compatible recovery moves may still be offered.
+For a quiet recovery move by a minor piece, rook or queen, Dupre also checks
+the exchange on its destination. If the estimated loss there is at least two
+pawns (for example, a defended bishop can be taken by a pawn), he tries
+other book continuations or leaves theory for normal search. This does not
+ban sacrifices from search or apply the extra test to matched theory lines.
 
 Every recommendation is matched to an authoritative legal action. Dupre leaves
 or overrides the book for immediate wins, direct king attacks, king danger,
@@ -298,6 +304,23 @@ Dupre currently uses these production limits:
 * seven-second soft thinking budget (LeMay retains five seconds);
 * a 4,096-unit work cap (evaluated opponent replies plus quiescence nodes); and
 * approximately 3 ms cooperative simulation slices.
+
+Every production Dupre filters direct-attack queries with compact square masks;
+the authoritative rules still decide whether each candidate is an attacker.
+After the first full forcing-reply round, a witnessed collateral loss can move
+its matching rescue ahead of the king hit for subsequent rounds. Both get the
+same number of slots per full round; neither is declared safe on partial evidence.
+If only the clock stops a rescue reply after the opponent's move settles, the
+unfinished score is discarded. Earlier completed replies can still justify
+choosing the rescue over a demonstrated queen or rook loss. An observed king
+HP loss, missing original major, or terminal result vetoes this preference;
+failed simulations and work-cap stops never qualify for the exception.
+These are brain defaults, independent of OS, layout and game mode. The plain
+scan and ordinary rescue order remain developer comparison modes. Identical
+fixed work can be compared across layouts; two devices need not reach the same
+point before the clock expires. Phone performance has not been measured.
+See tools/DUPRE_WRAITH_LEAF_TAIL.md for the original experiment and
+tools/check_dupre_layout_parity.py for the cross-layout regression.
 
 Policy preparation uses a somewhat wider cooperative threshold for batches of
 cheap cached queries. All SceneTree interaction remains on the main thread.

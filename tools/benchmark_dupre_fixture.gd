@@ -77,17 +77,39 @@ func _run() -> void:
 		print("REVIEW " + JSON.stringify(audited))
 		quit(1 if audited.has("error") else 0)
 		return
-	var model := ChessBoardModel.new()
-	get_root().add_child(model)
-	if not model.load_position(decoded.position):
-		printerr("Could not load fixture position")
-		quit(2)
-		return
-	var cpu: ChessCpuPlayer = preload("res://tools/dupre_threat_scan_probe.gd").new() if mode == "threat-scan" else ChessCpuPlayer.new()
-	cpu.model = model
-	get_root().add_child(cpu)
-	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, model.current_turn)
-	cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
+	var model: ChessBoardModel
+	var cpu: ChessCpuPlayer
+	var sandbox: BoardSandbox
+	if options.has("sandbox-layout"):
+		if mode != "fixed" or options.size() != 3 or options["sandbox-layout"] not in ["desktop","mobile"]:
+			printerr("Layout parity takes only --fixture, --mode=fixed and --sandbox-layout")
+			quit(2)
+			return
+		sandbox = load("res://scenes/sandbox/board_sandbox.tscn").instantiate()
+		sandbox.force_mobile_layout_for_testing = options["sandbox-layout"]=="mobile"
+		root.add_child(sandbox)
+		sandbox.ai_brains[decoded.position.current_turn] = ChessCpuPlayer.BrainKind.DUPRE
+		sandbox.ai_sides[decoded.position.current_turn] = true
+		sandbox._start_live_from_position(decoded.position, "Layout parity")
+		sandbox._configure_ai(ChessCpuPlayer.ExecutionMode.MANUAL)
+		sandbox._set_mode(BoardSandbox.Mode.PLAY)
+		model = sandbox.model
+		cpu = sandbox.game.white_cpu_player if model.current_turn=="white" else sandbox.game.black_cpu_player
+		if sandbox.mobile_layout != sandbox.force_mobile_layout_for_testing or not cpu.brain is DupreAiBrain:
+			quit(2)
+			return
+	else:
+		model = ChessBoardModel.new()
+		root.add_child(model)
+		if not model.load_position(decoded.position):
+			printerr("Could not load fixture position")
+			quit(2)
+			return
+		cpu = preload("res://tools/dupre_threat_scan_probe.gd").new() if mode == "threat-scan" else ChessCpuPlayer.new()
+		cpu.model = model
+		root.add_child(cpu)
+		cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, model.current_turn)
+		cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
 	var summon_setting := String(options.get("summon-facts", "on"))
 	if summon_setting not in ["off", "on"]:
 		printerr("Expected --summon-facts=off|on")
@@ -221,6 +243,7 @@ func _run() -> void:
 			quit(2)
 			return
 		cpu.brain = preload("res://tools/dupre_deadline_probe.gd").new(cpu)
+		cpu.brain.decisive_detail = options.get("decisive-detail") == "on"
 	if options.has("major-pressure"):
 		if mode != "recorded" or options["major-pressure"] not in ["on","off","handoff"]:
 			printerr("Use recorded mode and --major-pressure=on|off|handoff")
@@ -288,6 +311,18 @@ func _run() -> void:
 		cpu.brain.core_detailed_profiling_enabled = true
 	if options.get("leaf-profile") == "1":
 		cpu.brain.leaf_profile = DupreClassicCoreBackend.LeafProfile.new()
+	var query_arm := String(options.get("attack-query","off"))
+	# Historical offline experiments defaulted to a plain scan and ordinary
+	# breadth order. Keep their references stable independently of live defaults.
+	if sandbox == null:
+		cpu.brain.attack_query_probe = null
+		cpu.brain.pair_collateral_screen = false
+	if query_arm not in ["off","scan","flat","mask"] or (options.get("query-counts") == "on" and query_arm == "off"):
+		printerr("Expected --attack-query=off|scan|flat|mask")
+		quit(2)
+		return
+	if query_arm != "off":
+		cpu.brain.attack_query_probe = DupreClassicCoreBackend.AttackProbe.new(["scan","flat","mask"].find(query_arm), options.get("query-counts") == "on")
 	if options.has("leaf-actions"):
 		if options["leaf-actions"] not in ["compact","full"]:
 			printerr("Expected --leaf-actions=compact|full")
@@ -301,6 +336,11 @@ func _run() -> void:
 			return
 		cpu.brain.quiescence_bounds_enabled = options["quiescence-bounds"] == "on"
 	cpu.brain.reuse_summon_reply_facts = summon_setting == "on"
+	if options.has("pair-screen"):
+		if options["pair-screen"] not in ["off","on"]:
+			quit(2)
+			return
+		cpu.brain.pair_collateral_screen = options["pair-screen"] == "on"
 	if options.has("collateral-rescue"):
 		if options["collateral-rescue"] not in ["on","off"]:
 			quit(2)
@@ -384,6 +424,10 @@ func _run() -> void:
 		quit(2)
 		return
 	var started := Time.get_ticks_usec()
+	var first_reply := [-1]
+	if options.has("attack-query") and mode == "recorded":
+		cpu.decision_trace = func(phase):
+			if phase == &"reply_resolution" and first_reply[0] == -1: first_reply[0] = Time.get_ticks_usec() - started
 	var thought = await cpu.think()
 	var elapsed := Time.get_ticks_usec() - started
 	if mode == "first-reply":
@@ -399,6 +443,8 @@ func _run() -> void:
 		"selected": thought.to_dictionary().selected,
 		"performance": thought.to_dictionary().performance,
 		"mode":mode, "seed":context.get("seed", 0), "restored_rng":context.has("rng_state"),
+		"pair_screen":cpu.brain.pair_collateral_screen,
+		"attack_masks":cpu.brain.attack_query_probe != null and cpu.brain.attack_query_probe.mode == DupreClassicCoreBackend.AttackProbe.Mode.MASK,
 		"reply_batch":cpu.brain.reply_classification_batch_size,
 		"completion_schedule":cpu.brain.completion_schedule,
 		"root_pruning":cpu.brain.alpha_beta_enabled,
@@ -412,6 +458,11 @@ func _run() -> void:
 	if mode == "diagnostic":
 		result.merge({"ranked":cpu.brain.ranks,"shortlist":cpu.brain.shortlist,"examined":cpu.brain.examined,
 			"profile":thought.search_profile, "audit":cpu.brain.audit(decoded.position)})
+	if options.has("attack-query"):
+		result["attack_query"] = query_arm
+		result["first_reply_usec"] = first_reply[0]
+		if options.get("query-counts") == "on":
+			result["query_counts"] = cpu.brain.attack_query_probe.snapshot()
 	if options.has("admit-root"):
 		if not cpu.brain.admitted:
 			printerr("No extra ranked root was admitted")
@@ -456,8 +507,11 @@ func _run() -> void:
 		var p: DupreClassicCoreBackend.LeafProfile = cpu.brain.leaf_profile
 		result["leaf_profile"] = {"calls":p.calls, "terminal":p.terminal, "actions":p.action_count, "objects":p.objects, "usec":p.usec}
 	print("REVIEW " + JSON.stringify(result) if context.size() else JSON.stringify(result, "  "))
-	cpu.queue_free()
-	model.queue_free()
+	if sandbox != null:
+		sandbox.queue_free()
+	else:
+		cpu.queue_free()
+		model.queue_free()
 	quit(0)
 
 

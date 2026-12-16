@@ -5,8 +5,11 @@ Purpose
 -------
 
 This document records the current rules architecture, where to find its
-implementation, the constraints that must remain true, and the recommended
-performance roadmap. It is a reference document, not a migration changelog.
+implementation, and the constraints that must remain true. It is also the
+single source for Dupre's milestone order and experiment dispositions. Start
+at "Dupre roadmap: seven seconds to see a plan" for what to do next and
+"Decision register" for what not to restart. AI_OPPONENTS_CURRENT_IMPLEMENTATION.txt
+describes running code; dated studies in tools/ explain individual decisions.
 
 
 Current Status
@@ -163,167 +166,325 @@ Non-Negotiable Constraints
 * Performance work must preserve deterministic replay and conformance tests.
 
 
-Recommended Next Steps
-----------------------
+Dupre roadmap: seven seconds to see a plan
+-----------------------------------------
 
-Current decision: keep one authoritative GDScript rules core for play and
-simulation, and keep Dupre's policy in GDScript. A full C++ port is not a
-planned milestone. Using a worker to free the main thread and using native
-code to make a calculation cheaper are separate decisions; neither requires
-the other.
+Adopted 14 December 2026. M1 baseline measured; M2 shared brain defaults
+implemented. M3 depth ladder and M4 seven-second foresight exam measured.
+M4 did not pass: keep the challenger offline. The M6 terminal-distance
+experiment fixed the Cannon follow-up tie, not the initial seven-second
+decision. M5's previous-line-first test reduced work on the Qb8 follow-up
+but not on the two target roots. The matched-depth transition cost profile
+is complete. M5 sibling refutation cut Cannon depth-four work by 49%, not
+enough for the seven-second target; Wraith needed more transitions. The
+strict-state census found no reusable internal nodes on the original Cannon
+root; defer a score cache. Giving the challenger the actual best root first
+saved 9% of simulations on Cannon, 1% on Wraith and 43% after Qb8. Don't
+build a root predictor on those results. The selective terminal leaf found
+Cannon's Ba6 in 3/3 timed trials and chose Wraith's attacking sacrifice in
+3/3, also uncapped. Real but avoidable near-term pressure; not a proven blunder.
+The bounded compensation trial changed the uncapped Wraith tie, but none of
+ten timed pairs. Park it. Next: independently reviewed decisions on distinct
+positions, before investing further in sacrifice policy. No platform split.
+No challenger, worker or native rollout has shipped.
 
-Use the existing games in saved_matches/ to find out where
-Dupre needs better judgment and where he needs more work per turn. Use the
-existing telemetry first (tools/REPLAY_PERFORMANCE_TELEMETRY.md); a larger
-analytics system or another batch of recordings is not a prerequisite.
+The play we want: Dupre makes a quiet setup, anticipates a credible defense,
+and knows what to do on his next turn. If the opponent spoils the setup, he
+changes plans. Today's opening book, king knowledge, tactical safeguards and
+pure rules core are assets. Today's two-ply breadth search is a baseline to
+beat, not an architectural requirement. Stop making individual replay fixes
+the roadmap; interrupt it for rules defects or severe reproducible regressions.
 
-Decision-quality baseline: Does more thinking buy a better move?
----------------------------------------------------------------
+Two goals, scored separately:
+* Play: more sound multi-turn plans and fewer avoidable losses at the same
+  seven-second playing budget, without sacrificing purposeful, varied play.
+  Three plies can show "my setup / your answer / my follow-up"; five can
+  show three of our own decisions. A long capture sequence, an opening-book
+  hit or a scripted reaction isn't a completed search of that nominal depth.
+* Speed: aim for 10x useful work per wall second relative to a pinned Dupre,
+  not "10x smarter", Elo, a 10x shorter turn, or just 10x more cheap leaves.
+  Test time to reach the SAME audited decision criterion at matched quality,
+  or decisions meeting that criterion per unit time on the same panel. Keep
+  never-solved/time-capped cases separate; no invented ratios. Report also
+  per-board ratios and their geometric mean over the common solved set,
+  always alongside how many cases each version solved. Report node throughput
+  at matched semantics and whether better plans are actually
+  found in seven seconds. Ship a gameplay win on its merits; claim 10x only
+  if an end-to-end comparison earns it.
 
-Baseline complete: tools/DUPRE_DECISION_QUALITY.md and the accompanying CSV
-show all six decisions, four clock settings, natural completion and the
-independent reply audit. Five seconds and completion differed in four cases,
-but not every difference favored completion. Two games were held back at this stage.
+The milestones below have outputs and stopping points. M1 pins today's
+baseline before any defaults change. M2 is a small product cleanup; the
+offline M3 need not wait for a phone. M3 and M4 test the architecture before
+investing in M5. M5 is a choice of experiments, not a mandate to do them all.
 
-Offline follow-up: tools/DUPRE_MAJOR_PRESSURE.md. Concentrating reply work
-after a witnessed exchange verified Necromancer's e5 summon at matched work,
-but didn't reliably deliver it by five seconds or improve Slime's choice.
-One favorable exchange is not enough to elect a candidate for extra time.
-The experiment stayed out of the live brain; neither reserved game was used.
+M1 — Freeze the planning exam and measure today's brain (baseline complete)
+  Scorecard, reproduction and frozen gates: tools/DUPRE_PLANNING_EXAM.md.
+  Cannon158 misses a quiet surviving defense even after the shortlist finishes;
+  preserve immediate wins and seven-second Wraith queen safety. The original
+  race is an immediate win, not evidence of foresight; a separately frozen
+  Classic race covers promotion. Two prospective blind games remain reserved.
+  Interpretation update: preserve the historical Wraith queen-retention
+  metric for comparisons, not as a new mandatory move or promotion veto.
+  Its unannotated Android position admits credible attacking compensation.
+  Across the existing Android corpus use unreviewed gameplay labels as
+  leads; timing, legality, and independently verified facts remain evidence.
+  Prefer reviewed alternatives and independent games for strength claims.
+  Use the existing saved_matches/ and tools/review_dupre_quality.py, not a
+  new recording campaign. Freeze six diagnostic boards plus two held-out
+  games, deduplicated by game history, BEFORE running the challenger. A game
+  already examined isn't a fresh holdout: use another game or reserve future
+  play for the final blind gate. Start with a quiet defense (e.g. Cannon's
+  eventual block), a delayed ability setup, a promotion/escort race, and
+  controls for immediate victory, lethal danger and a defended material
+  exchange. Include positions current Dupre already plays well. If no saved
+  example isolates a motif, label a constructed rules fixture as synthetic.
+  For each: side, pre-move board and action path, RNG/known history, version
+  and settings, acceptable outcomes and a refuting reply. Don't encode the
+  expected move in the brain. Define a way to spoil each claimed plan.
+  Replay fixed work, three serial seven-second runs, and once with BOTH caps
+  removed to the incumbent's natural finish. Record book hits separately,
+  unknown history and conditional reactions explicitly. Pin the working tree
+  and fixture hashes, not just HEAD if there are uncommitted changes.
+  Deliver one baseline scorecard, runnable command and frozen thresholds:
+  per board log move, consequence, witnessed refutation, deepest completed
+  comparison/line if available, elapsed/active/wait, nodes by kind, bounds,
+  timeouts/invalids and rendered tails. Use "not measured", not zero. Label
+  hardware/build, scheduling and instrumentation; alternate A/B run order.
+  Exit when another run reproduces deterministic work/choices and we know
+  which problems persist at completion. No tuning, no new runtime telemetry
+  unless a required fact cannot be recovered. No phone required.
 
-Handoff experiment complete: tools/DUPRE_PRESSURE_HANDOFF.md. The challenger
-did verify Slime's Rc4 at five seconds, but slightly less work made it play
-Ra3 instead, where a pawn can take the rook. Retire this scheduler as a live
-candidate; neither reserved game was used, the clock was not raised and
-verification was not weakened to salvage the result.
+M2 — One production brain, independent of device
+  Dupre owns its uninstrumented mask and paired rescue defaults. The sandbox
+  supplies per-army limits, not the policy. At matched fixed work the two
+  layouts must reproduce M1's actions, candidate evidence and statuses.
+  See tools/DUPRE_SHARED_DEFAULTS.md for verification and frame measurements.
+  Pacing follow-up before the next in-game search rollout (earlier if hitches
+  return): compare identical idle and thinking scenes, cold and after several
+  turns, on AC with stable background load. Split slow frame intervals by
+  overlap with AI work; inspect move ranking and tactical follow-up scoring
+  before changing slice budgets. Do not assume thermal throttling from elapsed
+  time alone. This does not block the offline M3 experiment.
+  Real phone timing unmeasured. If masks regress on hardware, investigate a
+  shared scan default pending a fix; don't fork the playing policy.
 
-Ordinary fallback audit complete: tools/DUPRE_FALLBACK_EVIDENCE.md. Wraith
-42 reproduced a nonlethal bishop hit despite having simulated a granted pawn
-taking its queen at 0.64 s. Its shortlisted queen rescues were unfinished.
-Collateral rescue shipped for the normal pure-core fallback after the gate
-in tools/DUPRE_COLLATERAL_RESCUE.md. Wraith takes the granted pawn with its
-queen at five seconds; no new search depth, generated actions or resolutions.
-The two reserved games have now been exercised as controls, not tuning data.
-Keep king races and compensated exchanges as regressions. Next: monitor
-natural games for another witnessed bad trade before broadening this rule;
-separate a failure to finish search from an error that persists at completion.
+M3 — Build the smallest trustworthy depth ladder, offline (experiment complete)
+  Evidence and rerun: tools/DUPRE_DEPTH_LADDER.md. Full-width cheap/tactical
+  reached depth three 3/3 on Cannon but missed Ba6, and 2/3 on Wraith,
+  saving the queen only in those two. Keep this challenger offline.
+  Keep production Dupre as opponent and rollback. Start with small deterministic
+  Classic positions and one real special-king interaction. Use the existing
+  authoritative transitions; implement depth-first alpha-beta with iterative
+  deepening (finish depth 1 before 2, then 3). Use a cheap stand-alone leaf
+  score: start with terminal outcome, king HP/exposure and material. Try
+  policy-ranked moves first rather than deleting low-ranked legal replies.
+  Compare ordering alone and cheap evaluation alone at matched depth/work
+  before combining them. Start full-width on the shallow oracle: distinguish
+  a mathematical cutoff from a move never admitted. Test production/cheap
+  scoring on a fixed traversal and old/new ordering on the same evaluator.
+  Impose a finite depth/extension limit for each trial even without a clock.
+  No port, transposition table or speculative pruning in this first comparison.
+  Build a slow exhaustive oracle on small boards with the SAME leaf rules,
+  action space, depth and choice model. Match values and optimal move sets,
+  not an arbitrary tie winner. Order permutations must not change exact
+  results. Test interrupted first/later iterations, invalid resolution and
+  timeout mid-reaction. Return the last completed iteration; if a deeper
+  line already proves its move immediately loses, retain that veto and label
+  any unproved replacement. If nothing finishes, report a heuristic fallback.
+  Exit on oracle parity, replayable best lines and honest deadline behavior.
+  If this fails, fix semantics before making the benchmark faster.
 
-Last-defense audit: tools/DUPRE_LAST_DEFENSE.md. In 13 recorded immediate
-losses, 11 final boards already lost to one reply after every legal action.
-Leviathan already found its sole defense on today's engine. Minotaur missed
-its sole defense even uncapped: the shared policy vetoed charging an ally.
-Dupre now admits that sacrifice for search when it escapes a lethal direct
-attack. The preceding-decision audit is complete: tools/DUPRE_PREVIOUS_DEFENSE.md.
-Six of eleven positions still had a defense to every setup; five were already
-lost within two enemy turns under the simulated choice policies. Unlimited
-time did not repair the six. Necro 68 searched the saving move but scored it
-below a pawn capture. Wraith 54 omitted the saving rook move; adding it alone
-changed the uncapped decision but not the five-second fallback. The bounded
-leaf check (tools/DUPRE_KING_NET.md) proved the Necro trap and chose Kg6 at
-completion, but not at five seconds or equal work. Rh4 was treated as quiet.
-Advancing this known reply alone failed; advancing it AND checking the loss
-produced Kg6 at five seconds. That last test used the recording as a hint.
-Position-only ordering plus a selective proof now finds Kg6 in Necro 68
-and Kd6 in Cannon 156 at five seconds without recorded hints. Keep it
-offline: per-root proofs displaced all normally forcing replies in Wraith
-54, and Arakne 130 lost verified status for no gain (tools/DUPRE_QUIET_CHECKS.md).
-The offline single-proof reserve recovered both saves and protected the
-forcing screen on both controls. In two additional games it refuted the old
-move but the replacement also lost (tools/DUPRE_PROOF_RESERVE.md).
-Cannon 158 traced at seven seconds and at completion: Ba6 ranks ninth of
-14. Even with admission and a proved loss on the old move, the five-point
-policy tie-break picks Bf1 over Ba6; only Ba6 can later block Qb8 with Bc8.
-See tools/DUPRE_CANNON_BA6.md. Offline alarm recovery now finds Ba6/Bc8
-at seven seconds without replay hints; it costs 277 extra resolutions and
-does not claim safety against other setups. Quarterly 108 still loses to a
-different threat. Frozen follow-up: 16 ordinary one-HP turns (four from
-eventual winning sides). Recovery activated three times, confirmed two good
-Slime choices and found one real save, Kf8, in the same Cannon endgame.
-Keep offline; next test prospectively on unflagged complete games from other
-matchups before considering an opt-in trial. See tools/DUPRE_ALARM_FREQUENCY.md.
-Historical five-second results are not the new default. No general depth increase.
+M4 — Demonstrate foresight a player can see (exam run; gameplay gate not met)
+  Evidence: tools/DUPRE_FORESIGHT_EXAM.md. Cannon needs depth four just to
+  choose Ba6; finishing that root is not proof of knowing the reply to Qb8.
+  Wraith still gives away its queen at the depth-two timeout boundary.
+  The later distance-scoring rerun is in tools/DUPRE_TERMINAL_DISTANCE.md;
+  its results are separate from the frozen flat-score reference.
+  Give the challenger the diagnostic exam at seven seconds, same seeds and
+  machine. Search quiet replies as well as forcing ones. If horizon blunders
+  demand it, add bounded tactical extensions and count them separately. One
+  ply is one side's primary decision, not each reaction, animation or timer.
+  Respect the actual next actor, including extra actions and forced passes;
+  don't blindly negate scores after each rules call. Model mandatory choices
+  as choices or declare which policy resolves them. Never call a result robust
+  to all choices/random outcomes if only one policy/seed was tested.
+  Save the predicted action/reply/follow-up BEFORE seeing the opponent move.
+  Execute it in the core. Try a strong alternative reply or change one board
+  fact: does the payoff disappear, and can Dupre adapt? Compare to the same
+  challenger capped one ply shallower; an attractive move alone does not
+  establish that lookahead helped. First target: demonstrable depth-3 plans
+  on at least two different motifs, one mixed-king, in at least two of three
+  timed runs each, without new immediate losses on the frozen safety controls.
+  Longer aim: depth 4–5 on representative non-book middlegames, not a forced
+  one-move puzzle. Report completed depth across the panel, including misses.
+  If deeper play is good only uncapped, go to M5 for speed. If still bad
+  uncapped, inspect missing moves, modeled choices and evaluation; go to M6
+  for the demonstrated defect. Do not buy hardware speed to solve misjudgment.
 
-Before making Dupre faster or deeper, find out which decisions would actually
-improve if the current search had time to finish.
+M5 — Find the multiplier; fund only the dominant cost
+  First isolated ordering test: tools/DUPRE_PV_ORDER.md. On Cannon 158 and
+  Wraith 42 the old order was already previous-line-first along the entire
+  hinted prefix. No production ordering change. Do not repeat this probe
+  or assume score caching, native code or workers are the next bottleneck.
+  Cost evidence: tools/DUPRE_TRANSITION_COST.md. State copies took 17–19%;
+  79–83% of fully ranked action occurrences were never simulated.
+  Sibling hint: tools/DUPRE_SIBLING_ORDER.md. Keep as an offline comparator,
+  not a shipping change or a license to discard moves. The repeat census
+  (tools/DUPRE_REPEAT_CENSUS.md) found 0 / 4 / 289 gross avoidable descendant
+  transitions on Cannon / Wraith / Qb8; repeat rates are not speedups.
+  No transposition table at the present horizons. Revisit if deeper search,
+  a different identity with rules proof, or broader samples change the case.
+  Root-order ceiling: tools/DUPRE_ROOT_ORDER_CEILING.md. The offered root is
+  a diagnostic, never a gameplay feature. Selective depth-three terminal leaf:
+  tools/DUPRE_TERMINAL_LEAF.md. Unassisted Ba6 used 2,310 vs 9,948 full-four
+  transitions. Wraith's completed selective scores tie the queen rescue with
+  the sacrifice; full depth four strictly prefers the sacrifice. Not rollout
+  material. Audit: tools/DUPRE_QUEEN_TRADE.md. Wraith's extra HP hit buys
+  50 against a 20-point material difference after promotions. The defender
+  can take the queen and avoid a forced kill through ply five. In a matched
+  Classic control the queen sacrifice really wins through every reply.
+  Decision-time test: tools/DUPRE_COMPENSATION_ONLINE.md. One witnessed
+  escape breaks an uncapped tie, but no new seven-second gameplay result.
+  Do not promote or broaden this rule on an unreviewed attack. Preserve
+  HP and material weights; revisit on independent reviewed examples.
+  For one frozen question, separate (a) nodes required to settle it, (b)
+  active time per node and (c) how much of the wall budget is actually spent
+  computing. Record normal nodes vs extensions, legal passes, copies, work
+  waiting for frames, completed depth and worst frame intervals. Compare a
+  headless uninterrupted run with a rendered turn. Never multiply the best
+  percentages from different positions; measure the combined change anew.
+  Choose ONE branch, run it against its reference, return to M4:
+  * Too many nodes: previous best line first, then prior refutations; measure
+    cutoff frequency and nodes at the same exact value. Try a bounded
+    transposition table only after measuring repeated states. Reuse a score
+    only with compatible depth/bounds, choice model, relevant history and
+    complete rules identity (turn, HP, grants, cooldowns, hazards, pending
+    effects, RNG). The repetition signature intentionally omits fields: it
+    is NOT a proof-cache key. If identity is uncertain, use a legal ordering
+    hint, never a cached score. No orthodox null-move/check assumptions.
+  * Too costly per node: measure leaf scoring vs move generation vs copying.
+    Try cheap derived features, staged generation or a compact state layout
+    before a rewrite. If copying dominates, compare copy-on-write or a
+    reversible rules transition against the existing copy resolver; round-trip
+    mixed-king state, paths, IDs, effects and RNG, not just piece placement.
+    Consider a coarse native kernel only if its measured share could move
+    end-to-end time enough AFTER data transfer/build overhead. One authority,
+    parity oracle, portable builds; no second hand-coded king roster.
+  * Too little compute time while rendering: test ONE worker with a settled
+    private snapshot, isolated RNG/caches and data-only outputs. No SceneTree,
+    Nodes or live mutation. Cancel on reset/undo/side changes and revalidate
+    revision and legal action on return. Measure throughput AND frame tails;
+    extra workers are a later experiment only if single-worker scaling,
+    memory, battery and sustained thermal behavior leave room.
+  Estimate the upper bound first: even eliminating a phase costing 20% of
+  active time buys at most 1.25x active speed at unchanged work. A promising
+  microbenchmark is not a promotion. If no branch has leverage, record that
+  result and reconsider representation/search together; don't accumulate flags.
 
-1. Freeze eight settled pre-move positions from saved games: six to diagnose
-   and two from other games to hold back for testing a proposed change. Include
-   a clear tactic, an ability/HP trade, a quiet plan and an endgame if available.
-   Include good play we must keep. Before running, write what a sensible move
-   achieves and what consequence to avoid; allow several moves. A disputed
-   trade is not a failed test. Don't tune on the two held-back positions.
-2. For each diagnostic position, ask today's production Dupre to choose at
-   0.5, 2, 5 and 20 seconds, then once with no clock AND no reply cap. Disable
-   the reply cap in the timed comparison too, so only the clock changes. Keep
-   the shortlist, search depth, pruning, seed, available history and machine
-   the same. Recheck surprising deadline choices; a timed result can vary.
-   Run recorded settings separately if their work cap or clock mattered.
-3. Keep one scorecard: game/frame/side, expected outcome, chosen move and
-   consequence at each budget, verified or fallback, elapsed time, replies
-   covered and stop reason. If the result is poor: was the sensible move
-   shortlisted? Was the decisive reply examined? Did the evaluator prefer
-   the wrong outcome, or did the fallback pick badly with the evidence it had?
-   Validate the concrete reply on the board, not just the numerical score.
-4. Pick ONE next change based on the recurring failure or a clear severe one.
-   Better only when finished points us toward where the five seconds are
-   spent. Still poor when finished points us first to the shortlist, evaluation
-   or search horizon. Good already is a result to preserve. Judge a patch by
-   better moves at the playing budget, then check the held-back games and frame
-   pacing. If no pattern emerges, request a targeted example rather than tune.
+M6 — Turn extra depth into good Chess RPG play across kings
+  First bounded experiment complete, not the whole milestone: terminal
+  primary-action distance breaks the demonstrated forced-loss tie without
+  changing ordinary evaluations. Keep it for offline comparisons.
+  Broaden from Classic and the first mixed case to different failure modes:
+  Arakne path identity, Necromancer reactions, Quarterly grants, Wraith and
+  Cannon delays, Archer ammunition/randomness, frontline HP trades. Test
+  attacks that bounce off kings, a setup the opponent can decline, a quiet
+  sole defense, repetition and an endgame that requires improving placement.
+  If deeper lines remain aimless, compare a cheap generic evaluator with one
+  added concept (e.g. passer tempo or time until a hazard lands). Use paired
+  positions where the feature should and should not help. Keep king-specific
+  policy for intent/ordering, not a parallel rules engine. New kings need
+  rules conformance and a few behavior fixtures, not a table of every matchup.
+  Exit on multiple credible multi-turn plans including counterplay, preserved
+  safety/book play, and no unsupported state silently scored as safe. If a
+  mechanic cannot yet be modeled, explicitly use the incumbent for that case
+  on ALL platforms or postpone rollout. No fixture-specific rescue rule.
 
-"Finished" means the current finite search resolved its shortlisted choices
-as designed, including valid cutoffs. It does not mean every legal first move
-was considered, every continuation is safe, or the move is objectively best.
-Keep invalid, interrupted and unverified outcomes labeled; do not score them
-as completed references. Skip book decisions for this search comparison.
-See tools/REPLAY_PERFORMANCE_TELEMETRY.md for the uncapped run procedure and
-DUPRE_GAMEPLAY_TEST_GUIDE.txt for which new recordings would add value.
+M7 — Prove the opponent is better to play, then promote or stop
+  Freeze the challenger. Open the two untouched games once; a tuned-on case
+  becomes diagnostic, not a holdout again. Run equal-budget paired matches,
+  reversed colors, varied openings/seeds and king families. Include quiet
+  middlegames played out from both arms, not just puzzle moves. Ask two humans
+  to review anonymous continuations for purpose, adaptation and obvious gifts;
+  report disagreement, outcomes and sample sizes separately from win rate.
+  Report tactical regressions, fallback/invalid counts, p95/p99 rendered
+  frames, max uninterrupted computation, memory and sustained latency. Compare
+  phone heat/pacing on actual hardware when available; defer mobile performance
+  sign-off, not the common design. Preserve fast book turns and sandbox limits.
+  Promote only with an observable planning gain at seven seconds, no new
+  critical safety/correctness failure, and within the frame/memory tolerances
+  frozen at M1. If speed rises but play doesn't improve, do not replace Dupre.
+  Keep one developer rollback for the candidate release, then delete the
+  losing experiment's runtime path when the decision is settled. Preserve
+  the tests and results. Ryck and LeMay need no change.
 
-Evidence from earlier performance work
---------------------------------------
+Decision register — update here, link the evidence, then close the experiment
+-----------------------------------------------------------------------------
 
-First replay-driven core optimization: turn resolution uses the ordinary
-legal-action generator in first-action-only mode for its forced-pass test.
-Full legal lists, including path identity, remain available to search and
-execution. The benchmark in tools/compare_dupre_reply_cost.py checks search
-equivalence at fixed work separately from coverage at a five-second deadline.
+Current as of this roadmap; proposed states are NOT running defaults.
+* LIVE, shared: opening book and off-line exchange guard; ordinary collateral
+  rescue; pure GDScript core. Keep as baseline and regressions.
+  Evidence: tools/DUPRE_SAVED_MATCH_REVIEW.md, tools/DUPRE_COLLATERAL_RESCUE.md.
+* LIVE, shared: compact attack masks and paired rescue with clock-only
+  retention of completed evidence. Plain scan and ordinary rescue order
+  remain offline references, not mobile alternatives. No phone timing claim.
+  Flat lookup and instrumented scan are comparison tools, not future features.
+  Evidence: tools/DUPRE_ATTACK_QUERY.md, tools/DUPRE_WRAITH_LEAF_TAIL.md.
+* PARKED: compact leaf actions and same-root quiescence bounds. Fixed-work
+  savings did not reliably improve timed play or frame tails. Reopen only
+  if M5 locates the same limiting cost in the challenger.
+  Evidence: tools/DUPRE_FIVE_SECOND_VERIFICATION.md.
+* RETIRED as production proposals: post-screen focus and pressure handoff.
+  Finishing a favored root didn't reliably improve play; a nearby timeout
+  could hang a rook. Keep the trap as a test. Iterative deepening is a new
+  hypothesis: complete a shallow comparison before focusing deeper.
+  Evidence: tools/DUPRE_MAJOR_PRESSURE.md, tools/DUPRE_PRESSURE_HANDOFF.md.
+* ARCHIVED as diagnostic opponents/positions: quiet-check proofs, one-proof
+  reserve and one-HP alarm recovery. A real save in one Cannon endgame is
+  not a general safety policy. Use their positions to challenge M4/M6; no
+  pending rollout. Evidence: tools/DUPRE_ALARM_FREQUENCY.md.
+* CONDITIONAL, not queued: state redesign, workers and native code (M5).
+  DEFERRED: expanded match analytics, learned evaluation, self-play training,
+  personalities and opponent familiarity. None is a prerequisite for M1–M4.
 
-Five-second verification follow-up: four portable Arakne-opponent positions
-now separate the cost of a reply from the ability to finish a useful move.
-Changing the completion order alone did not verify any additional position.
-The same-root quiescence cutoff preserved all 23 root scores across three full
-shortlists and removed 61% of their tactical follow-ups. It is available for
-same-build A/B tests (DupreAiBrain.quiescence_bounds_enabled, default false).
-Live scheduling and depth remain unchanged. Skipping work is not evidence that
-each simulation runs faster or deeper search is affordable.
-See tools/DUPRE_FIVE_SECOND_VERIFICATION.md for deadline and rollout caveats.
-Pure-core root preparation now classifies up to four reply descriptors
-between cooperative checkpoints, publishing only complete sorted lists.
-Five-second turn coverage and rendered frame pacing are measured separately.
-Post-screen focus experiments remain development-only; don't conflate
-finishing one candidate with choosing a better move.
-Necromancer opponent replies now share pre-summon facts within each
-simulated position's reply list. This made Bone Pawn classification about
-five times faster on the recorded Cannon turn, not the whole search.
-Five-second coverage and tail frame times are still the gates for further work.
-The seven-recording comparison with the live evaluator did not support
-switching to post-screen focus: 17/21 paired decisions were identical and
-the focus phase ran in only 5/21 trials. Keep breadth as the default.
-Dupre now reuses one attack-position view per synchronous king-threat scan;
-no board conversion survives the scan. Saved Quarterly, Wraith and Minotaur
-turns reached their first forcing replies sooner with the live evaluator.
-Necromancer 42 spends its time evaluating tactical follow-ups instead.
-Wraith's rook-losing retreat now has a fixed-work regression: at 70 replies
-Dupre captures the checker; at 24 the new preference does not activate.
-Minotaur's HP/material Charge trade remains a control. Necromancer 42's
-follow-up scoring has now been profiled: building action lists and checking
-attacks on majors/kings dominate. The score-only action-batch prototype
-avoids 21,380 action objects at identical work, but didn't improve median
-five-second headless coverage; rendered tail slices were longer. Keep it
-development-only (DupreAiBrain.compact_leaf_actions, default false).
-The direct-threat/hanging-piece query experiment is parked unless the
-decision scorecard implicates that cost in missed moves at the playing budget.
-Do not add depth or weaken the forcing screen on the strength of these timings.
+One active hypothesis, one scorecard, one decision per experiment. Log the
+fixture/build, expected change, result, and one of: adopt, park with a specific
+reopen condition, or retire. A negative result closes work. Use existing
+recordings until a specific missing situation warrants asking for a new one.
+Keep research history for reproduction; don't turn it into a second backlog.
+
+Design references, not engines to port: Hans Berliner, "An Examination of
+Brute Force Intelligence" (IJCAI 1981, https://ijcai.org/proceedings/1981/109)
+describes progressively deeper alpha-beta, remembered best moves and bounds.
+Tom Kerrigan's 1997 tutorial engine (https://www.tckerrigan.com/Chess/TSCP/)
+is a small architecture to study, not code to copy. Transfer the search
+ideas, not orthodox assumptions about check, forced captures or hardware Elo.
+
+Earlier evidence — reference, not an active queue
+------------------------------------------------
+
+The historical six-diagnostic/two-holdout comparison is in
+tools/DUPRE_DECISION_QUALITY.md. Its reserved games were subsequently used;
+they are not blind for M7. Completion referenced the existing shortlist and
+modeled reactions, not all legal moves or objectively best play.
+
+The pure core's first-action-only forced-pass check, four-descriptor reply
+batches, scan-local king-threat view and Necromancer summon-facts reuse are
+already in use. The compact-leaf and bound experiments are not. On one
+Necromancer board, 24 reply attempts produced 205 follow-up boards and
+21,380 generated actions just to score mobility and lethal threats. On another
+timed comparison the compact attacker masks saved 8–15% active time at fixed
+work, with little change in replies completed within seven seconds. These
+measurements motivate M5; they are not forecasts. See
+tools/DUPRE_FIVE_SECOND_VERIFICATION.md and tools/DUPRE_ATTACK_QUERY.md.
+
+For reproduced decision failures, start with tools/DUPRE_DECISIVE_REPLIES.md
+(Wraith's queen, Necromancer and the one-HP Minotaur) and
+tools/DUPRE_PREVIOUS_DEFENSE.md (missing move vs misjudged move vs horizon).
+The prospective Minotaur won against Wraith after 15 decisions at one HP.
+Recovery didn't change either of the two preselected moves or add simulations;
+both survived the separate two-enemy-turn audit. This is a negative control,
+not another alarm save; the experiment's disposition is in the register above.
 
 Completed foundation: Dupre now records isolated pure-core state-copy and
 resolution costs per search, including action-kind and king-type buckets, silent
@@ -381,10 +542,10 @@ legal under Chess RPG's damage rules. Race clocks are positional estimates only;
 authoritative tactical simulation still decides whether accepting an attack is
 safe, losing, or lethal.
 
-Longer-term workstreams (not the active milestone)
----------------------------------------------------
+Deferred match analytics (not a milestone prerequisite)
+-------------------------------------------------------
 
-1. Build versioned match analytics from representative recordings.
+   If there is a product need, build versioned match analytics from recordings.
    Treat the existing sandbox insights—material difference, center occupation
    and control duration, ability uses, direct King attacks/check-like events,
    battle completion, and unused ready-ability turns—as the beginning of a
@@ -431,46 +592,6 @@ Longer-term workstreams (not the active milestone)
    weights merely because one metric correlates with victory; use the metric to
    locate representative games, form a specific hypothesis, and then add a
    behavioral fixture or controlled experiment.
-
-2. Reproduce representative decisions before choosing an optimization.
-   Distinguish three failures: Dupre never considered a sensible move, he
-   considered it but misjudged the outcome, or he ran out of time to verify
-   it. A fallback alone does not establish a blunder. Use fixed-work runs to
-   measure the cost of the same analysis; use fixed-time runs to see which
-   replies he verifies and which move he plays. Compare like settings and
-   use controlled matches to check findings from the recordings.
-
-3. Optimize the GDScript core before porting it.
-   Reuse per-state legal actions and tactical summaries, avoid unnecessary
-   copies of immutable/transient data, reduce hot Dictionary and Variant use,
-   avoid repeated board scans, and suppress semantic-event construction during
-   silent simulations when search does not consume those events.
-
-4. Spend recovered time on Dupre's judgment.
-   Extend the new endgame foundation only from gameplay evidence: promotion
-   races, opposition, rook endgames, repetition awareness, and king-specific
-   endgame ability timing are the likely next candidates. Improve forcing-reply
-   ordering and conservative quiescence before blindly increasing depth.
-
-   Timeout-safe tactical fallback, bounded repetition awareness, promotion-race
-   tempo, King escort/interception, and basic rook conversion technique are now
-   in place. Extend them only from observed games, with fixtures which permit
-   several sensible moves rather than demanding one brittle exact action.
-
-5. If main-thread contention remains a problem, try one GDScript worker.
-   Hand it a settled position with private state, RNG, caches and counters.
-   Return data only; cancel stale work and check the position revision before
-   accepting an answer. No worker may touch Nodes. Test several search workers
-   only if one is insufficient; preserve timeout safety and check sustained
-   frame pacing and heat on a real phone.
-
-6. If a stable computation dominates across positions, try one native routine.
-   Compare a GDExtension implementation with optimized GDScript, including
-   the cost of passing data across the boundary. Expand only if whole turns
-   improve materially on desktop and Android and replay/rules parity holds.
-   Faster microbenchmarks alone do not justify another platform build or
-   moving frequently tuned king strategy out of GDScript.
-
 
 Validation Pointers
 -------------------

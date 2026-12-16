@@ -27,6 +27,7 @@ func _ready() -> void:
 	_check(sandbox.piece_skin_option == null and sandbox.piece_scale_spin == null and sandbox.piece_base_x_spin == null and PieceView.standard_skin == PieceView.StandardSkin.CLASSIC, "mobile sandbox omits skin, scale, and base-anchor tuning and keeps Classic artwork", failures)
 	_check(sandbox.mode_button.text == "Edit" and sandbox.undo_button.text == "Back" and sandbox.redo_button.text == "Forward", "mobile toolbar uses compact labels", failures)
 	_check(sandbox.ai_mode_buttons.has(ChessCpuPlayer.ExecutionMode.DISABLED) and sandbox.ai_mode_buttons.has(ChessCpuPlayer.ExecutionMode.AUTO), "mobile AI panel exposes Off and Auto", failures)
+	_check(sandbox.ai_mode_buttons[ChessCpuPlayer.ExecutionMode.AUTO].button_pressed, "mobile AI mode defaults to Auto", failures)
 	_check(not sandbox.ai_mode_buttons.has(ChessCpuPlayer.ExecutionMode.MANUAL), "mobile AI panel omits unusable Manual mode", failures)
 	_check(sandbox.ai_brain_options.has("white") and sandbox.ai_brain_options.has("black"), "mobile AI panel exposes independent White and Black brain selectors", failures)
 	_check(sandbox.ai_brain_options.white.get_item_text(0) == "Ryck" and sandbox.ai_brain_options.white.get_item_text(1) == "LeMay" and sandbox.ai_brain_options.white.get_item_text(2) == "Dupre", "mobile brain selectors expose Ryck, LeMay, and Dupre", failures)
@@ -104,6 +105,9 @@ func _ready() -> void:
 	_check(model.board[4][4] != null and model.board[4][4].get_position_type_id() == &"rook", "touch drag places a palette piece", failures)
 	sandbox.undo()
 
+	seed(1) # Two single-square kings for the four-piece replacement below.
+	_route_touch_button(sandbox, sandbox.reset_button, 23)
+	_check(model.get_king("white") is RhetoricianKing and model.get_king("black") is CannonKing and sandbox.history.entries.size() == 1, "tapping Reset rolls both kings and starts a fresh mobile game", failures)
 	var opening := ChessPositionCodec.to_json(model.capture_position(), false)
 	var palette: BoardPiecePalette = sandbox.piece_palette
 	palette._select_mobile_king(palette.king_type_ids.find(&"leviathan_king"))
@@ -158,6 +162,16 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_route_touch_button(sandbox, unlimited_time, 27)
 	_check(bool(sandbox.dupre_settings.black.unlimited_time) and unlimited_time.button_pressed, "mobile touch toggles Dupre limit checkboxes", failures)
+	var dice := sandbox.random_seed_check as CheckBox
+	sandbox.mobile_ai_scroll.ensure_control_visible(dice)
+	await get_tree().process_frame
+	_check(dice.button_pressed and sandbox.mobile_ai_panel.get_global_rect().encloses(dice.get_global_rect()), "mobile AI panel contains the checked dice control", failures)
+	_route_touch_button(sandbox, dice, 29)
+	_check(not dice.button_pressed, "mobile touch switches the seed to fixed", failures)
+	var seed_edit := sandbox.seed_spin.get_line_edit() as LineEdit
+	_route_touch_button(sandbox, seed_edit, 30)
+	_check(sandbox.get_viewport().gui_get_focus_owner() == seed_edit, "mobile touch focuses the AI seed field", failures)
+	sandbox.get_viewport().gui_release_focus()
 	sandbox.mobile_ai_scroll.scroll_vertical = 0
 	await get_tree().process_frame
 	_drag_mobile_ai_panel(sandbox, sandbox.ai_brain_options.black, 28)

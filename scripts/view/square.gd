@@ -13,6 +13,7 @@ signal editor_pointer_entered(coordinate: Vector2i)
 signal editor_pointer_exited(coordinate: Vector2i)
 
 func _ready() -> void:
+	$LastMoveHighlight.color = DEFAULT_HIGHLIGHT_COLOR
 	input_event.connect(_on_input_event)
 	mouse_entered.connect(func(): editor_pointer_entered.emit(coordinate))
 	mouse_exited.connect(func(): editor_pointer_exited.emit(coordinate))
@@ -30,6 +31,7 @@ func configure_geometry(model_coordinate: Vector2i, points: PackedVector2Array) 
 	$Surface.polygon = points
 	$CollisionPolygon2D.polygon = points
 	$Highlight.polygon = points
+	$LastMoveHighlight.polygon = points
 
 func set_color(color: Color) -> void:
 	$Surface.color = color
@@ -51,3 +53,6 @@ func highlight_obscured() -> void:
 
 func clear_highlight() -> void:
 	$Highlight.visible = false
+
+func set_last_move_highlight(enabled: bool) -> void:
+	$LastMoveHighlight.visible = enabled

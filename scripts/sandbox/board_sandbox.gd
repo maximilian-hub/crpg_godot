@@ -37,10 +37,12 @@ const DUPRE_MIN_THINK_SECONDS := 0.5
 const DUPRE_MAX_THINK_SECONDS := 20.0
 const DUPRE_DEFAULT_THINK_SECONDS := DupreAiBrain.DEFAULT_DUPRE_BUDGET_MSEC / 1000.0
 const MOBILE_SCROLL_DRAG_THRESHOLD := 12.0
+const MAX_AI_SEED := 2147483647
 
 @onready var game: ChessGame = $ChessGame
 @onready var model: ChessBoardModel = $ChessGame/ChessModel
 @onready var game_controller: ChessBoardController = $ChessGame/ChessController
+@onready var board_presentation: ChessPresentationAdapter = $ChessGame/ChessPresentationAdapter
 @onready var editor: BoardEditorController = $BoardEditorController
 @onready var interaction: BoardEditorInteraction = $BoardEditorInteraction
 @onready var panel: VBoxContainer = $SandboxLayer/Panel
@@ -48,15 +50,14 @@ const MOBILE_SCROLL_DRAG_THRESHOLD := 12.0
 var mode := Mode.EDIT
 var history := BoardPositionHistory.new()
 var restoring_history := false
-var baseline: ChessPosition
-var ai_mode := ChessCpuPlayer.ExecutionMode.DISABLED
+var ai_mode := ChessCpuPlayer.ExecutionMode.AUTO
 var ai_sides := {"white": false, "black": true}
 var ai_brains := {"white": ChessCpuPlayer.BrainKind.DUPRE, "black": ChessCpuPlayer.BrainKind.DUPRE}
 var dupre_settings := {
 	"white": {"think_seconds": DUPRE_DEFAULT_THINK_SECONDS, "unlimited_time": false, "unlimited_replies": false},
 	"black": {"think_seconds": DUPRE_DEFAULT_THINK_SECONDS, "unlimited_time": false, "unlimited_replies": false},
 }
-var seed_value := 1
+var seed_value: int
 
 var mode_button: Button
 var view_side_button: Button
@@ -70,8 +71,7 @@ var ai_brain_options := {}
 var dupre_controls := {}
 var ai_brain_status_label: Label
 var dupre_settings_panel: PanelContainer
-var authority_options: Array[OptionButton] = []
-var authority_status_labels: Array[Label] = []
+var manual_ai_controls: VBoxContainer
 var think_button: Button
 var step_button: Button
 var speed_slider: HSlider
@@ -90,6 +90,7 @@ var piece_scale_spin: SpinBox
 var piece_base_x_spin: SpinBox
 var piece_base_y_spin: SpinBox
 var seed_spin: SpinBox
+var random_seed_check: CheckBox
 var preset_option: OptionButton
 var turn_option: OptionButton
 var piece_palette
@@ -169,6 +170,17 @@ var piece_skin_tuning := {
 	PieceView.StandardSkin.CHUNKY: {"scale": 1.25, "base_offset": Vector2(0.0, 5.0)},
 }
 
+func _enter_tree() -> void:
+	# The model builds the opening in its own _ready(), before the sandbox UI.
+	var board_model: ChessBoardModel = $ChessGame/ChessModel
+	if not board_model.is_initialized:
+		_roll_starting_kings(board_model)
+
+func _roll_starting_kings(board_model: ChessBoardModel) -> void:
+	var kings := ChessPieceCatalog.get_palette_type_ids(&"king")
+	board_model.white_starting_king = kings.pick_random()
+	board_model.black_starting_king = kings.pick_random()
+
 func _ready() -> void:
 	mobile_layout = force_mobile_layout_for_testing or OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	record_exchange = RecordExchange.new()
@@ -206,8 +218,7 @@ func _ready() -> void:
 	if mobile_layout: _build_mobile_watch_controls()
 	if mobile_layout: _layout_mobile_controls()
 	_set_mode(Mode.EDIT)
-	baseline = model.capture_position()
-	history.establish_baseline(baseline, "Normal Start", {"kind": &"baseline", "context": _capture_record_context()})
+	_establish_baseline(model.capture_position(), "Normal Start")
 	_refresh_control_states()
 
 func _build_panel() -> void:
@@ -269,16 +280,17 @@ func _build_desktop_panel() -> void:
 	ai_brain_status_label = Label.new()
 	ai_brain_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(ai_brain_status_label)
-	_add_authority_selector(panel)
 
-	think_button = _add_button("AI Think", think_ai)
-	execute_button = _add_button("AI Execute", execute_ai)
-	step_button = _add_button("AI Step", step_ai)
+	manual_ai_controls = VBoxContainer.new()
+	panel.add_child(manual_ai_controls)
+	think_button = _add_button_to(manual_ai_controls, "AI Think", think_ai)
+	execute_button = _add_button_to(manual_ai_controls, "AI Execute", execute_ai)
+	step_button = _add_button_to(manual_ai_controls, "AI Step", step_ai)
 	thought_label = Label.new()
 	thought_label.text = "No prepared action"
 	thought_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	thought_label.custom_minimum_size.x = 168.0
-	panel.add_child(thought_label)
+	manual_ai_controls.add_child(thought_label)
 
 	_add_section_label("Animation Speed")
 	var speed_row := HBoxContainer.new()
@@ -343,12 +355,7 @@ func _build_desktop_panel() -> void:
 	panel.add_child(grip_status_label)
 	_load_grip_profile_controls(0)
 
-	seed_spin = SpinBox.new()
-	seed_spin.min_value = 0
-	seed_spin.max_value = 2147483647
-	seed_spin.value = seed_value
-	seed_spin.value_changed.connect(_on_seed_changed)
-	_add_labeled_control("AI Seed", seed_spin)
+	_add_ai_seed_control(panel)
 
 	preset_option = OptionButton.new()
 	preset_option.add_item("Normal Start")
@@ -981,7 +988,7 @@ func _build_mobile_panel() -> void:
 	ai_brain_status_label = Label.new()
 	ai_brain_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ai_column.add_child(ai_brain_status_label)
-	_add_authority_selector(ai_column)
+	_add_ai_seed_control(ai_column)
 	cooldowns_check = CheckButton.new()
 	cooldowns_check.text = "Disable Cooldowns"
 	cooldowns_check.toggled.connect(_on_cooldowns_toggled)
@@ -1002,7 +1009,7 @@ func _build_mobile_panel() -> void:
 	piece_palette.offset_right = -16.0
 	piece_palette.offset_bottom = -12.0
 
-	reset_confirmation = _make_confirmation("Reset position?", "Restore the normal starting position and discard position history.", reset)
+	reset_confirmation = _make_confirmation("Reset position?", "Roll both kings and start a new game.", reset)
 	clear_confirmation = _make_confirmation("Clear position?", "Remove every piece from the board? This can be undone.", func(): editor.clear_board())
 	get_viewport().size_changed.connect(_layout_mobile_controls)
 	_layout_mobile_controls()
@@ -1429,6 +1436,24 @@ func _make_compact_labeled_control(label_text: String, control: Control) -> HBox
 	row.add_child(control)
 	return row
 
+func _add_ai_seed_control(parent: Control) -> void:
+	seed_spin = SpinBox.new()
+	seed_spin.max_value = MAX_AI_SEED
+	seed_spin.get_line_edit().expand_to_text_length = false
+	seed_spin.value_changed.connect(_on_seed_changed)
+	var row := _make_compact_labeled_control("AI Seed", seed_spin)
+	random_seed_check = CheckBox.new()
+	random_seed_check.icon = preload("res://assets/ui/die.svg")
+	random_seed_check.tooltip_text = "Roll a new AI seed for each new game. Type a seed to keep it fixed."
+	random_seed_check.accessibility_name = "Random AI seed"
+	random_seed_check.button_pressed = true
+	seed_spin.get_line_edit().text_changed.connect(func(_text: String): random_seed_check.set_pressed_no_signal(false))
+	random_seed_check.toggled.connect(func(enabled: bool):
+		if enabled: _roll_ai_seed()
+	)
+	row.add_child(random_seed_check)
+	parent.add_child(row)
+
 func _make_grip_spin_box() -> SpinBox:
 	var spin := SpinBox.new()
 	spin.min_value = -256.0
@@ -1539,6 +1564,7 @@ func _on_settled_action_completed() -> void:
 		if handoff_trace.is_valid(): handoff_trace.call(&"history_push")
 		history.push(position, label, {
 			"kind": &"gameplay", "action": pending_action.duplicate(true),
+			"last_move_highlights": board_presentation.get_last_move_highlights(),
 			"transition": &"action" if not pending_action.is_empty() else &"forced_pass",
 			"selections": pending_selections.duplicate(true),
 			"ai": pending_ai.duplicate(true), "context": _capture_record_context(),
@@ -1579,27 +1605,50 @@ func _on_board_rebuilt(_board: Array) -> void:
 
 func undo() -> void:
 	if not _can_navigate_live_history(): return
-	_restore(history.undo())
+	_restore_history_frame(history.undo())
 
 func redo() -> void:
 	if not _can_navigate_live_history(): return
-	_restore(history.redo())
+	_restore_history_frame(history.redo())
+
+func _restore_history_frame(position: ChessPosition) -> void:
+	if _restore(position) and history.metadata[history.cursor].has("last_move_highlights"):
+		board_presentation.restore_last_move_highlights(history.metadata[history.cursor].last_move_highlights)
 
 func reset() -> void:
 	if not _can_navigate_live_history(): return
-	_restore(history.get_baseline())
-	if baseline != null:
-		history.establish_baseline(baseline, "Baseline", {"kind": &"baseline", "context": _capture_record_context()})
+	_roll_starting_kings(model)
+	var opening := ChessPositionPresets.normal_start(model.white_starting_king, model.black_starting_king)
+	opening.random_states = ClassicChessCore.randomized_random_states()
+	# Loading a snapshot preserves cooldown flags. White has already entered turn one.
+	for piece in opening.pieces:
+		if piece.type_id == model.white_starting_king and piece.color == opening.current_turn:
+			piece.initial_cooldown_turn_pending = false
+			break
+	if not _restore(opening): return
+	if preset_option != null:
+		preset_option.select(0)
+	active_record = GameRecordScript.new()
+	record_provenance.clear()
+	_establish_baseline(model.capture_position(), "Normal Start")
+	_refresh_record_panel()
 
-func _restore(position: ChessPosition) -> void:
+func _establish_baseline(position: ChessPosition, label: String) -> void:
+	if random_seed_check.button_pressed:
+		_roll_ai_seed()
+	history.establish_baseline(position, label, {"kind": &"baseline", "context": _capture_record_context()})
+
+func _restore(position: ChessPosition) -> bool:
 	if position == null or not _can_navigate_live_history():
-		return
+		return false
 	var keep_cooldowns_disabled := model.active_ability_cooldowns_disabled
 	restoring_history = true
-	model.load_position(position)
-	model.set_active_ability_cooldowns_disabled(keep_cooldowns_disabled)
+	var loaded := model.load_position(position)
+	if loaded:
+		model.set_active_ability_cooldowns_disabled(keep_cooldowns_disabled)
 	restoring_history = false
 	_refresh_control_states()
+	return loaded
 
 func _any_cpu_thinking() -> bool:
 	return game.white_cpu_player.is_thinking or game.black_cpu_player.is_thinking
@@ -1618,8 +1667,7 @@ func _on_preset_selected(index: int) -> void:
 	restoring_history = true
 	model.load_position(position)
 	restoring_history = false
-	baseline = model.capture_position()
-	history.establish_baseline(baseline, "Preset", {"kind": &"baseline", "context": _capture_record_context()})
+	_establish_baseline(model.capture_position(), "Preset")
 	editor.select_cursor_tool()
 	_refresh_control_states()
 
@@ -1798,19 +1846,6 @@ func _apply_dupre_limits(color: String) -> void:
 	dupre.max_reply_leaves = -1 if bool(settings.unlimited_replies) else LeMayAiBrain.DEFAULT_MAX_REPLY_LEAVES
 
 
-func _add_authority_selector(parent: Control) -> void:
-	var option := OptionButton.new()
-	option.add_item("Pure Core", ChessBoardModel.LiveAuthority.CLASSIC_CORE)
-	option.tooltip_text = "Pure Core is the authoritative live-rules engine"
-	option.disabled = true
-	authority_options.append(option)
-	_add_labeled_control_to(parent, "Rules", option)
-	var status := Label.new()
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(status)
-	authority_status_labels.append(status)
-
-
 func _brain_configuration_error(requested_mode: int = -1) -> String:
 	if requested_mode < 0:
 		requested_mode = ai_mode
@@ -1870,7 +1905,18 @@ func step_ai() -> void:
 	_refresh_control_states()
 
 func _on_seed_changed(value: float) -> void:
-	seed_value = int(value)
+	random_seed_check.set_pressed_no_signal(false)
+	_set_ai_seed(int(value))
+
+func _roll_ai_seed() -> void:
+	var next := randi_range(0, MAX_AI_SEED)
+	while next == seed_value:
+		next = randi_range(0, MAX_AI_SEED)
+	_set_ai_seed(next)
+
+func _set_ai_seed(value: int) -> void:
+	seed_value = value
+	seed_spin.set_value_no_signal(value)
 	game.white_cpu_player.set_random_seed(seed_value)
 	game.black_cpu_player.set_random_seed(seed_value)
 	_refresh_control_states()
@@ -2327,8 +2373,7 @@ func _start_live_from_position(position: ChessPosition, label: String) -> void:
 	restoring_history = true
 	model.load_position(position.copy())
 	restoring_history = false
-	baseline = model.capture_position()
-	history.establish_baseline(baseline, label, {"kind": &"baseline", "context": _capture_record_context()})
+	_establish_baseline(model.capture_position(), label)
 	active_record = GameRecordScript.new()
 	_apply_ai_configuration()
 	editor.set_enabled(true)
@@ -2515,7 +2560,7 @@ func _refresh_control_states() -> void:
 		_style_button(view_side_button, true, COLOR_WHITE_SIDE if board.viewing_color == "white" else COLOR_BLACK_SIDE, board.viewing_color == "white")
 	undo_button.disabled = not editing or not history.can_undo()
 	redo_button.disabled = not editing or not history.can_redo()
-	reset_button.disabled = not editing or not history.can_undo()
+	reset_button.disabled = not editing
 	clear_button.disabled = not editing
 	if preset_option != null:
 		preset_option.disabled = replay_mode or not settled
@@ -2565,16 +2610,6 @@ func _refresh_control_states() -> void:
 		var brain_error := _brain_configuration_error()
 		ai_brain_status_label.text = brain_error
 		ai_brain_status_label.modulate = Color("e87568") if not brain_error.is_empty() else Color("9a96a3")
-	var authority_diagnostics := model.get_live_authority_diagnostics()
-	for option in authority_options:
-		option.disabled = true
-		option.select(option.get_item_index(model.requested_live_authority))
-	for status in authority_status_labels:
-		var active_authority := String(authority_diagnostics.active)
-		var fallback := String(authority_diagnostics.fallback_reason)
-		status.text = "Active: Pure Core"
-		if not fallback.is_empty(): status.text += "\nFallback: " + fallback
-		status.modulate = Color("e87568") if not fallback.is_empty() else (COLOR_CYAN if active_authority == "classic_core" else Color("9a96a3"))
 	if speed_slider != null:
 		var adapter: ChessPresentationAdapter = $ChessGame/ChessPresentationAdapter
 		var speed: int = adapter.presentation_policy.speed
@@ -2602,8 +2637,9 @@ func _refresh_control_states() -> void:
 		grip_x_spin.editable = settled
 		grip_y_spin.editable = settled
 		grip_save_button.disabled = not settled
-	var manual_ai_available := not replay_mode and mode == Mode.PLAY and ai_mode == ChessCpuPlayer.ExecutionMode.MANUAL and _manual_cpu() != null and settled and not model.battle_over
-	if think_button != null:
+	if manual_ai_controls != null:
+		manual_ai_controls.visible = ai_mode == ChessCpuPlayer.ExecutionMode.MANUAL
+		var manual_ai_available := manual_ai_controls.visible and not replay_mode and mode == Mode.PLAY and _manual_cpu() != null and settled and not model.battle_over
 		think_button.disabled = not manual_ai_available
 		step_button.disabled = not manual_ai_available
 		_refresh_thought_state()
