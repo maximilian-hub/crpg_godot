@@ -34,7 +34,7 @@ static func import_position(position: ChessPosition) -> Dictionary:
 		return {"ok": false, "error": "Only the default 8x8 board is supported."}
 	for side in position.fool_captures:
 		var count = position.fool_captures[side]
-		if side not in ["white", "black"] or not count is int or count < 0 or count > (12 if position.fool_captures.size() == 2 else FoolCoreRules.GOAL):
+		if side not in ["white", "black"] or not count is int or count < 0 or count > (12 if position.fool_captures.size() == 2 else FoolCoreRules.LEGACY_GOAL):
 			return {"ok": false, "error": "Invalid Fool army tally."}
 	for color in ["white", "black"]:
 		var lunacy := int(position.lunacy_by_color.get(color, 0))
@@ -161,6 +161,12 @@ static func import_position(position: ChessPosition) -> Dictionary:
 			"from": position.last_move.from,
 			"to": position.last_move.to,
 		}
+	# A saved, unfinished six-capture game may already meet the current goal.
+	if not state.battle_over and state.fool_captures.size() == 1:
+		var fool := String(state.fool_captures.keys()[0])
+		if state.fool_captures[fool] >= FoolCoreRules.GOAL:
+			state.fool_captures[fool] = FoolCoreRules.GOAL
+			_complete_battle(state, [], false, FoolCoreRules.outcome(state))
 	return {"ok": true, "state": state, "error": ""}
 
 

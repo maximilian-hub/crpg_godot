@@ -31,7 +31,7 @@ func _ready() -> void:
 			for checker in opening.pieces:
 				if checker.color == side:
 					check((checker.coordinate.x + checker.coordinate.y) % 2 == 1, "dark square")
-	var pos := fixture(4)
+	var pos := fixture(1)
 	for middle in [Vector2i(4, 1), Vector2i(4, 3), Vector2i(2, 1), Vector2i(2, 3)]:
 		ChessPositionPresets._add(pos, &"bone_pawn", "black", middle)
 	ChessPositionPresets._add(pos, &"checker", "white", Vector2i(7, 0))
@@ -43,8 +43,19 @@ func _ready() -> void:
 	short.target = short.path.back()
 	check(ClassicChessCore.resolve_action(board, short).status == ChessCoreStepResult.Status.REJECTED, "partial chain rejected")
 	var end := ClassicChessCore.resolve_action(board, routes[0])
-	check(end.state.battle_result == "white" and end.state.fool_captures.white == 6, "summons count through winning hop")
-	var duel := fixture(5)
+	check(end.state.battle_result == "white" and end.state.fool_captures.white == 3, "summons count through winning hop")
+	var one_to_go := pos.copy()
+	one_to_go.fool_captures.white = 2
+	var last_jump := state(one_to_go)
+	check(moves(last_jump).all(func(route): return route.path.size() == 1), "the third capture ends the route even with another hop available")
+	var resumed := state(fixture(4))
+	check(resumed.battle_over and resumed.battle_result == "white" and resumed.fool_captures.white == 3, "an unfinished old save above the new goal resolves on load")
+	var historical := fixture(6)
+	historical.battle_over = true
+	historical.battle_result = "white"
+	historical.victory_reason = "six_captures"
+	check(state(historical).victory_reason == "six_captures" and state(historical).fool_captures.white == 6, "a finished historical result retains its recorded tally")
+	var duel := fixture(2)
 	duel.pieces[0].custom_state = {"crowned": true}
 	duel.pieces[1].coordinate = Vector2i(4, 3)
 	duel.pieces[1].max_hp = 2
@@ -54,7 +65,7 @@ func _ready() -> void:
 	var hop := moves(hit)[0]
 	check(hop.path.size() == 1, "cannot bounce over surviving king")
 	var after := ClassicChessCore.resolve_action(hit, hop).state
-	check(not after.battle_over and after.fool_captures.white == 5 and after.occupant(hop.target).type_id == &"checker" and after.occupant(Vector2i(4, 3)).current_hp == 1, "nonlethal jump lands and scores zero")
+	check(not after.battle_over and after.fool_captures.white == 2 and after.occupant(hop.target).type_id == &"checker" and after.occupant(Vector2i(4, 3)).current_hp == 1, "nonlethal jump lands and scores zero")
 	duel.pieces[1].current_hp = 1
 	hit = state(duel)
 	check(ClassicChessCore.resolve_action(hit, moves(hit)[0]).state.victory_reason == "king_defeated", "lethal king jump")
@@ -67,14 +78,14 @@ func _ready() -> void:
 	after = ClassicChessCore.resolve_action(hit, hop).state
 	check(hop.path.size() == 1 and after.occupant(Vector2i(0, 3)).custom_state.crowned, "promotion ends chain")
 	check(ClassicChessCore.analysis_actions(after, "white")[0].target == Vector2i(2, 5), "crown jumps backward on next turn")
-	var mirror := fixture(5)
+	var mirror := fixture(2)
 	mirror.fool_captures.black = 0
 	mirror.pieces.remove_at(1)
 	ChessPositionPresets._add(mirror, &"checker", "black", Vector2i(4, 3))
 	ChessPositionPresets._add(mirror, &"checker", "black", Vector2i(0, 1))
 	hit = state(mirror)
 	after = ClassicChessCore.resolve_action(hit, moves(hit)[0]).state
-	check(after.fool_captures.white == 6 and not after.battle_over, "six captures do not end mirror")
+	check(after.fool_captures.white == 3 and not after.battle_over, "three captures do not end mirror")
 	mirror.pieces[2].coordinate = Vector2i(7, 0)
 	hit = state(mirror)
 	check(ClassicChessCore.resolve_action(hit, moves(hit)[0]).state.victory_reason == "immobilized", "blocked mirror side loses")
@@ -137,8 +148,11 @@ func _sandbox(pos: ChessPosition, action: ChessCoreAction, expected: ChessCoreSt
 	sandbox.reset()
 	var model: ChessBoardModel = sandbox.model
 	check(model.fool_captures.has("white") and model.get_king("white") == null, "sandbox starts selected army")
+	check(sandbox.editor.load_position(fixture(4)) and model.battle_over and model.battle_result == "white", "sandbox settles an old position that meets the new goal")
 	check(sandbox.editor.load_position(pos), "sandbox loads branch fixture")
 	sandbox._set_mode(sandbox.Mode.PLAY)
+	var objective: Label = sandbox.game.get_node("LunacyLayer/LunacyUI/FoolObjective")
+	check(objective.text.contains("1/3"), "objective shows progress toward three captures")
 	var cpu := ChessCpuPlayer.new()
 	cpu.model = model
 	add_child(cpu)
@@ -155,30 +169,30 @@ func _sandbox(pos: ChessPosition, action: ChessCoreAction, expected: ChessCoreSt
 	check(model.battle_result == expected.battle_result and model.fool_captures == expected.fool_captures, "human clicks finish sandbox match")
 	check(int(model.get_live_authority_diagnostics().projection_mismatches) == 0, "no live projection mismatches")
 	var replayed: ChessPosition = model.capture_position()
-	check(FoolCoreRules.remaining(replayed.pieces, "white") == 2 and replayed.victory_reason == "six_captures", "captured position records win and checker survivors")
+	check(FoolCoreRules.remaining(replayed.pieces, "white") == 2 and replayed.victory_reason == "capture_goal", "captured position records win and checker survivors")
 	sandbox._set_speed(ChessPresentationPolicy.Speed.INSTANT)
 	var record = sandbox._clean_export_record()
 	sandbox._set_mode(sandbox.Mode.EDIT)
 	sandbox.undo()
-	check(model.fool_captures.white == 4 and not model.battle_over, "undo restores the tally")
+	check(model.fool_captures.white == 1 and not model.battle_over, "undo restores the tally")
 	sandbox.redo()
 	check(ChessPositionCodec.to_json(replayed) == ChessPositionCodec.to_json(model.capture_position()), "redo reproduces the settled position")
 	sandbox._enter_replay(record, [])
 	await sandbox._play_replay_turn(record.frames.size() - 1)
 	check(sandbox.replay_compatibility_label.text.is_empty() and ChessPositionCodec.to_json(replayed) == ChessPositionCodec.to_json(model.capture_position()), "recorded route replays exactly")
 	sandbox.fork_replay_here()
-	check(not sandbox.replay_mode and model.fool_captures.white == 6, "replay fork preserves score")
-	var defense := fixture(5)
+	check(not sandbox.replay_mode and model.fool_captures.white == 3, "replay fork preserves score")
+	var defense := fixture(2)
 	defense.current_turn = "black"
 	ChessPositionPresets._add(defense, &"rook", "black", Vector2i(4, 3))
-	check(sandbox.editor.load_position(defense), "load sixth-capture defense")
+	check(sandbox.editor.load_position(defense), "load third-capture defense")
 	var black := ChessCpuPlayer.new()
 	black.model = model
 	add_child(black)
 	black.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, "black")
 	black.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
 	var defense_thought = await black.think()
-	check(defense_thought != null and defense_thought.piece_coordinate == Vector2i(4, 3), "chess Dupré moves the threatened sixth victim")
+	check(defense_thought != null and defense_thought.piece_coordinate == Vector2i(4, 3), "chess Dupré moves the threatened third victim")
 	black.free()
 	sandbox.reset()
 	sandbox._set_mode(sandbox.Mode.PLAY)

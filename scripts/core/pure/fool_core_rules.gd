@@ -1,7 +1,8 @@
 extends RefCounted
 class_name FoolCoreRules
 
-const GOAL := 6
+const GOAL := 3
+const LEGACY_GOAL := 6
 const BOARD := Rect2i(0, 0, 8, 8)
 
 static func can_cross(piece: ChessCorePiece, delta: Vector2i) -> bool:
@@ -107,7 +108,7 @@ static func remaining(pieces: Array, color: String) -> int:
 static func outcome(state: ChessCoreState) -> Dictionary:
 	for color in state.fool_captures:
 		if state.fool_captures.size() == 1 and state.fool_captures[color] >= GOAL:
-			return {"winner": color, "reason": "six_captures"}
+			return {"winner": color, "reason": "capture_goal"}
 		if remaining(state.pieces, color) == 0:
 			return {"winner": "black" if color == "white" else "white", "reason": "checkers_eliminated"}
 	return {}

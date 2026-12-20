@@ -252,9 +252,12 @@ func _refresh_fool_objective() -> void:
 		label.text = "Red %d  ·  Black %d" % [FoolCoreRules.remaining(pieces, "white"), FoolCoreRules.remaining(pieces, "black")]
 	else:
 		var color := String(model.fool_captures.keys()[0])
-		label.text = "Fool captures %d/6  ·  Checkers remaining %d/12" % [model.fool_captures[color], FoolCoreRules.remaining(pieces, color)]
+		var goal := FoolCoreRules.GOAL
+		if model.battle_over and (model.victory_reason == "six_captures" or model.fool_captures[color] > goal):
+			goal = FoolCoreRules.LEGACY_GOAL
+		label.text = "Fool captures %d/%d  ·  Checkers remaining %d/12" % [model.fool_captures[color], goal, FoolCoreRules.remaining(pieces, color)]
 	if model.battle_over:
-		var reasons := {"six_captures": "Six captures", "checkers_eliminated": "All checkers taken", "immobilized": "No legal move", "king_defeated": "King defeated"}
+		var reasons := {"capture_goal": "%d captures" % FoolCoreRules.GOAL, "six_captures": "Six captures", "checkers_eliminated": "All checkers taken", "immobilized": "No legal move", "king_defeated": "King defeated"}
 		label.text += "\n" + ("Draw" if model.battle_result == "draw" else "%s wins · %s" % [model.battle_result.capitalize(), reasons.get(model.victory_reason, "Match complete")])
 	label.show()
 

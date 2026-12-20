@@ -237,6 +237,8 @@ func load_position(position: ChessPosition) -> bool:
 	if not core_import.ok:
 		printerr("load_position: ", String(core_import.get("error", "Unsupported authoritative position.")))
 		return false
+	if core_import.state.battle_over != position.battle_over:
+		position = ClassicChessCore.export_position(core_import.state)
 	var replacement: Array = []
 	for row_index in range(position.board_size.x):
 		var row: Array = []
