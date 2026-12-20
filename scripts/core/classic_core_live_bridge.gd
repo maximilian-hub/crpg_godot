@@ -164,7 +164,7 @@ func _submit_matching_action(piece: ModelPiece, kind: ChessCoreAction.Kind, targ
 	else:
 		await _present_primary_transition(before, result.state, action, piece, result.events)
 	await _present_tile_effect_additions(result.events, result.state)
-	await _present_archer_effect_events(result.events)
+	_present_archer_state_events(result.events)
 	await _present_consequences(result.events)
 	var completion_events: Array[ChessCoreEvent] = result.events.duplicate()
 	if result.status == ChessCoreStepResult.Status.PENDING_CHOICE:
@@ -1093,12 +1093,21 @@ func _present_consequences(events: Array[ChessCoreEvent]) -> void:
 			await _present_one_socratic_action(event, events.slice(index + 1, end))
 		elif event.kind == &"turn_changed":
 			turn_changed = true
-		elif event.kind == &"tile_effect_removed" and StringName(event.data.get("type_id", &"")) == &"cursed_mark":
+		elif event.kind == &"tile_effect_removed":
 			_present_tile_effect_removed(event)
 		elif event.kind == &"tile_effect_refreshed" and StringName(event.data.get("type_id", &"")) == &"cursed_mark":
 			_present_tile_effect_refreshed(event, state)
-		elif event.kind == &"tile_effect_added" and StringName(event.data.get("spawn_reason", &"")) == &"wraith_projectile_capture":
+		elif event.kind == &"tile_effect_added" and (event.data.type_id == &"archer_arrow" or StringName(event.data.get("spawn_reason", &"")) == &"wraith_projectile_capture"):
 			_present_tile_effect_added(event, state)
+		elif event.kind == &"archer_arrow_dropped":
+			for effect in model.tile_effects:
+				if effect.effect_id == event.data.effect_id:
+					model.archer_arrow_dropped.emit(effect)
+					break
+		elif event.kind == &"archer_arrow_collected":
+			var collector := model.find_piece_by_id(event.data.collector_id)
+			var archer := model.find_piece_by_id(event.data.piece_id) as ArcherKing
+			if collector != null and archer != null: model.archer_arrow_collected.emit(collector, archer)
 		elif turn_changed and event.kind == &"archer_attack_committed":
 			var attacker := model.find_piece_by_id(String(event.data.get("attacker_id", ""))) as ArcherKing
 			var defender := model.find_piece_by_id(String(event.data.get("defender_id", "")))
@@ -1217,23 +1226,6 @@ func _present_archer_state_events(events: Array[ChessCoreEvent]) -> void:
 		var archer := model.find_piece_by_id(String(event.data.get("piece_id", ""))) as ArcherKing
 		if archer != null:
 			model.archer_state_changed.emit(archer, StringName(event.data.get("state", &"idle")), String(event.data.get("message", "")))
-
-
-func _present_archer_effect_events(events: Array[ChessCoreEvent]) -> void:
-	_present_archer_state_events(events)
-	for event in events:
-		if event.kind == &"tile_effect_removed" and StringName(event.data.get("type_id", &"")) == &"archer_arrow":
-			_present_tile_effect_removed(event)
-		elif event.kind == &"archer_arrow_dropped":
-			var effect_id := String(event.data.get("effect_id", ""))
-			for effect in model.tile_effects:
-				if effect.effect_id == effect_id:
-					model.archer_arrow_dropped.emit(effect)
-					break
-		elif event.kind == &"archer_arrow_collected":
-			var collector := model.find_piece_by_id(String(event.data.get("collector_id", "")))
-			var archer := model.find_piece_by_id(String(event.data.get("piece_id", ""))) as ArcherKing
-			if collector != null and archer != null: model.archer_arrow_collected.emit(collector, archer)
 
 
 func _present_entity_removed(event: ChessCoreEvent) -> void:

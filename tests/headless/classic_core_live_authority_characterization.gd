@@ -16,6 +16,7 @@ func _ready() -> void:
 	await _test_minotaur_live_authority()
 	await _test_quarterly_live_authority()
 	await _test_archer_live_authority()
+	await _test_defeated_archer_arrows()
 	await _test_volley_friendly_fire()
 	await _test_archer_castling_after_volley()
 	_test_mandatory_authority()
@@ -118,6 +119,40 @@ func _test_archer_live_authority() -> void:
 	_expect(model.board[7][7] == rook and not rook.has_moved and not archer.has_moved, "shooting a target on g1 preserves the king and rook's castling rights")
 	_expect(model.get_live_authority_diagnostics().projection_mismatches == 0, "Archer live projection matches authoritative state")
 	model.queue_free(); await get_tree().process_frame
+
+
+func _test_defeated_archer_arrows() -> void:
+	var white := ArcherKing.new("white", Vector2i(7, 7))
+	var black := ArcherKing.new("black", Vector2i(0, 4))
+	black.current_hp = 1
+	var pawn := SlimePawn.new("white", Vector2i(1, 5))
+	var model := _model([white, black, pawn])
+	var before := model.capture_position()
+	for archer in [white, black]:
+		var arrow := ChessTileEffectState.new()
+		arrow.effect_id = "arrow_" + archer.color
+		arrow.type_id = &"archer_arrow"
+		arrow.source_piece_id = archer.piece_id
+		arrow.owner_color = archer.color
+		arrow.coordinate = Vector2i(2, 4)
+		before.tile_effects.append(arrow)
+	_expect(model.load_position(before), "both Archers' spent arrows load before the final capture")
+	var removed: Array[String] = []
+	model.tile_effect_removed.connect(func(effect): removed.append(effect.effect_id))
+	_expect(await model.submit_move(model.board[1][5], Vector2i(0, 4)) and model.battle_result == "white", "Slime Pawn defeats the wounded Archer")
+	var after := model.capture_position()
+	_expect(removed == ["arrow_black"] and after.tile_effects.size() == 1 and after.tile_effects[0].effect_id == "arrow_white", "only the defeated Archer's arrow is removed from the live board and final snapshot")
+	_expect(model.get_live_authority_diagnostics().projection_mismatches == 0, "terminal Archer capture projects the same effects as the core")
+
+	# Recreate a final frame written before spent arrows were cleared on death.
+	var legacy := ChessPositionCodec.to_dictionary(after)
+	legacy.tile_effects = ChessPositionCodec.to_dictionary(before).tile_effects
+	var decoded := ChessPositionCodec.from_dictionary(legacy)
+	_expect(decoded.position != null and ChessPositionCodec.to_json(decoded.position) == ChessPositionCodec.to_json(after), "legacy final frame recovers exactly the replayed terminal position")
+	legacy.battle.over = false
+	_expect(ChessPositionCodec.from_dictionary(legacy).position == null, "an in-progress position still rejects an arrow with a missing source")
+	model.queue_free()
+	await get_tree().process_frame
 
 
 func _test_volley_friendly_fire() -> void:

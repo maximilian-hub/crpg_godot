@@ -166,6 +166,12 @@ static func from_dictionary(data: Dictionary) -> Dictionary:
 		position.autonomous_entities.append(entity)
 	if not data.has("next_state_id"):
 		position.next_state_id = _derived_next_state_id(position)
+	if position.battle_over:
+		# Older final positions could retain spent arrows after their Archer King died.
+		for effect in position.tile_effects.duplicate():
+			if effect.type_id == &"archer_arrow" and effect.owner_color in position.defeated_king_colors and not effect.source_piece_id.is_empty():
+				if not position.pieces.any(func(piece): return piece.piece_id == effect.source_piece_id):
+					position.tile_effects.erase(effect)
 	var validation := ChessPositionValidator.validate(position)
 	errors.append_array(validation.structural_errors)
 	return {"position": position if errors.is_empty() else null, "errors": errors}

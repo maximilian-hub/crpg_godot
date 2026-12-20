@@ -1069,9 +1069,9 @@ static func _destroy_piece(state: ChessCoreState, piece: ChessCorePiece, coordin
 	if piece.is_king() and piece.color not in state.defeated_king_colors:
 		state.defeated_king_colors.append(piece.color)
 	_queue_raise_dead(state, piece, coordinate, events, emit_events)
-	if piece.type_id == &"wraith_king":
+	if piece.type_id == &"wraith_king" or ArcherCoreRules.uses_quiver(piece):
 		for effect in state.tile_effects.duplicate():
-			if effect.type_id == &"cursed_mark" and effect.source_piece_id == piece.piece_id:
+			if effect.source_piece_id == piece.piece_id:
 				state.remove_effect(effect)
 				_append_event(events, emit_events, &"tile_effect_removed", {
 					"effect_id": effect.effect_id,
