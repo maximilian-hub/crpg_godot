@@ -66,7 +66,10 @@ var sprite: Sprite2D:
 func set_model(model_data: ModelPiece) -> void:
 	if model != null and model.movement_type_granted.is_connected(_on_movement_type_granted):
 		model.movement_type_granted.disconnect(_on_movement_type_granted)
+	if model is CheckerPiece and model.crown_changed.is_connected(update_sprite):
+		model.crown_changed.disconnect(update_sprite)
 	model = model_data
+	if model is CheckerPiece: model.crown_changed.connect(update_sprite)
 	if model != null and not model.movement_type_granted.is_connected(_on_movement_type_granted):
 		model.movement_type_granted.connect(_on_movement_type_granted)
 	update_sprite()
@@ -88,6 +91,12 @@ func update_sprite(profile_override: Resource = null) -> void:
 	_apply_piece_art(model.color, model.type, profile_override)
 
 func _apply_piece_art(color: String, requested_type: String, profile_override: Resource = null) -> void:
+	if requested_type == "checker":
+		art_profile = null
+		sprite.material = null
+		sprite.texture = CheckerDisc.texture(color, model is CheckerPiece and model.crowned)
+		_update_effect_anchors()
+		return
 	var art_id := _get_art_id(requested_type)
 	art_profile = profile_override if profile_override != null else PIECE_ART_PROFILES.get(art_id, PIECE_ART_PROFILES[&"pawn"])
 	var selected_texture: Texture2D = art_profile.texture_for_color(color)

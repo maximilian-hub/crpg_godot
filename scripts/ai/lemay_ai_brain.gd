@@ -35,6 +35,7 @@ var _root_revision := 0
 
 static func unsupported_king_ids(model: ChessBoardModel) -> Array[StringName]:
 	var result: Array[StringName] = []
+	if not model.fool_captures.is_empty(): result.append(&"fool_king")
 	for color in ["white", "black"]:
 		var king := model.get_king(color)
 		if king == null:

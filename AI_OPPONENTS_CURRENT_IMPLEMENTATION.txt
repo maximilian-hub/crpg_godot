@@ -53,7 +53,12 @@ Arakne.
 Dupre — Overview
 ----------------
 
-Dupre combines three kinds of intelligence:
+In a Fool’s King match, Dupre examines legal routes using the pure core and
+scores capture progress, checker material, crowns and royal HP. It checks
+opponent replies using the same movement and victory rules as the live match.
+Fool has generic Dupre support. LeMay does not support this army.
+
+For conventional armies, Dupre combines three kinds of intelligence:
 
 1. A fast traditional opening book.
 2. A cheap purposeful policy that ranks every legal action.

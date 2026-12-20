@@ -108,6 +108,9 @@ var position_revision: int = 0
 var tile_effects: Array[ChessTileEffectState] = []
 var autonomous_entities: Array[ChessAutonomousEntityState] = []
 var _next_state_id := 1
+## Presence of a color identifies a Fool army; the value counts enemy captures.
+var fool_captures := {}
+var victory_reason := ""
 var lunacy_by_color := {"white": 0, "black": 0}
 var socratic_turns_by_color := {"white": 0, "black": 0}
 var _projected_random_states: Dictionary = {}
@@ -194,6 +197,8 @@ func _capture_projected_position() -> ChessPosition:
 	position.battle_over = battle_over
 	position.battle_result = battle_result
 	position.defeated_king_colors.assign(defeated_king_colors)
+	position.fool_captures = fool_captures.duplicate()
+	position.victory_reason = victory_reason
 	position.lunacy_by_color = lunacy_by_color.duplicate(true)
 	position.socratic_turns_by_color = socratic_turns_by_color.duplicate(true)
 	position.random_states = _projected_random_states.duplicate(true)
@@ -269,6 +274,8 @@ func load_position(position: ChessPosition) -> bool:
 	battle_over = position.battle_over
 	battle_result = position.battle_result
 	defeated_king_colors.assign(position.defeated_king_colors)
+	fool_captures = position.fool_captures.duplicate()
+	victory_reason = position.victory_reason
 	lunacy_by_color = position.lunacy_by_color.duplicate(true)
 	socratic_turns_by_color = position.socratic_turns_by_color.duplicate(true)
 	_projected_random_states = position.random_states.duplicate(true)
@@ -375,7 +382,10 @@ func initialize_board():
 	inject_all_dependencies()
 
 func initialize_default_pieces():
-	for state in ChessPositionPresets.normal_start(white_starting_king, black_starting_king).pieces:
+	var opening := ChessPositionPresets.normal_start(white_starting_king, black_starting_king)
+	fool_captures = opening.fool_captures.duplicate()
+	victory_reason = ""
+	for state in opening.pieces:
 		var piece := ChessPieceCatalog.create_piece(state.type_id, state.color, state.coordinate)
 		index_live_piece(piece)
 

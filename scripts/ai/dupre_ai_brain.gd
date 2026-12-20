@@ -107,6 +107,8 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 		_finish_profile()
 		return null
 	_root_revision = player.model.position_revision
+	if not player.model.fool_captures.is_empty():
+		return await _choose_fool_match(actions)
 	if player.decision_trace.is_valid(): player.decision_trace.call(&"tactical_map")
 	_ensure_tactical_map()
 	_populate_tactical_profile()
@@ -1972,6 +1974,70 @@ func _try_opening_book(actions: Array[ChessPrimaryAction], policy: DuprePolicy):
 	return plan
 
 
+## Chess candidate pruning assumes two royal targets. Screen every legal route in
+## asymmetric games, then use the same pure backend to examine opponent replies.
+func _choose_fool_match(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
+	var imported := ClassicChessCore.import_position(player.model.capture_position())
+	if not imported.ok: return null
+	last_profile.core_import_count += 1
+	var root: ChessCoreState = imported.state
+	var side: String = player.controlled_color
+	var ranked: Array[Dictionary] = []
+	last_profile.simulation_backend = &"classic_core"
+	for action in actions:
+		var child := ClassicCoreBackend.resolve(root, _describe_action(action))
+		last_profile.core_resolution_count += 1
+		if child.status != ChessCoreStepResult.Status.COMPLETED: continue
+		var score := _fool_position_score(child.state, side)
+		ranked.append({"action": action, "state": child.state, "score": score})
+		if child.state.battle_over and child.state.battle_result == side: break
+		await _cooperate()
+		if not _search_is_current(): return null
+	if ranked.is_empty(): return null
+	ranked.sort_custom(func(a, b): return a.score > b.score)
+	var plan := ChessAiPlan.new(ranked[0].action)
+	plan.brain_id = &"dupre"
+	plan.score = -INF
+	for entry in ranked:
+		var child: ChessCoreState = entry.state
+		var score := float(entry.score)
+		if not child.battle_over and child.current_turn != side:
+			for reply in ClassicChessCore.legal_actions(child, child.current_turn):
+				var leaf := ClassicCoreBackend.resolve(child, ClassicCoreBackend.describe(reply))
+				if leaf.status == ChessCoreStepResult.Status.COMPLETED:
+					score = minf(score, _fool_position_score(leaf.state, side))
+					plan.analyzed_leaf_count += 1
+					last_profile.evaluated_reply_count += 1
+					last_profile.core_resolution_count += 1
+				if _budget_exhausted(): break
+				if score <= plan.score: break
+				await _cooperate()
+				if not _search_is_current(): return null
+		if score > plan.score:
+			plan.score = score
+			plan.action = entry.action
+		if _budget_exhausted() or score >= 1000000.0: break
+	_finish_profile()
+	plan.search_profile = get_last_profile()
+	return plan
+
+
+func _fool_position_score(state: ChessCoreState, side: String) -> float:
+	if state.battle_over: return ClassicCoreBackend.terminal_score(state, side)
+	var score := 0.0
+	for piece in state.pieces:
+		var value := float(ClassicCoreBackend.MATERIAL_VALUES.get(piece.type_id, 1.0))
+		if piece.is_king(): value = 8.0 * piece.current_hp
+		if piece.type_id == &"checker":
+			var advancement := 7 - piece.coordinate.x if piece.color == "white" else piece.coordinate.x
+			value = 5.0 if piece.custom_state.get("crowned", false) else 3.0 + advancement * 0.12
+		score += value if piece.color == side else -value
+	if state.fool_captures.size() == 1:
+		var fool := String(state.fool_captures.keys()[0])
+		score += float(state.fool_captures[fool]) * (8.0 if fool == side else -8.0)
+	return score
+
+
 func _has_mandatory_override(actions: Array[ChessPrimaryAction], policy: DuprePolicy = null) -> bool:
 	for action in actions:
 		if player._is_acceptable_primary_action(action) and _is_dupre_immediate_win(action): return true
@@ -2650,9 +2716,9 @@ static func _king_support_profile(model: ChessBoardModel) -> Dictionary:
 	var result := {}
 	for color in ["white", "black"]:
 		var king := model.get_king(color)
-		if king == null:
+		if king == null and not model.fool_captures.has(color):
 			continue
-		var type_id := king.get_position_type_id()
+		var type_id := king.get_position_type_id() if king != null else &"fool_king"
 		result[color] = {
 			"type": type_id,
 			"level": KingAiRegistry.dupre_support_level(type_id),

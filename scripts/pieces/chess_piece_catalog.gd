@@ -1,7 +1,10 @@
 extends RefCounted
 class_name ChessPieceCatalog
 
+const FOOL_ARMY := &"fool_king"
+
 const DEFINITIONS := {
+	&"checker": {"name": "Checker", "script": preload("res://scripts/pieces/checker.gd"), "art": &"checker", "palette": false, "palette_group": &"hidden"},
 	&"pawn": {"name": "Pawn", "script": preload("res://scripts/pieces/pawn.gd"), "art": &"pawn", "palette": true, "palette_group": &"ordinary", "palette_order": 0},
 	&"knight": {"name": "Knight", "script": preload("res://scripts/pieces/knight.gd"), "art": &"knight", "palette": true, "palette_group": &"ordinary", "palette_order": 1},
 	&"bishop": {"name": "Bishop", "script": preload("res://scripts/pieces/bishop.gd"), "art": &"bishop", "palette": true, "palette_group": &"ordinary", "palette_order": 2},
@@ -53,6 +56,21 @@ static func get_palette_type_ids(group: StringName) -> Array[StringName]:
 			result.append(type_id)
 	result.sort_custom(func(a: StringName, b: StringName): return int(DEFINITIONS[a].get("palette_order", 0)) < int(DEFINITIONS[b].get("palette_order", 0)))
 	return result
+
+## Army choices include Fool even though its army has no royal board piece.
+static func get_army_type_ids() -> Array[StringName]:
+	var choices := get_palette_type_ids(&"king")
+	choices.append(FOOL_ARMY)
+	return choices
+
+static func army_name(type_id: StringName) -> String:
+	return "Fool’s King" if type_id == FOOL_ARMY else String(DEFINITIONS[type_id]["name"])
+
+static func create_palette_preview(type_id: StringName, color: String) -> ModelPiece:
+	var preview := create_piece(&"checker" if type_id == FOOL_ARMY else type_id, color, Vector2i.ZERO)
+	if type_id == FOOL_ARMY and preview is CheckerPiece:
+		preview.crowned = true
+	return preview
 
 static func create_piece(type_id: StringName, color: String, coordinate: Vector2i) -> ModelPiece:
 	var normalized := normalize_type_id(type_id)

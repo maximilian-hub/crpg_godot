@@ -146,7 +146,15 @@ func _build_setup_for_army(color: String, profile: ChessArmyPresentationProfile,
 	var sequence := ChessArmySetupSequence.new()
 	add_child(sequence)
 	setup_sequences.append(sequence)
-	sequence.configure(profile.setup_profile.duplicate(true), board, left_hand, right_hand, _piece_views_by_coordinate(), seat, opening_seed ^ color.hash())
+	var setup := profile.setup_profile.duplicate(true) as ChessArmySetupProfile
+	if model.fool_captures.has(color):
+		setup.cues.clear()
+		setup.order_mode = ChessArmySetupProfile.OrderMode.AUTHORED
+		for rank in range(5, 8):
+			for file in range(8):
+				if (rank + file) % 2 == 1:
+					setup.cues.append(setup._cue(Vector2i(rank, file), ChessSetupCue.HandSide.LEFT if file < 4 else ChessSetupCue.HandSide.RIGHT))
+	sequence.configure(setup, board, left_hand, right_hand, _piece_views_by_coordinate(), seat, opening_seed ^ color.hash())
 	sequence.set_playback_speed(1.0 / maxf(policy.duration_scale(), 0.01))
 	sequence.setup_completed.connect(func(): _on_setup_completed(token), CONNECT_ONE_SHOT)
 
@@ -190,6 +198,7 @@ func _start_white_activation(token: int) -> void:
 
 
 func _play_color_activation(color: String, profile: ChessArmyPresentationProfile, token: int) -> void:
+	if model.fool_captures.has(color): return
 	var magic := adapter.get_king_magic_controller(color)
 	if not is_instance_valid(magic) or not is_instance_valid(magic.hand) or not magic.hand.can_animate():
 		printerr("Opening presentation has no King activation controller for ", color, ".")

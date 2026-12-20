@@ -61,7 +61,7 @@ func _on_square_pressed(coord: Vector2i) -> void:
 func begin_palette_drag(type_id: StringName, color: String, pointer_index := -1, initial_position := Vector2.INF) -> bool:
 	if not editor.editor_enabled or not model.is_settled():
 		return false
-	var piece := ChessPieceCatalog.create_piece(type_id, color, Vector2i.ZERO)
+	var piece := ChessPieceCatalog.create_palette_preview(type_id, color)
 	if piece == null:
 		return false
 	_cancel_drag()
@@ -71,6 +71,9 @@ func begin_palette_drag(type_id: StringName, color: String, pointer_index := -1,
 	active_touch_index = pointer_index
 	hovered = Vector2i(-1, -1)
 	drag_ghost = board_view.create_piece_drag_ghost(piece)
+	drag_ghost.add_child(piece)
+	if type_id == ChessPieceCatalog.FOOL_ARMY:
+		drag_ghost.sprite.scale.y = ChessBoardProjection.DEFAULT_PROJECTED_DEPTH_RATIO
 	_update_drag_ghost(initial_position)
 	_set_cursor_shape(Input.CURSOR_DRAG)
 	return true
@@ -109,6 +112,18 @@ func _update_drag_cursor() -> void:
 			var moving: ModelPiece = model.board[dragging_from.x][dragging_from.y]
 			preview = moving is LeviathanKing
 			if preview: anchor -= dragging_from - moving.coordinate
+		var placing_fool := dragged_type_id == ChessPieceCatalog.FOOL_ARMY if drag_source == DragSource.PALETTE_PIECE else editor.has_selected_piece_tool() and editor.selected_type_id == ChessPieceCatalog.FOOL_ARMY
+		if placing_fool and hovered.x >= 0:
+			var color := dragged_color if drag_source == DragSource.PALETTE_PIECE else editor.selected_color
+			var squares := ChessPositionPresets.checker_starting_squares(color)
+			board_view.preview_area(squares)
+			for square in squares:
+				var occupant: ModelPiece = model.board[square.x][square.y]
+				if occupant != null and occupant.color != color:
+					_set_cursor_shape(Input.CURSOR_FORBIDDEN)
+					return
+			_set_cursor_shape(Input.CURSOR_CAN_DROP)
+			return
 		if preview and hovered.x >= 0:
 			var footprint := ChessPieceCatalog.footprint(&"leviathan_king", anchor)
 			for cell in footprint:
@@ -120,6 +135,7 @@ func _update_drag_cursor() -> void:
 		else:
 			board_view.clear_area_preview()
 	if drag_source == DragSource.NONE:
+		_set_cursor_shape(Input.CURSOR_ARROW)
 		return
 	if hovered.x < 0:
 		_set_cursor_shape(Input.CURSOR_FORBIDDEN)

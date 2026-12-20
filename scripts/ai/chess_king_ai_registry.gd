@@ -32,10 +32,11 @@ static func supports(king_type: StringName) -> bool:
 
 
 static func supports_dupre(king_type: StringName) -> bool:
-	return layer_for(king_type) != null
+	return king_type == &"fool_king" or layer_for(king_type) != null
 
 
 static func dupre_support_level(king_type: StringName) -> ChessKingAiLayer.SupportLevel:
+	if king_type == &"fool_king": return ChessKingAiLayer.SupportLevel.GENERIC
 	var layer = layer_for(king_type)
 	return layer.support_level() if layer != null else ChessKingAiLayer.SupportLevel.UNSUPPORTED
 

@@ -89,7 +89,7 @@ static func validate_snapshot(snapshot: Dictionary) -> bool:
 	if snapshot.keys().any(func(key): return String(key) not in allowed):
 		return false
 	var type_id := ChessPieceCatalog.normalize_type_id(StringName(snapshot.get("type", &"")))
-	if type_id not in [&"pawn", &"bone_pawn", PAWN_TYPE_ID, &"knight", &"bishop", &"rook", &"queen"]:
+	if type_id not in [&"checker", &"pawn", &"bone_pawn", PAWN_TYPE_ID, &"knight", &"bishop", &"rook", &"queen"]:
 		return false
 	var coordinate = snapshot.get("coordinate", [])
 	if not coordinate is Array or coordinate.size() != 2:
@@ -102,7 +102,10 @@ static func validate_snapshot(snapshot: Dictionary) -> bool:
 	var current_hp := int(snapshot.get("current_hp", -1))
 	if max_hp <= 0 or current_hp <= 0 or current_hp > max_hp or int(snapshot.get("stun_timer", 0)) < 0:
 		return false
-	if not snapshot.get("granted_movement_types", []) is Array or not snapshot.get("custom", {}) is Dictionary or not (snapshot.get("custom", {}) as Dictionary).is_empty():
+	if not snapshot.get("granted_movement_types", []) is Array or not snapshot.get("custom", {}) is Dictionary:
+		return false
+	var custom: Dictionary = snapshot.get("custom", {})
+	if not custom.is_empty() and (type_id != &"checker" or custom.size() != 1 or not custom.get("crowned") is bool):
 		return false
 	if int(snapshot.get("current_cooldown", 0)) != 0 or bool(snapshot.get("cooldown_reset_pending", false)) or bool(snapshot.get("initial_cooldown_turn_pending", false)):
 		return false

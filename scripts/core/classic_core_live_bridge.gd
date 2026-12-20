@@ -486,6 +486,8 @@ func _present_primary_transition(before: ChessCoreState, after: ChessCoreState, 
 	var castle := _castling_event(piece, events)
 	if castle != null:
 		await _present_castle(piece as KingPiece, castle)
+	elif piece is CheckerPiece:
+		await _present_checker_steps(piece, events)
 	elif piece is LeviathanKing:
 		for event in events:
 			if event.kind != &"leviathan_step": continue
@@ -602,6 +604,8 @@ func _present_one_socratic_action(selected: ChessCoreEvent, consequence_events: 
 	var castle := _castling_event(piece, consequence_events)
 	if castle != null:
 		await _present_castle(piece as KingPiece, castle)
+	elif piece is CheckerPiece:
+		await _present_checker_steps(piece, consequence_events)
 	elif path.size() == 2 and piece is ArakneKing:
 		await _present_skitter(piece, origin, path[0], target, consequence_events)
 	elif defender != null:
@@ -646,6 +650,23 @@ func _present_released_piece(event: ChessCoreEvent) -> void:
 	model.piece_released.emit(source, piece, gate)
 	gate.close()
 	await gate.wait_until_released()
+
+
+func _present_checker_steps(piece: CheckerPiece, events: Array[ChessCoreEvent]) -> void:
+	for event in events:
+		if event.kind == &"action_finished": break
+		if event.kind != &"checker_step" or event.data.piece_id != piece.piece_id: continue
+		var data := event.data
+		var victim := model.find_piece_by_id(data.victim) if data.victim != "" else null
+		if victim != null and data.captured:
+			await _present_capture(piece, victim, data.from, data.to, victim.coordinate, events, true)
+		else:
+			var arrival := Callable()
+			if victim != null:
+				var damage := _first_damage_event(events, victim.piece_id)
+				arrival = func(): _project_damage(victim, damage, events)
+			await _present_move(piece, data.from, data.to, true, 0, arrival)
+		if data.crowned: piece.restore_custom_state({"crowned": true})
 
 
 func _present_skitter(piece: ArakneKing, origin: Vector2i, intermediate: Vector2i, target: Vector2i, events: Array[ChessCoreEvent]) -> void:
@@ -980,6 +1001,8 @@ func _apply_turn_events(events: Array[ChessCoreEvent]) -> void:
 				int(event.data.get("socratic_turns_remaining", 0))
 			)
 	model.current_turn = state.current_turn
+	model.fool_captures = state.fool_captures.duplicate()
+	model.victory_reason = state.victory_reason
 	model.lunacy_by_color = state.lunacy_by_color.duplicate(true)
 	model.socratic_turns_by_color = state.socratic_turns_by_color.duplicate(true)
 	_sync_all_piece_state()
@@ -1044,6 +1067,7 @@ func _sync_piece_from_core(piece: ModelPiece, core_piece: ChessCorePiece) -> voi
 	piece.stunned = core_piece.stunned
 	piece.stun_timer = core_piece.stun_timer
 	piece.granted_movement_types.assign(core_piece.granted_movement_types)
+	if piece is CheckerPiece: piece.restore_custom_state(core_piece.custom_state)
 	if piece is KingPiece:
 		var king := piece as KingPiece
 		king.current_cooldown = core_piece.current_cooldown

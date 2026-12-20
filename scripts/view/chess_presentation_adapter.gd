@@ -195,6 +195,11 @@ func get_king_magic_controller(color: String) -> ChessKingMagicController:
 
 func present_playable_turn(color: String) -> void:
 	playable_turn_colors[color] = true
+	if model.fool_captures.has(color) and controller.is_player_controlled(color):
+		var sources: Array[Vector2i] = []
+		for action in model.get_legal_primary_actions(color):
+			if action.piece.coordinate not in sources: sources.append(action.piece.coordinate)
+		view.highlight_squares(sources)
 	var magic := get_king_magic_controller(color)
 	if is_instance_valid(magic):
 		magic.release_initial_cooldown_motes()
@@ -651,7 +656,10 @@ func _on_piece_move_committed(piece: ModelPiece, from: Vector2i, to: Vector2i, p
 		_disperse_pending_charge_aura(piece, piece_node)
 		presentation.mark_arrived(piece)
 	if presentation.self_propelled:
-		await view.move_piece_node(piece_node, to)
+		if piece is CheckerPiece and absi(from.x - to.x) == 2:
+			await view.animate_checker_hop(piece_node, to)
+		else:
+			await view.move_piece_node(piece_node, to)
 		report_arrival.call()
 		presentation.finish_aftermath()
 		return

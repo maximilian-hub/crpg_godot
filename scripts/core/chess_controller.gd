@@ -13,6 +13,7 @@ var last_active_piece: ModelPiece = null
 var legal_moves: Array = []
 var step_by_cell := {}
 var preview_step := Vector2i(-1, -1)
+var checker_prefix: Array[Vector2i] = []
 var skitter_intermediate := Vector2i(-1, -1)
 var skitter_destinations: Array[Vector2i] = []
 var is_input_locked: bool = false
@@ -79,6 +80,23 @@ func _on_square_clicked(coord: Vector2i):
 
 	if coord in legal_moves:
 		coord = step_by_cell.get(coord, coord) if selected_piece is LeviathanKing else coord
+		if temp_selected_piece is CheckerPiece:
+			checker_prefix.append(coord)
+			var next: Array[Vector2i] = []
+			for route in model.get_legal_move_paths(temp_selected_piece):
+				if route.size() > checker_prefix.size() and route.slice(0, checker_prefix.size()) == checker_prefix:
+					var landing: Vector2i = route[checker_prefix.size()]
+					if landing not in next: next.append(landing)
+			if not next.is_empty():
+				legal_moves.assign(next)
+				selection_targets_changed.emit(legal_moves)
+				return
+			var route := checker_prefix.duplicate()
+			deselect_piece()
+			ordinary_move_submission_started.emit(temp_selected_piece, coord)
+			var jumped := await model.submit_move_path(temp_selected_piece, route)
+			ordinary_move_submission_finished.emit(temp_selected_piece, coord, jumped)
+			return
 		if temp_selected_piece is ArakneKing and piece == null:
 			var destinations: Array[Vector2i] = []
 			for action in model.get_legal_primary_actions(model.current_turn):
@@ -141,6 +159,8 @@ func _on_touch_square_clicked(coord: Vector2i) -> void:
 	await _on_square_clicked(coord)
 
 func select_piece(piece: ModelPiece):
+	if piece is CheckerPiece and model.get_legal_move_paths(piece).is_empty():
+		return
 	if piece.stunned == false and is_player_controlled(piece.color):
 		_clear_skitter_selection()
 		selected_piece = piece
@@ -188,6 +208,7 @@ func _handle_skitter_destination_click(coord: Vector2i) -> void:
 
 
 func _clear_skitter_selection() -> void:
+	checker_prefix.clear()
 	skitter_intermediate = Vector2i(-1, -1)
 	skitter_destinations.clear()
 
@@ -278,7 +299,7 @@ func _get_primary_targets(kind: ChessPrimaryAction.Kind, piece: ModelPiece) -> A
 	var targets: Array = []
 	for action in model.get_legal_primary_actions(model.current_turn):
 		if action.kind == kind and action.piece == piece:
-			var target = action.path[0] if kind == ChessPrimaryAction.Kind.MOVE and piece is ArakneKing and action.path.size() == 2 else action.target
+			var target = action.path[0] if kind == ChessPrimaryAction.Kind.MOVE and (piece is CheckerPiece or (piece is ArakneKing and action.path.size() == 2)) else action.target
 			if target not in targets: targets.append(target)
 	return targets
 

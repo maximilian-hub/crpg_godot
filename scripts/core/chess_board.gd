@@ -536,6 +536,13 @@ static func calculate_world_scale(near_edge_width: float) -> float:
 	return maxf(near_edge_width / PIECE_REFERENCE_NEAR_EDGE_WIDTH, 0.01)
 
 func _update_piece_depth(piece_node: Node2D) -> void:
+	if piece_node.get("model") is CheckerPiece:
+		var corners := projection.get_cell_polygon(piece_node.coordinate)
+		var across := (corners[1] - corners[0] + corners[2] - corners[3]) * 0.5
+		var depth := (corners[3] - corners[0] + corners[2] - corners[1]) * 0.5
+		var factor := 0.74 / (CheckerDisc.WIDTH * get_world_scale())
+		piece_node.sprite.transform = Transform2D(across * factor, depth * factor, Vector2.ZERO)
+		piece_node._update_effect_anchors()
 	piece_node.z_index = get_piece_rest_depth(piece_node, piece_node.coordinate)
 
 func get_piece_rest_depth(piece_node: Node2D, coordinate: Vector2i) -> int:
@@ -664,19 +671,38 @@ func move_piece_node_with_hand(
 func capture_piece_node_with_player_hand(attacker_node: Node, defender_node: Node, from: Vector2i, to: Vector2i) -> bool:
 	return await capture_piece_node_with_hand(attacker_node, defender_node, from, to)
 
+func animate_checker_hop(piece: PieceView, to: Vector2i) -> void:
+	var start := piece.position
+	clear_piece_placement(piece)
+	var destination := get_piece_rest_position(piece, to)
+	var lift := 32.0 * get_world_scale()
+	var tween := create_tween()
+	tween.tween_method(func(t: float):
+		piece.position = start.lerp(destination, t) + Vector2.UP * sin(PI * t) * lift,
+		0.0, 1.0, 0.24 * animation_duration_scale)
+	await tween.finished
+	piece.coordinate = to
+	piece.position = destination
+	_update_piece_depth(piece)
+
+
 func capture_piece_node_self_propelled(attacker_node: Node2D, defender_node: Node2D, to: Vector2i, arrival_callback: Callable = Callable(), impact_callback: Callable = Callable()) -> void:
 	if not is_instance_valid(attacker_node):
 		return
 	var destination := get_piece_rest_position(attacker_node, to)
-	attacker_node.coordinate = to
-	clear_piece_placement(attacker_node)
-	var tween := create_tween()
-	tween.tween_property(attacker_node, "position", destination, 0.22 * animation_duration_scale).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await tween.finished
+	var origin := attacker_node.position
+	if attacker_node.get("model") is CheckerPiece:
+		await animate_checker_hop(attacker_node, to)
+	else:
+		attacker_node.coordinate = to
+		clear_piece_placement(attacker_node)
+		var tween := create_tween()
+		tween.tween_property(attacker_node, "position", destination, 0.22 * animation_duration_scale).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await tween.finished
 	if impact_callback.is_valid():
 		impact_callback.call()
 	spawn_capture_clack(defender_node, true)
-	await knock_off_piece(defender_node, attacker_node.position, destination)
+	await knock_off_piece(defender_node, origin, destination)
 	_update_piece_depth(attacker_node)
 	if arrival_callback.is_valid():
 		arrival_callback.call()

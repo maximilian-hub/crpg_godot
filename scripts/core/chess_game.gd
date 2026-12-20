@@ -113,6 +113,7 @@ func _ready() -> void:
 		model.movement_type_selection_requested.connect(_on_movement_type_selection_requested)
 	if not model.promotion_selection_requested.is_connected(_on_promotion_selection_requested):
 		model.promotion_selection_requested.connect(_on_promotion_selection_requested)
+	_refresh_fool_objective()
 	_refresh_lunacy_displays()
 	_refresh_quiver_displays()
 	_refresh_performance_cycle_display()
@@ -206,6 +207,7 @@ func _on_board_rebuilt(_board: Array) -> void:
 	if is_instance_valid(_promotion_panel): _promotion_panel.queue_free()
 	_movement_grant_panel = null
 	_promotion_panel = null
+	_refresh_fool_objective()
 	_refresh_lunacy_displays()
 	_refresh_quiver_displays()
 	_refresh_performance_cycle_display()
@@ -226,7 +228,39 @@ func _on_board_rebuilt(_board: Array) -> void:
 		completed_player_result = "loss"
 
 
+func _refresh_fool_objective() -> void:
+	var ui := get_node_or_null("LunacyLayer/LunacyUI") as Control
+	if ui == null: return
+	var label := ui.get_node_or_null("FoolObjective") as Label
+	if model.fool_captures.is_empty():
+		if label != null: label.hide()
+		return
+	if label == null:
+		label = Label.new()
+		label.name = "FoolObjective"
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ui.add_child(label)
+		label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		label.offset_left = -240
+		label.offset_right = 240
+		label.offset_top = 8
+		label.add_theme_font_size_override("font_size", 26)
+		label.add_theme_constant_override("outline_size", 4)
+	var pieces := model.capture_position().pieces
+	if model.fool_captures.size() == 2:
+		label.text = "Red %d  ·  Black %d" % [FoolCoreRules.remaining(pieces, "white"), FoolCoreRules.remaining(pieces, "black")]
+	else:
+		var color := String(model.fool_captures.keys()[0])
+		label.text = "Fool captures %d/6  ·  Checkers remaining %d/12" % [model.fool_captures[color], FoolCoreRules.remaining(pieces, color)]
+	if model.battle_over:
+		var reasons := {"six_captures": "Six captures", "checkers_eliminated": "All checkers taken", "immobilized": "No legal move", "king_defeated": "King defeated"}
+		label.text += "\n" + ("Draw" if model.battle_result == "draw" else "%s wins · %s" % [model.battle_result.capitalize(), reasons.get(model.victory_reason, "Match complete")])
+	label.show()
+
+
 func _on_settled_action_completed() -> void:
+	_refresh_fool_objective()
 	var adapter := get_node_or_null("ChessPresentationAdapter") as ChessPresentationAdapter
 	if not opening_pending:
 		if not model.battle_over and adapter != null:

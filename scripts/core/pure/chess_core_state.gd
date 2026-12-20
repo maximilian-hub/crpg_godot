@@ -16,6 +16,9 @@ var battle_over := false
 var battle_result := ""
 var defeated_king_colors: Array[String] = []
 var random_states := {}
+## Presence of a color identifies a Fool army; the value counts enemy captures.
+var fool_captures := {}
+var victory_reason := ""
 var lunacy_by_color := {"white": 0, "black": 0}
 var socratic_turns_by_color := {"white": 0, "black": 0}
 var global_turn_number := 1
@@ -65,6 +68,8 @@ func copy() -> ChessCoreState:
 	result.battle_result = battle_result
 	result.defeated_king_colors.assign(defeated_king_colors)
 	result.random_states = random_states.duplicate(true)
+	result.fool_captures = fool_captures.duplicate()
+	result.victory_reason = victory_reason
 	result.lunacy_by_color = lunacy_by_color.duplicate(true)
 	result.socratic_turns_by_color = socratic_turns_by_color.duplicate(true)
 	result.global_turn_number = global_turn_number

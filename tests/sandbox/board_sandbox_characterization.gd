@@ -4,7 +4,7 @@ const SANDBOX := preload("res://scenes/sandbox/board_sandbox.tscn")
 
 func _ready() -> void:
 	var sandbox = SANDBOX.instantiate()
-	seed(84) # Rolls Leviathan for both sides.
+	seed(44) # Rolls Leviathan for both sides.
 	add_child(sandbox)
 	await get_tree().process_frame
 	var model: ChessBoardModel = sandbox.model
@@ -427,13 +427,13 @@ func _check_ai_seed_control(sandbox: BoardSandbox, failures: Array[String]) -> v
 	sandbox.undo()
 	sandbox.redo()
 	_check(sandbox.seed_value == initial, "editing and browsing history preserve the random seed", failures)
-	seed(1) # Rolls Rhetorician and Cannon.
+	seed(137) # Rolls Rhetorician and Cannon.
 	sandbox.reset_button.pressed.emit()
 	_check(sandbox.model.get_king("white") is RhetoricianKing and sandbox.model.get_king("black") is CannonKing, "Reset button rolls both armies again", failures)
 	_check(sandbox.seed_value != initial and sandbox.seed_value == sandbox.history.metadata[0].context.seed, "reset rolls and records a new random seed", failures)
 	field.get_line_edit().text = "20261215"
 	field.apply()
-	seed(84)
+	seed(44)
 	_press_key(sandbox, KEY_R)
 	_check(sandbox.model.board[6][3] is LeviathanKing and sandbox.model.board[7][4] == sandbox.model.board[6][3] and sandbox.model.board[0][3] is LeviathanKing and sandbox.model.board[1][4] == sandbox.model.board[0][3], "R immediately rerolls both armies with their correct footprints", failures)
 	_check(sandbox.history.entries.size() == 1 and sandbox.history.entries[0].pieces.size() == 26 and sandbox.seed_value == 20261215, "reroll creates a fresh double-Leviathan baseline and preserves a fixed AI seed", failures)

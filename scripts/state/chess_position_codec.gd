@@ -38,7 +38,7 @@ static func to_dictionary(position: ChessPosition) -> Dictionary:
 	sorted_entities.sort_custom(func(a: ChessAutonomousEntityState, b: ChessAutonomousEntityState): return a.entity_id < b.entity_id)
 	for entity in sorted_entities:
 		entity_dicts.append({"id": entity.entity_id, "type": String(entity.type_id), "coordinate": [entity.coordinate.x, entity.coordinate.y], "owner_color": entity.owner_color, "source_piece_id": entity.source_piece_id, "target_piece_id": entity.target_piece_id, "custom": entity.custom_state.duplicate(true)})
-	return {
+	var data := {
 		"schema": "crpg_chess_position", "version": position.schema_version,
 		"board": {"rows": position.board_size.x, "columns": position.board_size.y, "type": String(position.board_type)},
 		"current_turn": position.current_turn, "last_move": last,
@@ -50,6 +50,11 @@ static func to_dictionary(position: ChessPosition) -> Dictionary:
 		"random_states": _encode_random_states(position.random_states),
 		"pieces": piece_dicts, "tile_effects": effect_dicts, "autonomous_entities": entity_dicts,
 	}
+
+	if not position.fool_captures.is_empty():
+		data["fool_captures"] = position.fool_captures.duplicate()
+		data.battle["reason"] = position.victory_reason
+	return data
 
 static func to_json(position: ChessPosition, pretty := true) -> String:
 	return JSON.stringify(to_dictionary(position), "  " if pretty else "")
@@ -95,6 +100,17 @@ static func from_dictionary(data: Dictionary) -> Dictionary:
 		position.battle_result = String(battle.get("result", ""))
 		for color in battle.get("defeated_king_colors", []):
 			position.defeated_king_colors.append(String(color))
+	var counts = data.get("fool_captures", {})
+	if counts is Dictionary:
+		for color in counts:
+			var value = counts[color]
+			if color not in ["white", "black"] or typeof(value) not in [TYPE_INT, TYPE_FLOAT] or value != int(value) or value < 0 or value > 12:
+				errors.append("Invalid Fool capture tally.")
+			else:
+				position.fool_captures[color] = int(value)
+	else:
+		errors.append("Invalid Fool army data.")
+	if battle is Dictionary: position.victory_reason = String(battle.get("reason", ""))
 	var lunacy = data.get("lunacy", {})
 	if lunacy is Dictionary:
 		position.lunacy_by_color = {"white": int(lunacy.get("white", 0)), "black": int(lunacy.get("black", 0))}

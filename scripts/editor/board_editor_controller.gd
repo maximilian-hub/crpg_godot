@@ -24,7 +24,7 @@ func set_enabled(enabled: bool) -> bool:
 	return true
 
 func select_palette_piece(type_id: StringName, color: String) -> bool:
-	if not ChessPieceCatalog.has_type(type_id) or color not in ["white", "black"]:
+	if (type_id != ChessPieceCatalog.FOOL_ARMY and not ChessPieceCatalog.has_type(type_id)) or color not in ["white", "black"]:
 		return false
 	selected_type_id = ChessPieceCatalog.normalize_type_id(type_id)
 	selected_color = color
@@ -49,10 +49,15 @@ func place_selected(at: Vector2i) -> bool:
 	return place_piece(selected_type_id, selected_color, at)
 
 func place_piece(type_id: StringName, color: String, at: Vector2i) -> bool:
+	if type_id == ChessPieceCatalog.FOOL_ARMY:
+		if color not in ["white", "black"] or not model.is_in_bounds(at.x, at.y): return false
+		return _commit(ChessPositionEditor.place_fool_army(model.capture_position(), color), "Place %s Fool’s King army" % color.capitalize())
 	var piece := ChessPieceCatalog.create_piece(type_id, color, at)
 	if piece == null:
 		return false
-	return _commit(ChessPositionEditor.place_piece(model.capture_position(), piece.capture_piece_state()), "Place %s" % type_id)
+	var state := piece.capture_piece_state()
+	piece.free()
+	return _commit(ChessPositionEditor.place_piece(model.capture_position(), state), "Place %s" % type_id)
 
 func move_piece(from: Vector2i, to: Vector2i) -> bool:
 	return _commit(ChessPositionEditor.move_piece(model.capture_position(), from, to), "Move piece")

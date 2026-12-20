@@ -1,12 +1,35 @@
 extends RefCounted
 class_name ChessPositionEditor
 
+static func place_fool_army(source: ChessPosition, color: String) -> Dictionary:
+	var next := source.copy()
+	_remove_army(next, color)
+	for square in ChessPositionPresets.checker_starting_squares(color):
+		if _find_at(next, square) != null:
+			return {"position": null, "errors": ["Move the opposing piece off %s before placing the checkers." % square]}
+	ChessPositionPresets.add_fool_army(next, color)
+	_reset_derived_state(next)
+	return _result(next)
+
 static func place_piece(source: ChessPosition, piece: ChessPieceState) -> Dictionary:
 	var next := source.copy()
+	if next.fool_captures.has(piece.color) and ChessPieceCatalog.get_definition(piece.type_id).get("palette_group") == &"king":
+		_remove_army(next, piece.color)
 	_clear_footprint(next, piece, piece.coordinate)
 	next.pieces.append(piece.copy())
 	_reset_derived_state(next)
 	return _result(next)
+
+static func _remove_army(next: ChessPosition, color: String) -> void:
+	next.pieces = next.pieces.filter(func(piece): return piece.color != color)
+	# Retire off-board members too, so a later release cannot resurrect the old army.
+	for piece in next.pieces:
+		if piece.custom_state.get("engulfed_piece", {}).get("color") == color:
+			piece.custom_state["engulfed_piece"] = {}
+			piece.custom_state["engulf_turns_remaining"] = 0
+	next.fool_captures.erase(color)
+	for side in next.fool_captures:
+		next.fool_captures[side] = 0
 
 static func move_piece(source: ChessPosition, from: Vector2i, to: Vector2i) -> Dictionary:
 	var next := source.copy()
@@ -31,6 +54,7 @@ static func remove_piece(source: ChessPosition, at: Vector2i) -> Dictionary:
 static func clear_board(source: ChessPosition) -> Dictionary:
 	var next := source.copy()
 	next.pieces.clear()
+	next.fool_captures.clear()
 	_reset_derived_state(next)
 	return _result(next)
 
@@ -69,6 +93,7 @@ static func _reset_derived_state(position: ChessPosition) -> void:
 	position.last_move = ChessLastMoveState.new()
 	position.battle_over = false
 	position.battle_result = ""
+	position.victory_reason = ""
 	position.defeated_king_colors.clear()
 
 static func _remove_orphaned_effects(position: ChessPosition) -> void:

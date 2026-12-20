@@ -5,7 +5,7 @@ const RhetoricianCoreRules := preload("res://scripts/core/pure/rhetorician_core_
 const WraithCoreRules := preload("res://scripts/core/pure/wraith_core_rules.gd")
 const ArcherCoreRules := preload("res://scripts/core/pure/archer_core_rules.gd")
 const SlimeCoreRules := preload("res://scripts/core/pure/slime_core_rules.gd")
-const SUPPORTED_TYPES: Array[StringName] = [&"pawn", &"bone_pawn", &"slime_pawn", &"knight", &"bishop", &"rook", &"queen", &"classic_king", &"arakne_king", &"necromancer_king", &"minotaur_king", &"quarterly_initiative_king", &"cannon_king", &"rhetorician_king", &"wraith_king", &"archer_king", &"slime_king", &"leviathan_king"]
+const SUPPORTED_TYPES: Array[StringName] = [&"checker", &"pawn", &"bone_pawn", &"slime_pawn", &"knight", &"bishop", &"rook", &"queen", &"classic_king", &"arakne_king", &"necromancer_king", &"minotaur_king", &"quarterly_initiative_king", &"cannon_king", &"rhetorician_king", &"wraith_king", &"archer_king", &"slime_king", &"leviathan_king"]
 const PROMOTION_OPTIONS: Array[StringName] = [&"queen", &"rook", &"bishop", &"knight"]
 const MOVEMENT_GRANT_OPTIONS: Array[StringName] = [&"pawn", &"knight", &"bishop", &"rook"]
 const MAX_CONSECUTIVE_FORCED_PASSES := 6
@@ -32,6 +32,10 @@ static func import_position(position: ChessPosition) -> Dictionary:
 		return {"ok": false, "error": "Position is null."}
 	if position.board_size != Vector2i(8, 8) or position.board_type != &"default":
 		return {"ok": false, "error": "Only the default 8x8 board is supported."}
+	for side in position.fool_captures:
+		var count = position.fool_captures[side]
+		if side not in ["white", "black"] or not count is int or count < 0 or count > (12 if position.fool_captures.size() == 2 else FoolCoreRules.GOAL):
+			return {"ok": false, "error": "Invalid Fool army tally."}
 	for color in ["white", "black"]:
 		var lunacy := int(position.lunacy_by_color.get(color, 0))
 		var socratic_turns := int(position.socratic_turns_by_color.get(color, 0))
@@ -48,6 +52,8 @@ static func import_position(position: ChessPosition) -> Dictionary:
 	state.battle_result = position.battle_result
 	state.defeated_king_colors.assign(position.defeated_king_colors)
 	state.random_states = position.random_states.duplicate(true)
+	state.fool_captures = position.fool_captures.duplicate()
+	state.victory_reason = position.victory_reason
 	state.lunacy_by_color = position.lunacy_by_color.duplicate(true)
 	state.socratic_turns_by_color = position.socratic_turns_by_color.duplicate(true)
 	state.global_turn_number = position.global_turn_number
@@ -57,7 +63,10 @@ static func import_position(position: ChessPosition) -> Dictionary:
 		var type_id := ChessPieceCatalog.normalize_type_id(source.type_id)
 		if type_id not in SUPPORTED_TYPES:
 			return {"ok": false, "error": "Unsupported Classic piece type: %s" % source.type_id}
-		if type_id == &"slime_king":
+		if type_id == &"checker":
+			if not state.fool_captures.has(source.color) or source.custom_state.keys().any(func(key): return key != "crowned") or not source.custom_state.get("crowned", false) is bool:
+				return {"ok": false, "error": "Invalid checker position or crown."}
+		elif type_id == &"slime_king":
 			if not SlimeCoreRules.validate_custom_state(source):
 				return {"ok": false, "error": "Invalid Slime custom state."}
 		elif type_id in ArcherCoreRules.TYPES:
@@ -166,6 +175,8 @@ static func export_position(state: ChessCoreState) -> ChessPosition:
 	result.battle_result = state.battle_result
 	result.defeated_king_colors.assign(state.defeated_king_colors)
 	result.random_states = state.random_states.duplicate(true)
+	result.fool_captures = state.fool_captures.duplicate()
+	result.victory_reason = state.victory_reason
 	result.lunacy_by_color = state.lunacy_by_color.duplicate(true)
 	result.socratic_turns_by_color = state.socratic_turns_by_color.duplicate(true)
 	result.global_turn_number = state.global_turn_number
@@ -236,7 +247,7 @@ static func _collect_actions(state: ChessCoreState, color: String, first_only: b
 		movement_paths = accepted_paths
 		if visit.is_valid():
 			visit.call(piece, ChessCoreAction.Kind.MOVE, movement_paths)
-		elif piece.type_id == &"arakne_king":
+		elif piece.type_id in [&"arakne_king", &"checker"]:
 			for path in movement_paths:
 				var action := ChessCoreAction.new()
 				action.piece_id = piece.piece_id
@@ -318,6 +329,9 @@ static func geometrically_attacks_in_occupancy(piece: ChessCorePiece, origin: Ve
 		return false
 	if piece.type_id == &"leviathan_king":
 		return LeviathanCoreRules.threatens(occupancy, piece, origin, target, false)
+	if piece.type_id == &"checker":
+		var landing := target + (target - origin)
+		return FoolCoreRules.can_cross(piece, target - origin) and _in_bounds(landing) and not occupancy.has(landing)
 	if _movement_type_attacks(piece.type_id, piece.color, origin, target, occupancy):
 		return true
 	for movement_type in piece.granted_movement_types:
@@ -419,7 +433,11 @@ static func _resolve_action_unprofiled(source: ChessCoreState, submitted: ChessC
 	var target_piece := state.occupant(submitted.target)
 	var is_en_passant := piece.type_id == &"pawn" and target_piece == null and origin.y != submitted.target.y and _en_passant_victim(state, piece, submitted.target) != null
 	var is_castle := piece.is_king() and submitted.path.size() == 1 and _can_castle(state, piece, submitted.target)
-	if is_castle:
+	if piece.type_id == &"checker":
+		for landing in submitted.path:
+			FoolCoreRules.step(state, piece, landing, result.events, emit_events)
+		move_target = piece.coordinate
+	elif is_castle:
 		_resolve_castle(state, piece, submitted.target, result.events, emit_events)
 	elif piece.type_id == &"leviathan_king":
 		var advance := true
@@ -469,12 +487,12 @@ static func _resolve_action_unprofiled(source: ChessCoreState, submitted: ChessC
 		_append_event(result.events, emit_events, &"piece_moved", {"piece_id": piece.piece_id, "from": origin, "to": submitted.target})
 		_append_event(result.events, emit_events, &"piece_landed", {"piece_id": piece.piece_id, "from": origin, "to": submitted.target})
 		_collect_archer_arrows(state, piece, submitted.target, result.events, emit_events)
-	if piece.current_hp > 0 and (piece.coordinate != origin or submitted.path.size() == 2):
+	if piece.type_id != &"checker" and piece.current_hp > 0 and (piece.coordinate != origin or submitted.path.size() == 2):
 		_resolve_wraith_contact(state, piece, result.events, emit_events)
 	state.last_move = {"piece_id": piece.piece_id, "piece_type": piece.type_id, "piece_color": piece.color, "from": origin, "to": move_target}
 	if piece.type_id in [&"bone_pawn", &"slime_pawn"] and state.piece_by_id(piece.piece_id) != null and _is_terminal_rank(piece):
 		_destroy_piece(state, piece, piece.coordinate, result.events, emit_events)
-	if not state.defeated_king_colors.is_empty():
+	if _battle_decided(state):
 		_complete_battle(state, result.events, emit_events)
 		result.status = ChessCoreStepResult.Status.COMPLETED
 		return result
@@ -578,7 +596,7 @@ static func _resolve_active_ability(source: ChessCoreState, submitted: ChessCore
 	if effect.get("movement_grant", false):
 		var hp_cost := int(effect.get("hp_cost", 0))
 		if hp_cost > 0: _deal_damage(state, piece, hp_cost, result.events, emit_events)
-		if not state.defeated_king_colors.is_empty():
+		if _battle_decided(state):
 			_complete_battle(state, result.events, emit_events)
 			result.status = ChessCoreStepResult.Status.COMPLETED
 			return result
@@ -668,7 +686,7 @@ static func _resolve_active_ability(source: ChessCoreState, submitted: ChessCore
 		var damage := int(effect.get("damage", 0))
 		_deal_damage(state, target, damage, result.events, emit_events)
 	_schedule_cooldown(state, piece, result.events, emit_events)
-	if not state.defeated_king_colors.is_empty():
+	if _battle_decided(state):
 		_complete_battle(state, result.events, emit_events)
 		result.status = ChessCoreStepResult.Status.COMPLETED
 	else: _complete_or_pause(state, result, emit_events)
@@ -789,7 +807,7 @@ static func _legal_destinations(state: ChessCoreState, piece: ChessCorePiece) ->
 
 
 static func _moves_as(state: ChessCoreState, piece: ChessCorePiece, movement_type: StringName) -> Array[Vector2i]:
-	if piece.type_id == &"leviathan_king": return []
+	if piece.type_id in [&"leviathan_king", &"checker"]: return []
 	match movement_type:
 		&"pawn": return _pawn_moves(state, piece)
 		&"knight": return _jump_moves(state, piece, [Vector2i(2, 1), Vector2i(2, -1), Vector2i(-2, 1), Vector2i(-2, -1), Vector2i(1, 2), Vector2i(-1, 2), Vector2i(1, -2), Vector2i(-1, -2)])
@@ -799,6 +817,10 @@ static func _moves_as(state: ChessCoreState, piece: ChessCorePiece, movement_typ
 
 
 static func _legal_paths(state: ChessCoreState, piece: ChessCorePiece, filter_rhetorician := true) -> Array[Array]:
+	if piece.type_id == &"checker":
+		var routes: Array[Array] = []
+		routes.assign(FoolCoreRules.paths(state, piece.color).get(piece.piece_id, []))
+		return routes
 	var destinations := _legal_destinations(state, piece)
 	if filter_rhetorician:
 		destinations = destinations.filter(func(destination): return not _rhetorician_attack_blocked(state, piece, destination))
@@ -1239,7 +1261,7 @@ static func _prepare_next_reaction(state: ChessCoreState, events: Array[ChessCor
 			return true
 		if reaction.action_type == &"retaliating_rage":
 			_resolve_rage(state, caller, reaction, events, emit_events)
-			if not state.defeated_king_colors.is_empty():
+			if _battle_decided(state):
 				_complete_battle(state, events, emit_events)
 				return false
 			continue
@@ -1322,7 +1344,7 @@ static func _resolve_raise_dead_choice(source: ChessCoreState, option, emit_even
 	_summon_bone_pawn(state, caller.color, option, sickness_duration, result.events, emit_events)
 	_append_event(result.events, emit_events, &"reaction_selection_resolved", {"piece_id": caller.piece_id, "action_type": choice.action_type, "target": option, "sequence": choice.sequence})
 	_append_event(result.events, emit_events, &"reaction_finished", {"piece_id": caller.piece_id, "action_type": choice.action_type, "event_coordinate": choice.event_coordinate, "sequence": choice.sequence, "resolved": true})
-	if not state.defeated_king_colors.is_empty():
+	if _battle_decided(state):
 		_complete_battle(state, result.events, emit_events)
 		result.status = ChessCoreStepResult.Status.COMPLETED
 	else: _complete_or_pause(state, result, emit_events)
@@ -1454,7 +1476,7 @@ static func _finish_action(state: ChessCoreState, events: Array[ChessCoreEvent],
 	if not bool(state.resolution_context.get("wraith_phase_resolved", false)):
 		state.resolution_context["wraith_phase_resolved"] = true
 		_run_wraith_phase(state, completed_color, events, emit_events)
-		if not state.defeated_king_colors.is_empty():
+		if _battle_decided(state):
 			_complete_battle(state, events, emit_events)
 			return
 		if not state.reaction_queue.is_empty():
@@ -1464,12 +1486,12 @@ static func _finish_action(state: ChessCoreState, events: Array[ChessCoreEvent],
 		_switch_turn(state, events, emit_events)
 		state.resolution_context["turn_switched"] = true
 		if state.defeated_king_colors.is_empty() and _resolve_archer_turn_entry(state, state.current_turn, events, emit_events):
-			if not state.defeated_king_colors.is_empty():
+			if _battle_decided(state):
 				_complete_battle(state, events, emit_events)
 				return
 			_switch_turn(state, events, emit_events)
 		_resolve_arc_mortars_at_turn_start(state, state.current_turn, events, emit_events)
-		if not state.defeated_king_colors.is_empty():
+		if _battle_decided(state):
 			_complete_battle(state, events, emit_events)
 			return
 		if not state.reaction_queue.is_empty():
@@ -1547,7 +1569,7 @@ static func _resolve_due_waves(state: ChessCoreState, events: Array[ChessCoreEve
 						state.reaction_queue.append(reaction)
 		state.remove_entity(wave)
 		_append_event(events, emit_events, &"autonomous_entity_removed", {"entity_id": wave.entity_id, "reason": &"wave_complete"})
-		if not state.defeated_king_colors.is_empty():
+		if _battle_decided(state):
 			return
 
 
@@ -1671,7 +1693,7 @@ static func _begin_socratic_resolution(source: ChessCoreState, emit_events: bool
 		_append_event(result.events, emit_events, &"socratic_turn_skipped", {"color": forced_color})
 		_switch_turn(prepared, result.events, emit_events)
 		_complete_socratic_resolution(prepared, result.events, emit_events)
-		if not prepared.defeated_king_colors.is_empty():
+		if _battle_decided(prepared):
 			_complete_battle(prepared, result.events, emit_events)
 			return result
 		if not prepared.reaction_queue.is_empty():
@@ -1774,7 +1796,14 @@ static func _turn_has_legal_action(state: ChessCoreState) -> bool:
 
 
 static func _resolve_forced_passes(state: ChessCoreState, events: Array[ChessCoreEvent], emit_events := true) -> void:
+	if not state.battle_over and not state.fool_captures.is_empty() and _battle_decided(state):
+		_complete_battle(state, events, emit_events)
+		return
 	while not state.battle_over and not _turn_has_legal_action(state):
+		if state.fool_captures.size() == 2:
+			var winner := "black" if state.current_turn == "white" else "white"
+			_complete_battle(state, events, emit_events, {"winner": winner, "reason": "immobilized"})
+			return
 		var created_turn_entry_context := not state.resolution_context.has("action_owner")
 		if created_turn_entry_context:
 			state.resolution_context = {"action_owner": state.current_turn}
@@ -1787,14 +1816,14 @@ static func _resolve_forced_passes(state: ChessCoreState, events: Array[ChessCor
 			return
 		state.resolution_context = {"action_owner": state.current_turn, "wraith_bonus_used": false, "wraith_phase_resolved": true}
 		_run_wraith_phase(state, state.current_turn, events, emit_events)
-		if not state.defeated_king_colors.is_empty():
+		if _battle_decided(state):
 			_complete_battle(state, events, emit_events)
 			return
 		if _prepare_next_reaction(state, events, emit_events): return
 		_switch_turn(state, events, emit_events)
 		state.resolution_context["turn_switched"] = true
 		_resolve_arc_mortars_at_turn_start(state, state.current_turn, events, emit_events)
-		if not state.defeated_king_colors.is_empty():
+		if _battle_decided(state):
 			_complete_battle(state, events, emit_events)
 			return
 		if _prepare_next_reaction(state, events, emit_events): return
@@ -1805,7 +1834,12 @@ static func _resolve_forced_passes(state: ChessCoreState, events: Array[ChessCor
 	state.consecutive_forced_passes = 0
 
 
-static func _complete_battle(state: ChessCoreState, events: Array[ChessCoreEvent], emit_events: bool) -> void:
+static func _battle_decided(state: ChessCoreState) -> bool:
+	return not state.defeated_king_colors.is_empty() or (not state.fool_captures.is_empty() and not FoolCoreRules.outcome(state).is_empty())
+
+
+static func _complete_battle(state: ChessCoreState, events: Array[ChessCoreEvent], emit_events: bool, objective := {}) -> void:
+	if objective.is_empty(): objective = FoolCoreRules.outcome(state)
 	state.battle_over = true
 	for entity in state.autonomous_entities.duplicate():
 		if entity.type_id == &"tidal_wave":
@@ -1817,7 +1851,14 @@ static func _complete_battle(state: ChessCoreState, events: Array[ChessCoreEvent
 	var white_defeated := "white" in state.defeated_king_colors
 	var black_defeated := "black" in state.defeated_king_colors
 	state.battle_result = "draw" if white_defeated and black_defeated else ("black" if white_defeated else "white")
-	_append_event(events, emit_events, &"battle_finished", {"result": state.battle_result})
+	if state.defeated_king_colors.is_empty() and not objective.is_empty():
+		state.battle_result = objective.winner
+		state.victory_reason = objective.reason
+	elif not state.fool_captures.is_empty():
+		state.victory_reason = "king_defeated"
+	var result_data := {"result": state.battle_result}
+	if not state.victory_reason.is_empty(): result_data["reason"] = state.victory_reason
+	_append_event(events, emit_events, &"battle_finished", result_data)
 
 
 static func _launch_arc_mortar(state: ChessCoreState, cannon: ChessCorePiece, anchor: Vector2i, events: Array[ChessCoreEvent], emit_events: bool) -> void:
@@ -1891,7 +1932,7 @@ static func _run_wraith_phase(state: ChessCoreState, owner_color: String, events
 				break
 			if not _remove_cursed_mark(state, destination, events, emit_events):
 				break
-		if not state.defeated_king_colors.is_empty(): return
+		if _battle_decided(state): return
 
 
 static func _resolve_wraith_contact(state: ChessCoreState, piece: ChessCorePiece, events: Array[ChessCoreEvent], emit_events: bool) -> void:

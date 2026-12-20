@@ -75,9 +75,9 @@ func _build_mobile() -> void:
 			mobile_row.add_child(item)
 			piece_items[_key(type_id, color)] = item
 	king_selector = OptionButton.new()
-	king_type_ids = ChessPieceCatalog.get_palette_type_ids(&"king")
+	king_type_ids = ChessPieceCatalog.get_army_type_ids()
 	for type_id in king_type_ids:
-		king_selector.add_item(ChessPieceCatalog.get_definition(type_id).get("name", String(type_id)))
+		king_selector.add_item(ChessPieceCatalog.army_name(type_id))
 	king_selector.item_selected.connect(_on_king_selected)
 	king_selector.visible = false
 	add_child(king_selector)
@@ -120,7 +120,7 @@ func _build_king_picker() -> void:
 	for index in range(king_type_ids.size()):
 		var type_id := king_type_ids[index]
 		var button := Button.new()
-		button.text = ChessPieceCatalog.get_definition(type_id).get("name", String(type_id))
+		button.text = ChessPieceCatalog.army_name(type_id)
 		button.custom_minimum_size.y = 52.0
 		button.pressed.connect(_select_mobile_king.bind(index))
 		_enable_touch_activation(button)
@@ -281,9 +281,9 @@ func _build() -> void:
 	king_label.text = "King Selector:"
 	column.add_child(king_label)
 	king_selector = OptionButton.new()
-	king_type_ids = ChessPieceCatalog.get_palette_type_ids(&"king")
+	king_type_ids = ChessPieceCatalog.get_army_type_ids()
 	for type_id in king_type_ids:
-		king_selector.add_item(ChessPieceCatalog.get_definition(type_id).get("name", String(type_id)))
+		king_selector.add_item(ChessPieceCatalog.army_name(type_id))
 	king_selector.item_selected.connect(_on_king_selected)
 	column.add_child(king_selector)
 
@@ -351,7 +351,7 @@ func _update_mobile_king_button() -> void:
 	if king_select_button == null:
 		return
 	var selected_id := get_selected_king_type_id()
-	var selected_name: String = ChessPieceCatalog.get_definition(selected_id).get("name", String(selected_id))
+	var selected_name: String = ChessPieceCatalog.army_name(selected_id)
 	king_select_button.text = "Select King\n%s" % selected_name
 
 func get_selected_king_type_id() -> StringName:

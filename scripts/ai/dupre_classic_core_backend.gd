@@ -164,11 +164,11 @@ class LeafActions:
 			if p.color == defender and p.is_king():
 				king = p
 				break
-		lethal = king == null
+		lethal = king == null and not state.fool_captures.has(defender)
 
 	func accept(attacker: ChessCorePiece, kind: int, batch: Array) -> void:
 		count += batch.size()
-		if lethal or not DupreClassicCoreBackend._eligible_lethal_hit(attacker, kind, king.current_hp): return
+		if lethal or king == null or not DupreClassicCoreBackend._eligible_lethal_hit(attacker, kind, king.current_hp): return
 		for item in batch:
 			var target: Vector2i = item.back() if kind == ChessCoreAction.Kind.MOVE else item
 			if DupreClassicCoreBackend._lethal_hit_lands(state, attacker, kind, target, king):
@@ -578,7 +578,7 @@ static func _has_lethal_action(state: ChessCoreState, actions: Array[ChessCoreAc
 	var king: ChessCorePiece
 	for piece in state.pieces:
 		if piece.color == defender_color and piece.is_king(): king = piece; break
-	if king == null: return true
+	if king == null: return not state.fool_captures.has(defender_color)
 	for action in actions:
 		var attacker := state.piece_by_id(action.piece_id)
 		if attacker != null and _eligible_lethal_hit(attacker, action.kind, king.current_hp) and _lethal_hit_lands(state, attacker, action.kind, action.target, king): return true

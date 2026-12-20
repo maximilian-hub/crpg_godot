@@ -11,6 +11,9 @@ static func normal_start(white_king: StringName = &"arakne_king", black_king: St
 		var king := white_king if side == "white" else black_king
 		var row := 7 if side == "white" else 0
 		var pawn_row := 6 if side == "white" else 1
+		if king == ChessPieceCatalog.FOOL_ARMY:
+			add_fool_army(position, side)
+			continue
 		for file in range(8):
 			if king == &"leviathan_king" and file in [3, 4]:
 				if file == 3:
@@ -19,6 +22,20 @@ static func normal_start(white_king: StringName = &"arakne_king", black_king: St
 			_add(position, king if file == 4 else back[file], side, Vector2i(row, file))
 			_add(position, &"pawn", side, Vector2i(pawn_row, file))
 	return position
+
+static func checker_starting_squares(side: String) -> Array[Vector2i]:
+	var squares: Array[Vector2i] = []
+	for rank_index in range(3):
+		var rank := 7 - rank_index if side == "white" else rank_index
+		for file in range(8):
+			if (rank + file) % 2 == 1:
+				squares.append(Vector2i(rank, file))
+	return squares
+
+static func add_fool_army(position: ChessPosition, side: String) -> void:
+	position.fool_captures[side] = 0
+	for square in checker_starting_squares(side):
+		_add(position, &"checker", side, square)
 
 static func debug_layout() -> ChessPosition:
 	var position := empty()

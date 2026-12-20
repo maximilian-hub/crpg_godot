@@ -31,7 +31,12 @@ func configure_piece(piece_type_id: StringName, piece_color: String) -> void:
 	is_cursor_tool = false
 	preview = PIECE_SCENE.instantiate()
 	preview.input_pickable = false
-	preview.set_model(ChessPieceCatalog.create_piece(type_id, color, Vector2i.ZERO))
+	var preview_model := ChessPieceCatalog.create_palette_preview(type_id, color)
+	preview.add_child(preview_model)
+	preview.set_model(preview_model)
+	if type_id == ChessPieceCatalog.FOOL_ARMY:
+		tooltip_text = "Place on the board to set up %s’s twelve checkers." % color.capitalize()
+		preview.sprite.scale.y = ChessBoardProjection.DEFAULT_PROJECTED_DEPTH_RATIO
 	add_child(preview)
 	_layout_content()
 
@@ -122,7 +127,10 @@ func _layout_content() -> void:
 		var available := Vector2(maxf(size.x - 14.0, 1.0), maxf(size.y - 8.0, 1.0))
 		var fit_scale := minf(available.x / texture_size.x, available.y / texture_size.y)
 		preview.scale = Vector2.ONE * fit_scale
-		preview.position = Vector2(size.x * 0.5, size.y - 4.0)
+		if type_id == ChessPieceCatalog.FOOL_ARMY:
+			preview.position = size * 0.5
+		else:
+			preview.position = Vector2(size.x * 0.5, size.y - 4.0)
 
 func _draw() -> void:
 	var fill := Color("4a4850") if selected_state else Color("343239")

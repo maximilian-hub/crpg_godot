@@ -176,10 +176,25 @@ func _enter_tree() -> void:
 	if not board_model.is_initialized:
 		_roll_starting_kings(board_model)
 
+var next_armies := {"white": &"", "black": &""}
+
+func _add_army_selectors(parent: Control) -> void:
+	for side: String in ["white", "black"]:
+		var selector := OptionButton.new()
+		selector.fit_to_longest_item = false
+		selector.custom_minimum_size.x = 110
+		selector.add_item("Random king")
+		selector.set_item_metadata(0, &"")
+		for type_id in ChessPieceCatalog.get_army_type_ids():
+			selector.add_item(ChessPieceCatalog.army_name(type_id))
+			selector.set_item_metadata(selector.item_count - 1, type_id)
+		selector.item_selected.connect(func(index: int): next_armies[side] = selector.get_item_metadata(index))
+		_add_labeled_control_to(parent, side.capitalize() + " on reset", selector)
+
 func _roll_starting_kings(board_model: ChessBoardModel) -> void:
-	var kings := ChessPieceCatalog.get_palette_type_ids(&"king")
-	board_model.white_starting_king = kings.pick_random()
-	board_model.black_starting_king = kings.pick_random()
+	var kings := ChessPieceCatalog.get_army_type_ids()
+	board_model.white_starting_king = kings.pick_random() if next_armies["white"] == &"" else next_armies["white"]
+	board_model.black_starting_king = kings.pick_random() if next_armies["black"] == &"" else next_armies["black"]
 
 func _ready() -> void:
 	mobile_layout = force_mobile_layout_for_testing or OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
@@ -235,6 +250,7 @@ func _build_desktop_panel() -> void:
 	panel.add_child(history_row)
 	undo_button = _add_button_to(history_row, "Undo [←]", undo)
 	redo_button = _add_button_to(history_row, "Redo [→]", redo)
+	_add_army_selectors(panel)
 	reset_button = _add_button("Reset [R]", reset)
 	clear_button = _add_button("Clear", func(): editor.clear_board())
 
@@ -816,6 +832,7 @@ func _report_context(record, frame_index: int) -> String:
 
 func _king_label(position: ChessPosition, color: String) -> String:
 	if position == null: return color.capitalize()
+	if position.fool_captures.has(color): return "%s Fool’s King" % color.capitalize()
 	for piece in position.pieces:
 		if piece.color == color and (String(piece.type_id).ends_with("king") or String(piece.type_id).contains("archer")):
 			return "%s %s" % [color.capitalize(), String(piece.type_id).replace("_", " ").capitalize()]
@@ -967,6 +984,7 @@ func _build_mobile_panel() -> void:
 	ai_column.add_theme_constant_override("separation", 6)
 	ai_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mobile_ai_scroll.add_child(ai_column)
+	_add_army_selectors(ai_column)
 	var ai_title := Label.new()
 	ai_title.text = "AI Mode"
 	ai_column.add_child(ai_title)

@@ -4,7 +4,7 @@ const KING_TYPES: Array[StringName] = [
 	&"classic_king", &"arakne_king", &"necromancer_king", &"minotaur_king",
 	&"quarterly_initiative_king", &"cannon_king", &"rhetorician_king", &"wraith_king",
 	&"archer_king",
-	&"slime_king", &"leviathan_king",
+	&"slime_king", &"leviathan_king", &"fool_king",
 ]
 const DEFAULT_SEED := 90420261
 const ARTIFACT_DIRECTORY := "/tmp/crpg_cross_king_core_soak"
@@ -273,6 +273,10 @@ func _state_parity(model: ChessBoardModel, core: ChessCoreState, context: String
 
 
 func _matchup_position(white_type: StringName, black_type: StringName) -> ChessPosition:
+	if &"fool_king" in [white_type, black_type]:
+		var opening := ChessPositionPresets.normal_start(white_type, black_type)
+		opening.random_states = {&"lunacy": 0x12345678, &"archer_volley": 0x23456789}
+		return ClassicChessCore.export_position(ClassicChessCore.import_position(opening).state)
 	var white := _ready_king(ChessPieceCatalog.create_piece(white_type, "white", Vector2i(6, 2) if white_type == &"leviathan_king" else Vector2i(7, 7)) as KingPiece)
 	var black := _ready_king(ChessPieceCatalog.create_piece(black_type, "black", Vector2i(0, 4) if black_type == &"leviathan_king" else Vector2i(0, 0)) as KingPiece)
 	return _position([
@@ -364,7 +368,7 @@ func _record_timing(name: String, elapsed_usec: int) -> void:
 
 func _assert_coverage() -> void:
 	for king_type in KING_TYPES:
-		if king_type == &"classic_king": continue
+		if king_type in [&"classic_king", &"fool_king"]: continue
 		_expect(int(stats.abilities.get(String(king_type), 0)) > 0, "gate exercises %s active ability" % king_type)
 	for choice_kind in ["promotion", "raise_dead", "movement_type_grant"]:
 		_expect(int(stats.choices.get(choice_kind, 0)) > 0, "gate exercises %s choice" % choice_kind)

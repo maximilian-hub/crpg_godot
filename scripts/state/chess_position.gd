@@ -14,6 +14,9 @@ const CURRENT_SCHEMA_VERSION := 5
 @export var battle_over := false
 @export var battle_result := ""
 @export var defeated_king_colors: Array[String] = []
+## Presence of a color identifies a Fool army; the value counts enemy captures.
+@export var fool_captures := {}
+@export var victory_reason := ""
 @export var lunacy_by_color := {"white": 0, "black": 0}
 @export var socratic_turns_by_color := {"white": 0, "black": 0}
 ## Model-owned random streams are part of reproducible authoritative state.
@@ -41,6 +44,8 @@ func copy() -> ChessPosition:
 	result.battle_over = battle_over
 	result.battle_result = battle_result
 	result.defeated_king_colors.assign(defeated_king_colors)
+	result.fool_captures = fool_captures.duplicate()
+	result.victory_reason = victory_reason
 	result.lunacy_by_color = lunacy_by_color.duplicate(true)
 	result.socratic_turns_by_color = socratic_turns_by_color.duplicate(true)
 	result.random_states = random_states.duplicate(true)

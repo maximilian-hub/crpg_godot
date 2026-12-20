@@ -85,6 +85,7 @@ func _ready() -> void:
 	sandbox.queue_free()
 	await get_tree().process_frame
 	var playback = SANDBOX.instantiate()
+	playback.next_armies = {"white": &"classic_king", "black": &"classic_king"}
 	add_child(playback)
 	await get_tree().process_frame
 	playback._configure_ai(ChessCpuPlayer.ExecutionMode.DISABLED)

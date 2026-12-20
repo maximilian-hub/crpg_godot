@@ -8,6 +8,7 @@ func _ready() -> void:
 	var failures: Array[String] = []
 	var sandbox = SANDBOX.instantiate()
 	sandbox.force_mobile_layout_for_testing = true
+	seed(137) # The first drag fixture uses a chess pawn.
 	add_child(sandbox)
 	await get_tree().process_frame
 	var model: ChessBoardModel = sandbox.model
@@ -105,11 +106,28 @@ func _ready() -> void:
 	_check(model.board[4][4] != null and model.board[4][4].get_position_type_id() == &"rook", "touch drag places a palette piece", failures)
 	sandbox.undo()
 
-	seed(1) # Two single-square kings for the four-piece replacement below.
+	seed(137) # Two single-square kings for the four-piece replacement below.
 	_route_touch_button(sandbox, sandbox.reset_button, 23)
 	_check(model.get_king("white") is RhetoricianKing and model.get_king("black") is CannonKing and sandbox.history.entries.size() == 1, "tapping Reset rolls both kings and starts a fresh mobile game", failures)
 	var opening := ChessPositionCodec.to_json(model.capture_position(), false)
 	var palette: BoardPiecePalette = sandbox.piece_palette
+	var fool_index: int = palette.king_type_ids.find(ChessPieceCatalog.FOOL_ARMY)
+	_check(fool_index >= 0, "mobile king picker includes Fool", failures)
+	if fool_index >= 0:
+		palette._select_mobile_king(fool_index)
+		await get_tree().process_frame
+		_check(palette.king_select_button.text.contains("Fool") and palette.king_items.black.preview.model is CheckerPiece, "mobile Fool tile shows the Black checker", failures)
+		press.index = 24
+		press.position = palette.king_items.black.get_global_rect().get_center()
+		sandbox._input(press)
+		palette_drag.index = press.index
+		palette_drag.position = view.to_global(view.projection.get_cell_center(Vector2i(3, 4)))
+		sandbox._input(palette_drag)
+		palette_release.index = press.index
+		palette_release.position = palette_drag.position
+		sandbox._input(palette_release)
+		_check(model.fool_captures.has("black") and FoolCoreRules.remaining(model.capture_position().pieces, "black") == 12, "dragging the Black Fool from the mobile palette deploys the army", failures)
+		sandbox.undo()
 	palette._select_mobile_king(palette.king_type_ids.find(&"leviathan_king"))
 	await get_tree().process_frame
 	press.index = 6

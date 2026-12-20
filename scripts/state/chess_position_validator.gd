@@ -76,6 +76,9 @@ static func validate(position: ChessPosition) -> ChessPositionValidation:
 		if not entity.source_piece_id.is_empty() and not piece_ids.has(entity.source_piece_id): report.structural_errors.append("Autonomous entity source does not exist: %s" % entity.source_piece_id)
 		if not entity.target_piece_id.is_empty() and not piece_ids.has(entity.target_piece_id): report.structural_errors.append("Autonomous entity target does not exist: %s" % entity.target_piece_id)
 	for color in ["white", "black"]:
-		if kings[color] != 1:
+		if position.fool_captures.has(color):
+			if kings[color] != 0:
+				report.playability_errors.append("A Fool army cannot have a royal chess piece.")
+		elif kings[color] != 1:
 			report.playability_errors.append("%s must have exactly one king (found %s)." % [color.capitalize(), kings[color]])
 	return report

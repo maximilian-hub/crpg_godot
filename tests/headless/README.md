@@ -11,6 +11,7 @@ godot --headless --path . tests/headless/dupre_characterization.tscn
 godot --headless --path . tests/headless/dupre_match_characterization.tscn
 godot --headless --path . tests/headless/dupre_opening_book_characterization.tscn
 godot --headless --path . tests/headless/dupre_opening_performance.tscn
+godot --headless --path . tests/headless/fool_core_characterization.tscn
 godot --headless --path . tests/headless/classic_core_characterization.tscn
 godot --headless --path . tests/headless/classic_core_performance.tscn
 godot --headless --path . tests/headless/classic_core_differential.tscn
