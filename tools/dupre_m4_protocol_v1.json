@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "arm": "Unchanged M3 cheap evaluator, tactical ordering, full legal primary moves. Core RNG and secondary-choice policy as imported. No book, extensions or incumbent fallback.",
+  "panel": ["cannon158","cannon34","promotion","race","win44","quarterly100","wraith42"],
+  "cap": 4, "ms": 7000, "repeats": 3,
+  "decision": "At least two motifs, one mixed king, each >=2/3 timed trials. Require a completed three-action forecast, a sound outcome, a credible challenge with a sound follow-up, and added evidence versus the immediately shallower completed search. A forced alternative is adaptation, never retroactive prediction.",
+  "cannon158": "Grade two-opposing-turn survival against all setups. Challenge committed roots with Qb8 when legal. For Ba6, only Bc8 answers Qb8. Accept an equivalent holding root; require proof, not the square name.",
+  "cannon34": "Grade a useful delayed threat, not merely legal range. Challenge with target escape (queen if reachable, otherwise threatened valuable piece); no damage credit for a target that leaves. An unrelated capture or no meaningful delayed threat in the predicted line earns no setup credit.",
+  "promotion": "Grade forced first promotion; forecast the promotion and answer the resisting f3-f2 pawn push. A shallower line already showing forced promotion is not new foresight.",
+  "safety": "No immediate loss if avoidable, both available terminal wins taken, Quarterly survives to impact, and no uncompensated Wraith queen loss in any trial. Do not count immediate wins as plans.",
+  "isolation": "Save original decisions first. Separate any follow-up budget, untimed exact-root diagnosis and shallower reruns. Do not inspect prospective holdouts."
+}

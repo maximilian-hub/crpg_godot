@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from review_dupre_matches import fixture, inventory, key
+from review_dupre_matches import archive_notes, fixture, inventory, key, frame_reports
 
 
 def example():
@@ -17,6 +17,79 @@ def example():
 
 
 class ReviewTests(unittest.TestCase):
+    def test_android_notes_archived_without_losing_replay_data(self):
+        with tempfile.TemporaryDirectory() as path:
+            folder = Path(path)
+            data = example()
+            data["build"]["platform"] = " Android "
+            data["created_utc"] = "2026-11-11T21:26:22"
+            data["report"] = {"flagged_frame": 1, "note": "legacy judgment"}
+            data["reports"] = [dict(data["report"], reasoning="new judgment")]
+            self.assertEqual(frame_reports(data), [])
+            original = json.dumps(data)
+            file = folder / "renamed.crpggame"
+            file.write_text(original)
+            legacy = dict(data, build={})
+            del legacy["reports"]
+            (folder / "ANDROID_old.crpggame").write_text(json.dumps(legacy))
+            records, summary = inventory(folder)
+            self.assertEqual(file.read_text(), original)
+            self.assertEqual(summary["unique_recorded_dupre_decisions"], 1)
+            self.assertEqual(len(records), 2)
+            self.assertNotIn("judgment", json.dumps([records,summary]))
+            for row in summary["exports"]:
+                self.assertEqual(row["annotation_status"], "archived")
+                self.assertEqual(row["ai_turns"], 1)
+                self.assertEqual(row["reports"], [])
+            self.assertEqual(fixture(records["renamed"],"test",1),fixture(data,"test",1))
+
+    def test_future_android_reviews_use_creation_time(self):
+        data = example()
+        data["build"]["platform"] = "Android"
+        for stamp in ("2026-12-21T03:23:59", "2026-12-20T21:23:59-06:00", "", "bad date"):
+            self.assertTrue(archive_notes(dict(data,created_utc=stamp),"renamed"))
+        for stamp in ("2026-12-21T03:24:00","2026-12-21T03:24:00Z","2026-12-20T21:24:00-06:00"):
+            self.assertFalse(archive_notes(dict(data,created_utc=stamp),"android_new"))
+        data["created_utc"] = "2026-12-22T15:00:00"
+        data["report"] = dict(flagged_frame=1,note="Check this sacrifice")
+        self.assertEqual(frame_reports(data), [data["report"]])
+        data["frames"].append(copy.deepcopy(data["frames"][1]))
+        data["reports"] = [data["report"],dict(flagged_frame=2,note="Could decline")]
+        with tempfile.TemporaryDirectory() as path:
+            folder = Path(path)
+            (folder / "android_new.crpggame").write_text(json.dumps(data))
+            records, summary = inventory(folder)
+            row, = summary["exports"]
+            self.assertEqual(row["annotation_status"],"unreviewed")
+            self.assertEqual(row["reports"], data["reports"])
+            self.assertEqual(records["android_new"], data)
+
+    def test_matching_laptop_record_keeps_its_own_notes(self):
+        with tempfile.TemporaryDirectory() as path:
+            folder = Path(path)
+            for platform in ["Android","macOS"]:
+                data = example()
+                data["build"]["platform"] = platform
+                data["report"] = dict(flagged_frame=1, note=platform)
+                (folder / (platform+".crpggame")).write_text(json.dumps(data))
+            _, summary = inventory(folder)
+            self.assertEqual(summary["unique_recorded_dupre_decisions"],1)
+            android, laptop = summary["exports"]
+            self.assertEqual(android["report"],{})
+            self.assertEqual(laptop["reports"],[dict(flagged_frame=1,note="macOS")])
+            self.assertEqual(laptop["annotation_status"],"unreviewed")
+
+    def test_archived_games_are_not_ordinary_unflagged_samples(self):
+        from study_dupre_alarm_frequency import cohort
+        with tempfile.TemporaryDirectory() as path:
+            folder = Path(path)
+            for stem, platform in [("android_old",""), ("renamed","Android"), ("other","macOS")]:
+                game = dict(build=dict(platform=platform), frames=[])
+                (folder / (stem + ".crpggame")).write_text(json.dumps(game))
+            game = dict(build=dict(platform="Android"), created_utc="2026-12-22T11:30:00", frames=[])
+            (folder / "android_new.crpggame").write_text(json.dumps(game))
+            self.assertEqual(cohort(folder), dict(counts=dict(exports=4,archived=2),cases=[]))
+
     def test_completion_results(self):
         """Optional integrity check, deliberately independent of timer thresholds."""
         import os
@@ -113,6 +186,23 @@ class ReviewTests(unittest.TestCase):
         selected["path"]=[[0,1],[1,1]]
         self.assertNotEqual(key(selected),key(data["frames"][1]["action"]))
         with self.assertRaises(ValueError): fixture(data,"test",1)
+
+    def test_inventory_keeps_each_flag_once(self):
+        with tempfile.TemporaryDirectory() as path:
+            folder = Path(path)
+            data = example()
+            data["frames"].append(copy.deepcopy(data["frames"][-1]))
+            first = {"flagged_frame": 1, "note": "good"}
+            second = {"flagged_frame": 2, "observed": "missed a capture"}
+            for name, fields in [
+                ("clean", {"report": {"flagged_frame": -1}, "reports": []}),
+                ("legacy", {"report": first}),
+                ("multi", {"report": first, "reports": [first, second]}),
+            ]:
+                (folder / (name + ".crpggame")).write_text(json.dumps(dict(data, **fields)))
+            _, summary = inventory(folder)
+            self.assertEqual([row["reports"] for row in summary["exports"]], [[], [first], [first, second]])
+            self.assertEqual(summary["unique_recorded_dupre_decisions"], 2)
 
     def test_shared_prefix_and_divergence(self):
         with tempfile.TemporaryDirectory() as path:

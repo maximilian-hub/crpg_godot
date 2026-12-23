@@ -390,6 +390,7 @@ func _test_damaged_king_recognizes_archer_threats() -> void:
 	elevated_pawn.grant_movement_type(&"rook")
 	var projected := {elevated_pawn.coordinate: elevated_pawn, king.coordinate: king}
 	_expect(cpu._piece_attacks_square(elevated_pawn, elevated_pawn.coordinate, king.coordinate, projected), "projected threat evaluation includes granted movement types")
+	elevated_pawn.free()
 	cpu.queue_free()
 	model.free()
 
@@ -816,11 +817,8 @@ func _add_cpu(model: ChessBoardModel, color: String, enabled: bool) -> ChessCpuP
 func _new_empty_model() -> ChessBoardModel:
 	var model := ChessBoardModel.new()
 	model.initialize_battle()
-	for row in model.board:
-		for piece in row:
-			if piece != null:
-				model.unregister_piece(piece)
-	model.board.clear()
+	# This fixture discards both starting armies without transferring them.
+	model.dispose_owned_state()
 	for row_index in range(8):
 		var row: Array = []
 		for column_index in range(8):

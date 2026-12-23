@@ -4,8 +4,8 @@ CHESS RPG — AI DESIGN NORTH STAR
 Purpose
 -------
 
-This document defines how an opponent should feel. For milestone order, the
-experiment register and rules ownership, see PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt.
+This document defines how an opponent should feel. AI_ROADMAP.md sets the
+engineering direction. PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt maps the rules.
 For what the game actually does today, see AI_OPPONENTS_CURRENT_IMPLEMENTATION.txt.
 
 
@@ -44,9 +44,14 @@ engineering ambition, not the definition of a fun opponent.
 Dupre should be one opponent across devices. Given the same board, history,
 seed and amount of work, his reasoning should not depend on screen layout or
 operating system. Different hardware may complete different amounts of work
-before the same deadline. The remaining sandbox differences and their planned
-removal are recorded in the roadmap; this is the design intent, not a claim
-that unification has already shipped.
+before the same deadline. Both sandbox layouts now use shared playing defaults.
+Fixed-work comparisons on desktop passed. Sustained phone timing remains open.
+
+Build the strongest opponent first. Give campaign characters independent
+settings for playing strength, style, familiarity and presentation. A queen
+raider looks for an early threat, then develops with tempo if chased. Even a
+weaker raider should have a reason for bringing out the queen. Judge the
+character by whether players recognize the habit across different openings.
 
 
 Opening Principles

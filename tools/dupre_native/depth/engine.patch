@@ -1,0 +1,175 @@
+--- a/search.hpp
++++ b/search.hpp
+@@ -7,7 +7,11 @@
+ 
+ namespace dupre {
+ using Clock = std::chrono::steady_clock;
++constexpr int max_depth = 5;
++using Total = std::int64_t;
+ struct Limits {
++    bool witness = true;
++    bool exact_roots = false; // CLI diagnostic only
+     int depth = 3, work = -1;
+     Clock::time_point deadline = Clock::time_point::max();
+     const std::atomic<bool> *cancel = nullptr;
+@@ -19,24 +23,25 @@
+     bool operator==(const Plan &p) const { return action == p.action && promotion == p.promotion; }
+ };
+ 
+-// A fourth entry can only be a resolved terminal witness.
++// The extra entry can only be a resolved terminal witness.
+ struct Line {
+     int score{};
+-    std::array<Plan,4> moves{};
++    std::array<Plan,max_depth+1> moves{};
+     int count{};
+     void prepend(Plan plan);
+ };
+-struct Counts { int nodes{}, leaves{}, resolutions{}, cutoffs{}; };
++struct Counts { Total nodes{}, leaves{}, resolutions{}, cutoffs{}; };
+ struct Iteration {
+     Counts counts;
+     Line line;
+     std::int64_t elapsed_us;
++    Total checks, wins, skipped;
+ };
+ enum class Bound { exact, upper, lower };
+ struct Row { Plan plan; int score; Bound bound; };
+ struct Pair { int depth, completed; Row prior, alternative; };
+ struct Veto { Plan root, reply; };
+-struct Extension { int tested{}, lists{}, resolutions{}, wins{}, nonwins{}, pending{}, skipped{}; };
++struct Extension { Total tested{}, lists{}, resolutions{}, wins{}, nonwins{}, pending{}, skipped{}; };
+ enum class Stop { none, work, clock, cancelled, unsupported };
+ enum class Selection { completed, last, fallback, refuted, partial };
+ enum class Verification { none, won, rejected };
+@@ -47,8 +52,8 @@
+     Verification verification{};
+     Counts counts;
+     Extension extension;
+-    int prompts{}, choices{}, pruned{}, policy_choices{};
+-    int assumed[2][2]{}; // by owner, then promotion or Raise Dead
++    Total prompts{}, choices{}, pruned{}, policy_choices{};
++    Total assumed[2][2]{}; // by owner, then promotion or Raise Dead
+     std::vector<Iteration> iterations;
+     std::vector<std::vector<Row>> tables;
+     std::vector<Plan> started;
+--- a/search.cpp
++++ b/search.cpp
+@@ -62,12 +62,12 @@
+         return next;
+     }
+ 
+-    Line frontier(const Board &b, const Window &w) {
+-        Line value{evaluate(b,root.actor,3)};
++    Line frontier(const Board &b, const Window &w, int ply) {
++        Line value{evaluate(b,root.actor,ply)};
+         auto &e = out.extension;
+         // A win can only improve the current actor's value. Skip the test
+         // only when even the static score already cuts off in that direction.
+-        if (std::abs(value.score) < victory - 4 &&
++        if (std::abs(value.score) < victory - ply - 1 &&
+             (w.maximize ? value.score >= w.hi : value.score <= w.lo)) {
+             ++e.skipped;
+             return value;
+@@ -85,7 +85,7 @@
+             if (step.status == Status::pending) ++e.pending;
+             else if (won(step.state.result,b.actor)) {
+                 ++e.wins;
+-                value.score = evaluate(step.state,root.actor,4);
++                value.score = evaluate(step.state,root.actor,ply+1);
+                 value.prepend({a,{}});
+                 return value;
+             } else ++e.nonwins;
+@@ -135,11 +135,11 @@
+ 
+     Line visit(const Board &b, int left, int ply, Window w, Plan first) {
+         w.maximize = b.actor == root.actor;
+-        const bool witness = ply == 3 && left == 0 && b.result == Result::ongoing;
++        const bool witness = limits.witness && ply >= 3 && left == 0 && b.result == Result::ongoing;
+         if (!witness) ++out.counts.nodes;
+         poll();
+         if (!left || b.result != Result::ongoing) {
+-            Line value = witness ? frontier(b,w) : Line{evaluate(b,root.actor,ply)};
++            Line value = witness ? frontier(b,w,ply) : Line{evaluate(b,root.actor,ply)};
+             poll();
+             if (witness) ++out.counts.nodes;
+             ++out.counts.leaves;
+@@ -153,9 +153,10 @@
+             poll();
+             if (!ply && (limits.work < 0 || out.counts.resolutions < limits.work))
+                 out.started.push_back({r.action,{}});
+-            Line child = explore(b,r.action,left,ply,w,first);
+-            poll();
+-            if (!ply) out.tables.back().push_back({child.moves[0],child.score,w.bound(child.score)});
++            const Window local = !ply && limits.exact_roots ? Window{-infinity,infinity,true} : w;
++            Line child = explore(b,r.action,left,ply,local,first);
++            poll();
++            if (!ply) out.tables.back().push_back({child.moves[0],child.score,local.bound(child.score)});
+             if (w.update(best,child)) {
+                 ++out.counts.cutoffs;
+                 break;
+@@ -230,7 +231,7 @@
+ 
+     void run() {
+         const auto begin = Clock::now();
+-        if (limits.depth < 1 || limits.depth > 3 || limits.work < -1) throw Stop::unsupported;
++        if (limits.depth < 1 || limits.depth > max_depth || limits.work < -1) throw Stop::unsupported;
+         generate(root,legal);
+         if (legal.empty()) throw Stop::unsupported;
+         for (int depth = 1; depth <= limits.depth; ++depth) {
+@@ -240,7 +241,8 @@
+             poll();
+             if (out.tables.back().size() != legal.size()) throw Stop::unsupported;
+             out.iterations.push_back({out.counts,line,
+-                std::chrono::duration_cast<std::chrono::microseconds>(Clock::now()-begin).count()});
++                std::chrono::duration_cast<std::chrono::microseconds>(Clock::now()-begin).count(),
++                out.extension.resolutions,out.extension.wins,out.extension.skipped});
+             out.selected = line;
+             out.scored = true;
+             if (depth == 1 && limits.depth > 1 && verify(line)) break;
+--- a/search_json.hpp
++++ b/search_json.hpp
+@@ -11,7 +11,7 @@
+     return v;
+ }
+ 
+-inline Node number(int n) { return cJSON_CreateNumber(n); }
++inline Node number(std::int64_t n) { return cJSON_CreateNumber(n); }
+ inline Node text(const char *s) { return cJSON_CreateString(s); }
+ inline Node list() { return cJSON_CreateArray(); }
+ inline void add(Node dst, Node child) { cJSON_AddItemToArray(dst,child); }
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -77,6 +77,9 @@
+             cJSON_AddNumberToObject(item,"elapsed_us",it.elapsed_us);
+             cJSON_AddItemToObject(item,"score",real(it.line.score));
+             cJSON_AddItemToObject(item,"line",line(it.line));
++            cJSON_AddNumberToObject(item,"witness_work",it.checks);
++            cJSON_AddNumberToObject(item,"witness_wins",it.wins);
++            cJSON_AddNumberToObject(item,"witness_skips",it.skipped);
+             cJSON_AddNumberToObject(item,"hint_hits",0);
+             cJSON_AddNumberToObject(item,"hint_promotions",0);
+             add(steps,item);
+@@ -127,14 +130,19 @@
+     const auto start = Clock::now();
+     const auto input = parse(bytes);
+     const auto v = input.get();
+-    if (!cJSON_IsObject(v) || cJSON_GetArraySize(v) != 4) throw std::invalid_argument("request");
++    const auto exact = cJSON_GetObjectItemCaseSensitive(v,"exact");
++    if (!cJSON_IsObject(v) || cJSON_GetArraySize(v) != (exact ? 6 : 5) ||
++        (exact && (!tables || !cJSON_IsBool(exact))) || !cJSON_IsBool(field(v,"witness")))
++        throw std::invalid_argument("request");
+     Limits limits;
+-    limits.depth = limit(v,"depth",1,3);
++    limits.depth = limit(v,"depth",1,max_depth);
++    limits.witness = cJSON_IsTrue(field(v,"witness"));
++    limits.exact_roots = exact && cJSON_IsTrue(exact);
+     limits.work = limit(v,"work",-1,1000000000);
+     const int ms = limit(v,"ms",-1,3600000);
+     if (ms >= 0) limits.deadline = start + std::chrono::milliseconds(ms);
+     auto s = decode(field(v,"position"),false);
+-    const auto ids = reserve_ids(s,32);
++    const auto ids = reserve_ids(s,8*(max_depth+1));
+     const auto r = search(s.board,ids,limits);
+     if (r.stop == Stop::unsupported || r.stop == Stop::cancelled || !r.selected.count ||
+         !legal(s.board,r.selected.moves[0].action)) throw std::invalid_argument("no decision");

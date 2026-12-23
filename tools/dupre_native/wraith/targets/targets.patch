@@ -1,0 +1,346 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -19,12 +19,12 @@
+ constexpr int col(Square s) { return s % 8; }
+ 
+ enum class Side : Byte { white, black };
+-enum class Type : Byte { pawn, bone, knight, bishop, rook, queen, classic, cannon, necromancer, arakne, quarterly, slime, slime_pawn };
++enum class Type : Byte { pawn, bone, knight, bishop, rook, queen, classic, cannon, necromancer, arakne, quarterly, slime, slime_pawn, wraith };
+ enum class Kind : Byte { move, ability };
+ enum class Result : Byte { ongoing, white, black, draw };
+ enum class Prompt : Byte { none, promotion, raise_dead, grant, split, release };
+ constexpr bool king(Type t) {
+-    return t == Type::classic || t == Type::cannon || t == Type::necromancer || t == Type::arakne || t == Type::quarterly || t == Type::slime;
++    return t == Type::classic || t == Type::cannon || t == Type::necromancer || t == Type::arakne || t == Type::quarterly || t == Type::slime || t == Type::wraith;
+ }
+ constexpr std::array<Type, 4> promotions{Type::queen, Type::rook, Type::bishop, Type::knight};
+ 
+@@ -68,6 +68,35 @@
+     Side owner{};
+ };
+ 
++// Each side has at most one Wraith King. Keep its ID even without any
++// active pursuits. Mixed positions can interleave mortars and Wraiths.
++struct Wraith {
++    std::uint32_t due{};
++    Id id{}, target{};
++    Square at{};
++    Side owner{};
++    Byte mortars_before{};
++};
++
++struct Pursuit {
++    std::array<Id, 2> sources{};
++    std::array<Wraith, 4> shots{}; // summon order, two per source
++    Byte count{};
++    std::array<Id, 64> marks{};    // zero for an unmarked square
++    std::uint64_t black_marks{};
++
++    bool present() const { return sources[0] || sources[1]; }
++    Id source(Side side) const { return sources[static_cast<int>(side)]; }
++
++    // At capacity the oldest shot is about to be replaced. Only the
++    // newer shot blocks its target. Stored targets still consume a slot.
++    Id protected_target(Side side) const {
++        for (int i = count; i > 0; --i)
++            if (shots[i-1].owner == side) return shots[i-1].target;
++        return 0;
++    }
++};
++
+ // Queue only the cause. Available squares can change at every answer.
+ enum class Priority : Byte { own_raise = 0, opposing_raise = 1, split = 90 };
+ struct Reaction {
+@@ -109,6 +138,7 @@
+     History last{};
+     std::array<Mortar, 8> mortars{};
+     Byte mortar_count{};
++    Pursuit pursuit{};
+     // Eight covers one full 2x2 impact with two Necromancers.
+     // Larger simultaneous batches must reject the whole search on overflow.
+     std::array<Reaction, 8> queue{};
+--- a/moves.cpp
++++ b/moves.cpp
+@@ -106,6 +106,7 @@
+         }
+         [[fallthrough]];
+     }
++    case Type::wraith:
+     case Type::quarterly:
+     case Type::arakne:
+     case Type::classic:
+@@ -134,7 +135,14 @@
+         if (castle(b, p, 0) && move(square(r, 2))) return true;
+         if (castle(b, p, 7) && move(square(r, 6))) return true;
+         if (!b.cooldowns_disabled && (p.cooldown || p.reset_pending)) return false;
+-        if (type == Type::slime) {
++        if (type == Type::wraith) {
++            const Id blocked = b.pursuit.protected_target(p.side);
++            for (Square sq = 0; sq < 64; ++sq) {
++                const Piece *target = b.at(sq);
++                if (target && target->hp && target->side != p.side && target->id != blocked &&
++                    ability(sq)) return true;
++            }
++        } else if (type == Type::slime) {
+             for (int x = r-1; x <= r+1; ++x)
+                 for (int y = c-1; y <= c+1; ++y) {
+                     if (!inside(x,y)) continue;
+--- a/codec.hpp
++++ b/codec.hpp
+@@ -10,6 +10,7 @@
+ // request. Index zero encodes an absent history ID.
+ struct Snapshot {
+     Board board;
++    bool include_order = false; // optional diagnostic field, never a play input
+     std::vector<std::string> names{""};
+     Id lookup(const std::string &name) const;
+     Id intern(const std::string &name);
+--- a/codec.cpp
++++ b/codec.cpp
+@@ -10,7 +10,7 @@
+ namespace {
+ constexpr const char *types[] = {"pawn", "bone_pawn", "knight", "bishop", "rook", "queen",
+                                  "classic_king", "cannon_king", "necromancer_king", "arakne_king", "quarterly_initiative_king",
+-                                 "slime_king", "slime_pawn"};
++                                 "slime_king", "slime_pawn", "wraith_king"};
+ constexpr const char *streams[] = {"archer_volley", "lunacy", "wraith_curse_mark"};
+ constexpr const char *results[] = {"", "white", "black", "draw"};
+ 
+@@ -127,6 +127,10 @@
+     int kings[2]{};
+     for (int i = 0; i < count; ++i) {
+         decoded[i] = read_piece(s, units.item(i));
++        if (decoded[i].type == Type::wraith) {
++            require(decoded[i].hp, "dead Wraith King");
++            b.pursuit.sources[static_cast<int>(decoded[i].side)] = decoded[i].id;
++        }
+         if (king(decoded[i].type)) ++kings[static_cast<int>(decoded[i].side)];
+         require(decoded[i].id == i + 1, "duplicate piece ID");
+     }
+@@ -157,23 +161,75 @@
+     }
+ }
+ 
++Id unique_id(Snapshot &s, View item) {
++    const auto name = item["id"].text();
++    require(!s.lookup(name), "duplicate effect or entity ID");
++    return s.intern(name);
++}
++
++void check_source(const Snapshot &s, View item, Side owner) {
++    const Id source = s.board.pursuit.source(owner);
++    require(source && s.lookup(item["source_piece_id"].text()) == source, "invalid Wraith source");
++}
++
++void read_marks(Snapshot &s, View marks) {
++    auto &p = s.board.pursuit;
++    const int count = marks.size();
++    require(count <= 64, "too many marks");
++    for (int i = 0; i < count; ++i) {
++        const auto m = marks.item(i);
++        m.fields(6);
++        require(m["type"].text() == "cursed_mark", "unsupported tile effect");
++        m["custom"].fields(0);
++        const Side owner = m["owner_color"].side();
++        check_source(s,m,owner);
++        const Square at = m["coordinate"].coordinate();
++        require(!p.marks[at], "multiple marks on one square");
++        p.marks[at] = unique_id(s,m);
++        if (owner == Side::black) p.black_marks |= std::uint64_t{1} << at;
++    }
++}
++
+ void read_effects(Snapshot &s, View entities) {
+     Board &b = s.board;
++    auto &p = b.pursuit;
+     const int count = entities.size();
+-    require(count <= static_cast<int>(b.mortars.size()), "too many mortars");
++    require(count <= static_cast<int>(b.mortars.size() + p.shots.size()), "too many entities");
++    int owned[2]{};
+     for (int i = 0; i < count; ++i) {
+         const auto e = entities.item(i);
+         e.fields(7);
++        const Side owner = e["owner_color"].side();
++        const Square at = e["coordinate"].coordinate();
++        const Id id = unique_id(s,e);
++        e["custom"].fields(1);
++        if (e["type"].text() == "wraith") {
++            check_source(s,e,owner);
++            require(++owned[static_cast<int>(owner)] <= 2, "too many pursuits");
++            const Id target = s.lookup(e["target_piece_id"].text());
++            const Piece *unit = b.find(target);
++            if (!unit && target) for (const auto &cargo : b.stored)
++                if (cargo.piece.id == target) unit = &cargo.piece;
++            require(unit && unit->hp && unit->side != owner, "invalid Wraith target");
++            for (int k = 0; k < p.count; ++k)
++                require(target != p.shots[k].target, "duplicate Wraith target");
++            auto &shot = p.shots[p.count++];
++            shot.id = id;
++            shot.owner = owner;
++            shot.at = at;
++            shot.target = target;
++            shot.due = e["custom"]["next_move_turn"].number(1);
++            shot.mortars_before = b.mortar_count;
++            continue;
++        }
+         require(e["type"].text() == "arc_mortar" && e["source_piece_id"].text().empty() &&
+                 e["target_piece_id"].text().empty(), "unsupported entity");
++        require(b.mortar_count < b.mortars.size(), "too many mortars");
+         Mortar &m = b.mortars[b.mortar_count++];
+-        const auto name = e["id"].text();
+-        require(!s.lookup(name), "duplicate entity ID");
+-        m.id = s.intern(name);
+-        m.owner = e["owner_color"].side();
+-        m.anchor = e["coordinate"].coordinate();
++        m.id = id;
++        m.owner = owner;
++        m.anchor = at;
+         require(row(m.anchor) < 7 && col(m.anchor) < 7, "invalid mortar anchor");
+-        e["custom"].fields(1);
+         m.landing = e["custom"]["landing_turn"].number(1);
+     }
+ }
+@@ -364,7 +420,15 @@
+ 
+ void read_detail(Snapshot &s, View d) {
+     Board &b = s.board;
+-    d.fields(12);
++    s.include_order = cJSON_GetObjectItemCaseSensitive(d.ptr, "entity_order") != nullptr;
++    d.fields(s.include_order ? 13 : 12);
++    if (s.include_order) {
++        const auto order = d["entity_order"], entities = d["position"]["autonomous_entities"];
++        require(order.size() == entities.size(), "invalid entity order size");
++        for (int i = 0; i < order.size(); ++i)
++            require(order.item(i).text() == entities.item(i)["id"].text(), "inconsistent entity order");
++    }
++    require(!b.pursuit.present() || cJSON_IsNull(d["choice"].ptr), "unsupported Wraith prompt");
+     d["fool"].fields(0);
+     zero_pair(d["socratic_turns"]);
+     require(d["socratic"].text().empty() && d["victory"].text().empty(),
+@@ -442,8 +506,8 @@
+         const auto parsed = std::from_chars(text.data(), end, value);
+         require(parsed.ec == std::errc{} && parsed.ptr == end && std::to_string(value) == text, "invalid RNG");
+     }
+-    require(v["tile_effects"].size() == 0, "unsupported tile effects");
+     read_pieces(s, v["pieces"], detailed ? &root : nullptr);
++    read_marks(s, v["tile_effects"]);
+     read_effects(s, v["autonomous_entities"]);
+     // Canonical public positions have already reserved all live ID suffixes.
+     // A stale counter could cause a collision after promotion or summoning.
+@@ -612,18 +676,44 @@
+     auto lost = array();
+     for (int i = 0; i < b.defeats; ++i) append(lost, color(b.defeated[i]));
+     auto entities = array();
+-    // The position codec sorts IDs lexically (entity_1000 precedes entity_999).
+-    // Never sort the board itself, as impacts follow insertion order.
++    const auto &p = b.pursuit;
++    // The public codec sorts only when there are no Wraith projectiles.
++    // Preserve the private board order for simultaneous impacts.
+     auto sorted = b.mortars;
+-    std::sort(sorted.begin(), sorted.begin() + b.mortar_count,
+-              [&](const Mortar &a, const Mortar &b) { return s.names.at(a.id) < s.names.at(b.id); });
+-    for (int i = 0; i < b.mortar_count; ++i) {
++    if (!p.count) std::sort(sorted.begin(), sorted.begin() + b.mortar_count,
++        [&](const Mortar &a, const Mortar &b) { return s.names.at(a.id) < s.names.at(b.id); });
++    int j = 0;
++    for (int i = 0; i <= b.mortar_count; ++i) {
++        while (j < p.count && p.shots[j].mortars_before == i) {
++            const auto &w = p.shots[j++];
++            append(entities, object({{"type", str("wraith")}, {"id", str(s.names.at(w.id))},
++                {"coordinate", coordinate(w.at)}, {"owner_color", color(w.owner)},
++                {"source_piece_id", str(s.names.at(p.source(w.owner)))},
++                {"target_piece_id", str(s.names.at(w.target))},
++                {"custom", object({{"next_move_turn", num(w.due)}})}}));
++        }
++        if (i == b.mortar_count) break;
+         const Mortar &m = sorted[i];
+         append(entities, object({{"type", str("arc_mortar")}, {"id", str(s.names.at(m.id))},
+             {"coordinate", coordinate(m.anchor)}, {"owner_color", color(m.owner)},
+             {"source_piece_id", str("")}, {"target_piece_id", str("")},
+             {"custom", object({{"landing_turn", num(m.landing)}})}}));
+     }
++    auto marks = array();
++    if (p.present()) {
++        std::array<Square,64> squares{};
++        int count = 0;
++        for (Square sq = 0; sq < 64; ++sq) if (p.marks[sq]) squares[count++] = sq;
++        std::sort(squares.begin(), squares.begin()+count,
++            [&](Square a, Square b) { return s.names.at(p.marks[a]) < s.names.at(p.marks[b]); });
++        for (int i = 0; i < count; ++i) {
++            const auto at = squares[i];
++            const Side owner = (p.black_marks >> at) & 1 ? Side::black : Side::white;
++            append(marks, object({{"type", str("cursed_mark")}, {"id", str(s.names.at(p.marks[at]))},
++                {"coordinate", coordinate(at)}, {"owner_color", color(owner)},
++                {"source_piece_id", str(s.names.at(p.source(owner)))}, {"custom", object()}}));
++        }
++    }
+     auto rng = object();
+     for (int i = 0; i < 3; ++i) cJSON_AddItemToObject(rng, streams[i], str(std::to_string(b.streams[i])));
+     return object({{"schema", str("crpg_chess_position")}, {"version", num(5)},
+@@ -634,7 +724,7 @@
+                            {"result", str(results[static_cast<int>(b.result)])}})},
+         {"rules", object({{"active_ability_cooldowns_disabled", flag(b.cooldowns_disabled)}})},
+         {"lunacy", object({{"white", num(0)}, {"black", num(0)}, {"socratic_turns", zeroes()}})},
+-        {"autonomous_entities", entities}, {"tile_effects", array()}, {"random_states", rng}});
++        {"autonomous_entities", entities}, {"tile_effects", marks}, {"random_states", rng}});
+ }
+ } // namespace
+ 
+@@ -655,10 +745,21 @@
+         append(q, coordinate(r.event));
+         append(queue, q);
+     }
+-    return Document(object({{"position", position(s)}, {"piece_order", order}, {"last_move", history(s, true)},
++    Document result(object({{"position", position(s)}, {"piece_order", order}, {"last_move", history(s, true)},
+         {"choice", prompt(s, context)}, {"context", context}, {"sequence", num(b.sequence)},
+         {"queue", queue}, {"passes", num(b.passes)}, {"fool", object()}, {"socratic", str("")},
+         {"socratic_turns", zeroes()}, {"victory", str("")}}), cJSON_Delete);
++    if (s.include_order) {
++        auto ids = array();
++        int j = 0;
++        for (int i = 0; i <= b.mortar_count; ++i) {
++            while (j < b.pursuit.count && b.pursuit.shots[j].mortars_before == i)
++                append(ids, str(s.names.at(b.pursuit.shots[j++].id)));
++            if (i < b.mortar_count) append(ids, str(s.names.at(b.mortars[i].id)));
++        }
++        cJSON_AddItemToObject(result.get(), "entity_order", ids);
++    }
++    return result;
+ }
+ 
+ Document descriptors(const Snapshot &s, const Actions &actions) {
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -606,6 +606,11 @@
+     if (events) events->clear();
+     Step out{parent};
+     if (!valid(parent, cmd)) return out;
++    // Legal generation is available before pursuit and contact are implemented.
++    if (parent.pursuit.present()) {
++        out.status = Status::unsupported;
++        return out;
++    }
+     try {
+         Resolver{out.state, supply, events}.apply(cmd);
+         out.status = out.state.choice.kind == Prompt::none ? Status::completed : Status::pending;
+--- a/search.cpp
++++ b/search.cpp
+@@ -232,6 +232,8 @@
+ 
+     void run() {
+         const auto begin = Clock::now();
++        // A deadline or zero work can otherwise return an unsearched fallback.
++        if (root.pursuit.present()) throw Stop::unsupported;
+         if (limits.depth < 1 || limits.depth > max_depth || limits.work < -1) throw Stop::unsupported;
+         generate(root,legal);
+         if (legal.empty()) throw Stop::unsupported;
+--- a/search_checks.cpp
++++ b/search_checks.cpp
+@@ -13,6 +13,7 @@
+ Document judgment(const cJSON *item) {
+     const auto s = decode(field(item,"state"),true);
+     const Board &b = s.board;
++    if (b.pursuit.present()) throw std::invalid_argument("Wraith evaluation unavailable");
+     auto scores = list(), squares = list(), ranked = list(), candidates = list(), values = list();
+     for (Side color : {Side::white, Side::black})
+         for (int ply : {0,3,4}) add(scores,number(evaluate(b,color,ply)));

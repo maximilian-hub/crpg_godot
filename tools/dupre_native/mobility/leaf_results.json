@@ -1,0 +1,1925 @@
+{
+  "advance": false,
+  "failed": [
+    "fresh.3",
+    "fresh.4",
+    "children.4",
+    "holdout.4",
+    "holdout.defense"
+  ],
+  "panels": {
+    "fresh": {
+      "3": {
+        "totals": {
+          "positions": 28,
+          "multiple": 17,
+          "changed": 11,
+          "sides": {
+            "white": 14,
+            "black": 14
+          },
+          "old": {
+            "hits": 16,
+            "gap": 130
+          },
+          "new": {
+            "hits": 17,
+            "gap": 120
+          },
+          "gains": 3,
+          "losses": 2,
+          "lost_hits": 2
+        },
+        "changes": [
+          {
+            "before": "b8c6",
+            "after": "e7e5",
+            "leaders": 20,
+            "id": "edge_b",
+            "side": "black",
+            "old_gap": 10,
+            "new_gap": 0
+          },
+          {
+            "before": "c1f4",
+            "after": "c1g5",
+            "leaders": 2,
+            "id": "central_w",
+            "side": "white",
+            "old_gap": 10,
+            "new_gap": 0
+          },
+          {
+            "before": "b8c6",
+            "after": "e7e5",
+            "leaders": 19,
+            "id": "english_b",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "c8f5",
+            "after": "c8g4",
+            "leaders": 3,
+            "id": "reti_b",
+            "side": "black",
+            "old_gap": 10,
+            "new_gap": 0
+          },
+          {
+            "before": "f3g5",
+            "after": "d1a4",
+            "leaders": 4,
+            "id": "hedgehog_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "c4b5",
+            "after": "c4d5",
+            "leaders": 4,
+            "id": "evans_w",
+            "side": "white",
+            "old_gap": 10,
+            "new_gap": 10
+          },
+          {
+            "before": "f3e1",
+            "after": "f3e5",
+            "leaders": 6,
+            "id": "wings_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "f3e1",
+            "after": "b1c3",
+            "leaders": 22,
+            "id": "quiet_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "d1b3",
+            "after": "d1a4",
+            "leaders": 2,
+            "id": "space_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "c4d5",
+            "after": "d1a4",
+            "leaders": 2,
+            "id": "tension_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 10
+          },
+          {
+            "before": "d8b6",
+            "after": "c6b4",
+            "leaders": 4,
+            "id": "center_b",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 10
+          }
+        ],
+        "decisions": "415f5780feba04921cebe72d471b081628ea5315c4c8c33b9d5970be07cbca99"
+      },
+      "4": {
+        "totals": {
+          "positions": 28,
+          "multiple": 25,
+          "changed": 20,
+          "sides": {
+            "white": 14,
+            "black": 14
+          },
+          "old": {
+            "hits": 17,
+            "gap": 130
+          },
+          "new": {
+            "hits": 15,
+            "gap": 150
+          },
+          "gains": 2,
+          "losses": 4,
+          "lost_hits": 3
+        },
+        "changes": [
+          {
+            "before": "c2c3",
+            "after": "c2c4",
+            "leaders": 2,
+            "id": "closed_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "d4d5",
+            "after": "c1f4",
+            "leaders": 26,
+            "id": "central_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 10
+          },
+          {
+            "before": "b8c6",
+            "after": "e7e6",
+            "leaders": 17,
+            "id": "english_b",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "c2c3",
+            "after": "e2e3",
+            "leaders": 3,
+            "id": "fianchetto_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "b8c6",
+            "after": "c8f5",
+            "leaders": 25,
+            "id": "reti_b",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 10
+          },
+          {
+            "before": "f3g1",
+            "after": "d2d3",
+            "leaders": 22,
+            "id": "hedgehog_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "d5c4",
+            "after": "b8c6",
+            "leaders": 13,
+            "id": "queens_b",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "d4d5",
+            "after": "f1b5",
+            "leaders": 32,
+            "id": "pirc_w",
+            "side": "white",
+            "old_gap": 10,
+            "new_gap": 20
+          },
+          {
+            "before": "e4e5",
+            "after": "f1b5",
+            "leaders": 2,
+            "id": "scotch_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "e8e7",
+            "after": "a7a6",
+            "leaders": 2,
+            "id": "spanish_b",
+            "side": "black",
+            "old_gap": 20,
+            "new_gap": 10
+          },
+          {
+            "before": "a2a3",
+            "after": "f1b5",
+            "leaders": 3,
+            "id": "four_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "c4b5",
+            "after": "c1a3",
+            "leaders": 4,
+            "id": "evans_w",
+            "side": "white",
+            "old_gap": 10,
+            "new_gap": 10
+          },
+          {
+            "before": "c4d5",
+            "after": "d1a4",
+            "leaders": 7,
+            "id": "slav_w",
+            "side": "white",
+            "old_gap": 10,
+            "new_gap": 10
+          },
+          {
+            "before": "c4c5",
+            "after": "c1g5",
+            "leaders": 33,
+            "id": "indian_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "f3e1",
+            "after": "d2d3",
+            "leaders": 23,
+            "id": "wings_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "d3e2",
+            "after": "g2g3",
+            "leaders": 18,
+            "id": "quiet_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "a2a3",
+            "after": "e2e3",
+            "leaders": 6,
+            "id": "space_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "b8c6",
+            "after": "e7e6",
+            "leaders": 17,
+            "id": "wing_b",
+            "side": "black",
+            "old_gap": 10,
+            "new_gap": 0
+          },
+          {
+            "before": "c4d5",
+            "after": "c4c5",
+            "leaders": 10,
+            "id": "tension_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "a7a6",
+            "after": "c6d4",
+            "leaders": 2,
+            "id": "center_b",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 10
+          }
+        ],
+        "decisions": "62625a636b0c81e04956f24aa30a0160f6127beb165f883ba0424b6224315a48"
+      },
+      "5": {
+        "totals": {
+          "positions": 28,
+          "multiple": 22,
+          "changed": 16,
+          "sides": {
+            "white": 14,
+            "black": 14
+          }
+        },
+        "changes": [
+          {
+            "before": "c2c3",
+            "after": "b1a3",
+            "leaders": 8,
+            "id": "closed_w",
+            "side": "white"
+          },
+          {
+            "before": "b7b6",
+            "after": "e7e6",
+            "leaders": 6,
+            "id": "edge_b",
+            "side": "black"
+          },
+          {
+            "before": "d4d5",
+            "after": "b1c3",
+            "leaders": 8,
+            "id": "central_w",
+            "side": "white"
+          },
+          {
+            "before": "b8c6",
+            "after": "e7e6",
+            "leaders": 8,
+            "id": "english_b",
+            "side": "black"
+          },
+          {
+            "before": "a2a3",
+            "after": "e2e4",
+            "leaders": 14,
+            "id": "fianchetto_w",
+            "side": "white"
+          },
+          {
+            "before": "f3g1",
+            "after": "d2d4",
+            "leaders": 16,
+            "id": "hedgehog_w",
+            "side": "white"
+          },
+          {
+            "before": "d5c4",
+            "after": "e7e5",
+            "leaders": 8,
+            "id": "queens_b",
+            "side": "black"
+          },
+          {
+            "before": "b8d7",
+            "after": "c8d7",
+            "leaders": 5,
+            "id": "french_b",
+            "side": "black"
+          },
+          {
+            "before": "c3b1",
+            "after": "f1c4",
+            "leaders": 19,
+            "id": "four_w",
+            "side": "white"
+          },
+          {
+            "before": "c4c5",
+            "after": "c1g5",
+            "leaders": 27,
+            "id": "indian_w",
+            "side": "white"
+          },
+          {
+            "before": "f3e1",
+            "after": "d2d3",
+            "leaders": 19,
+            "id": "wings_w",
+            "side": "white"
+          },
+          {
+            "before": "d3b5",
+            "after": "b1c3",
+            "leaders": 24,
+            "id": "quiet_w",
+            "side": "white"
+          },
+          {
+            "before": "a2a3",
+            "after": "g2g3",
+            "leaders": 14,
+            "id": "space_w",
+            "side": "white"
+          },
+          {
+            "before": "b8a6",
+            "after": "e7e5",
+            "leaders": 6,
+            "id": "wing_b",
+            "side": "black"
+          },
+          {
+            "before": "c4d5",
+            "after": "c4c5",
+            "leaders": 6,
+            "id": "tension_w",
+            "side": "white"
+          },
+          {
+            "before": "d8c7",
+            "after": "d7d5",
+            "leaders": 13,
+            "id": "center_b",
+            "side": "black"
+          }
+        ],
+        "decisions": "0c3ee84adeb49132b5524c015f13b3545165cff2de03ecc99153dc7875ee750c"
+      }
+    },
+    "children": {
+      "3": {
+        "totals": {
+          "positions": 63,
+          "multiple": 46,
+          "changed": 5,
+          "sides": {
+            "black": 34,
+            "white": 29
+          },
+          "old": {
+            "hits": 52,
+            "gap": 190
+          },
+          "new": {
+            "hits": 53,
+            "gap": 170
+          },
+          "gains": 1,
+          "losses": 0,
+          "lost_hits": 0
+        },
+        "changes": [
+          {
+            "before": "a7f2",
+            "after": "c8g4",
+            "leaders": 23,
+            "id": "italian.c1g5",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "a7f2",
+            "after": "c8g4",
+            "leaders": 3,
+            "id": "italian.g1h1",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "c4b3",
+            "after": "d1c2",
+            "leaders": 7,
+            "id": "gambit.d8b6",
+            "side": "white",
+            "old_gap": 20,
+            "new_gap": 20
+          },
+          {
+            "before": "g5f6",
+            "after": "d4c5",
+            "leaders": 26,
+            "id": "gambit.d7c5",
+            "side": "white",
+            "old_gap": 20,
+            "new_gap": 0
+          },
+          {
+            "before": "g5f6",
+            "after": "g5h4",
+            "leaders": 4,
+            "id": "gambit.h7h6",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          }
+        ],
+        "decisions": "b9497d4852ad6df7fc7c4e5719796412f4711417f57da99d6a5de03a16f5400c"
+      },
+      "4": {
+        "totals": {
+          "positions": 63,
+          "multiple": 38,
+          "changed": 13,
+          "sides": {
+            "black": 34,
+            "white": 29
+          },
+          "old": {
+            "hits": 50,
+            "gap": 200
+          },
+          "new": {
+            "hits": 50,
+            "gap": 190
+          },
+          "gains": 4,
+          "losses": 3,
+          "lost_hits": 3
+        },
+        "changes": [
+          {
+            "before": "c8g4",
+            "after": "c6a5",
+            "leaders": 2,
+            "id": "italian.b3c4",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "f6d5",
+            "after": "c8g4",
+            "leaders": 7,
+            "id": "italian.b3d5",
+            "side": "black",
+            "old_gap": 10,
+            "new_gap": 0
+          },
+          {
+            "before": "f8f7",
+            "after": "g8f7",
+            "leaders": 2,
+            "id": "italian.b3f7",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "c8g4",
+            "after": "c6d4",
+            "leaders": 2,
+            "id": "italian.c3c4",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 10
+          },
+          {
+            "before": "e5d4",
+            "after": "c6a5",
+            "leaders": 3,
+            "id": "italian.d3d4",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 10
+          },
+          {
+            "before": "c8e6",
+            "after": "d6d5",
+            "leaders": 4,
+            "id": "italian.f3g5",
+            "side": "black",
+            "old_gap": 30,
+            "new_gap": 10
+          },
+          {
+            "before": "a7f2",
+            "after": "c8g4",
+            "leaders": 19,
+            "id": "italian.c1g5",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "c8e6",
+            "after": "c8g4",
+            "leaders": 4,
+            "id": "italian.d1d2",
+            "side": "black",
+            "old_gap": 10,
+            "new_gap": 0
+          },
+          {
+            "before": "c8e6",
+            "after": "c8g4",
+            "leaders": 4,
+            "id": "italian.d1c2",
+            "side": "black",
+            "old_gap": 10,
+            "new_gap": 0
+          },
+          {
+            "before": "c3b1",
+            "after": "f3d2",
+            "leaders": 10,
+            "id": "gambit.d8e8",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "c3b1",
+            "after": "a2a3",
+            "leaders": 9,
+            "id": "gambit.a7a5",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "c3b1",
+            "after": "a2a3",
+            "leaders": 10,
+            "id": "gambit.b7b6",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "d4e5",
+            "after": "f3e5",
+            "leaders": 2,
+            "id": "gambit.d7e5",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 20
+          }
+        ],
+        "decisions": "625e118234057c6ec7fda4206d779e5c957374c030ccfab99cc608430d908de2"
+      },
+      "5": {
+        "totals": {
+          "positions": 63,
+          "multiple": 48,
+          "changed": 34,
+          "sides": {
+            "black": 34,
+            "white": 29
+          }
+        },
+        "changes": [
+          {
+            "before": "c8g4",
+            "after": "b7b5",
+            "leaders": 2,
+            "id": "italian.b3a4",
+            "side": "black"
+          },
+          {
+            "before": "c8g4",
+            "after": "b7b5",
+            "leaders": 4,
+            "id": "italian.b3c4",
+            "side": "black"
+          },
+          {
+            "before": "f8f7",
+            "after": "g8f7",
+            "leaders": 2,
+            "id": "italian.b3f7",
+            "side": "black"
+          },
+          {
+            "before": "c8g4",
+            "after": "c6a5",
+            "leaders": 3,
+            "id": "italian.a2a3",
+            "side": "black"
+          },
+          {
+            "before": "c8g4",
+            "after": "c6a5",
+            "leaders": 3,
+            "id": "italian.a2a4",
+            "side": "black"
+          },
+          {
+            "before": "c8g4",
+            "after": "c6a5",
+            "leaders": 3,
+            "id": "italian.g2g3",
+            "side": "black"
+          },
+          {
+            "before": "c8g4",
+            "after": "f6g4",
+            "leaders": 2,
+            "id": "italian.g2g4",
+            "side": "black"
+          },
+          {
+            "before": "c8e6",
+            "after": "c6a5",
+            "leaders": 8,
+            "id": "italian.h2h3",
+            "side": "black"
+          },
+          {
+            "before": "c8g4",
+            "after": "c6a5",
+            "leaders": 3,
+            "id": "italian.h2h4",
+            "side": "black"
+          },
+          {
+            "before": "c8g4",
+            "after": "c6a5",
+            "leaders": 3,
+            "id": "italian.b1a3",
+            "side": "black"
+          },
+          {
+            "before": "a8b8",
+            "after": "c8d7",
+            "leaders": 14,
+            "id": "italian.b1d2",
+            "side": "black"
+          },
+          {
+            "before": "c8g4",
+            "after": "f6g4",
+            "leaders": 3,
+            "id": "italian.c1d2",
+            "side": "black"
+          },
+          {
+            "before": "a7f2",
+            "after": "h7h6",
+            "leaders": 3,
+            "id": "italian.c1g5",
+            "side": "black"
+          },
+          {
+            "before": "c8g4",
+            "after": "c6a5",
+            "leaders": 3,
+            "id": "italian.d1e2",
+            "side": "black"
+          },
+          {
+            "before": "c8g4",
+            "after": "c6a5",
+            "leaders": 3,
+            "id": "italian.e1f1",
+            "side": "black"
+          },
+          {
+            "before": "c8e6",
+            "after": "f6g4",
+            "leaders": 8,
+            "id": "italian.g1f1",
+            "side": "black"
+          },
+          {
+            "before": "a7f2",
+            "after": "c8g4",
+            "leaders": 4,
+            "id": "italian.g1h1",
+            "side": "black"
+          },
+          {
+            "before": "g5f4",
+            "after": "d1a4",
+            "leaders": 2,
+            "id": "gambit.a8b8",
+            "side": "white"
+          },
+          {
+            "before": "g5f6",
+            "after": "c4d3",
+            "leaders": 34,
+            "id": "gambit.d8e8",
+            "side": "white"
+          },
+          {
+            "before": "g5f6",
+            "after": "a2a3",
+            "leaders": 37,
+            "id": "gambit.d8c7",
+            "side": "white"
+          },
+          {
+            "before": "c3a4",
+            "after": "d1b3",
+            "leaders": 2,
+            "id": "gambit.d8b6",
+            "side": "white"
+          },
+          {
+            "before": "c4d3",
+            "after": "a2a3",
+            "leaders": 4,
+            "id": "gambit.d8a5",
+            "side": "white"
+          },
+          {
+            "before": "g5f6",
+            "after": "c4d3",
+            "leaders": 34,
+            "id": "gambit.f8e8",
+            "side": "white"
+          },
+          {
+            "before": "g5f6",
+            "after": "d1d3",
+            "leaders": 34,
+            "id": "gambit.g8h8",
+            "side": "white"
+          },
+          {
+            "before": "g5f6",
+            "after": "c4d3",
+            "leaders": 37,
+            "id": "gambit.a7a6",
+            "side": "white"
+          },
+          {
+            "before": "g5f6",
+            "after": "c4d3",
+            "leaders": 33,
+            "id": "gambit.a7a5",
+            "side": "white"
+          },
+          {
+            "before": "g5f6",
+            "after": "c4d3",
+            "leaders": 34,
+            "id": "gambit.b7b6",
+            "side": "white"
+          },
+          {
+            "before": "c4b5",
+            "after": "c4d3",
+            "leaders": 12,
+            "id": "gambit.b7b5",
+            "side": "white"
+          },
+          {
+            "before": "g5f6",
+            "after": "f3e5",
+            "leaders": 36,
+            "id": "gambit.d7b8",
+            "side": "white"
+          },
+          {
+            "before": "g5f6",
+            "after": "d4d5",
+            "leaders": 37,
+            "id": "gambit.e7d6",
+            "side": "white"
+          },
+          {
+            "before": "g5f6",
+            "after": "b2a3",
+            "leaders": 2,
+            "id": "gambit.e7a3",
+            "side": "white"
+          },
+          {
+            "before": "g5f6",
+            "after": "f3d2",
+            "leaders": 34,
+            "id": "gambit.h7h5",
+            "side": "white"
+          },
+          {
+            "before": "g5e7",
+            "after": "f3d2",
+            "leaders": 5,
+            "id": "gambit.f6g4",
+            "side": "white"
+          },
+          {
+            "before": "f3g1",
+            "after": "f3d2",
+            "leaders": 2,
+            "id": "gambit.f6h5",
+            "side": "white"
+          }
+        ],
+        "decisions": "e163d45aee77f7e6d2db480822ede3bbc9cf6cbacced42e6a722d6f426da63a2"
+      }
+    },
+    "parents": {
+      "5": {
+        "totals": {
+          "positions": 2,
+          "multiple": 2,
+          "changed": 0,
+          "sides": {
+            "white": 1,
+            "black": 1
+          },
+          "old": {
+            "hits": 1,
+            "gap": 10
+          },
+          "new": {
+            "hits": 1,
+            "gap": 10
+          },
+          "gains": 0,
+          "losses": 0,
+          "lost_hits": 0
+        },
+        "changes": [],
+        "decisions": "4fb0f247821a86b0eeb4cb6968b1d0d1d60f803b5c2579b979d94dee0d83bfed"
+      }
+    },
+    "classic_king": {
+      "5": {
+        "totals": {
+          "positions": 16,
+          "multiple": 15,
+          "changed": 14,
+          "sides": {
+            "white": 8,
+            "black": 8
+          }
+        },
+        "changes": [
+          {
+            "before": "b2b3",
+            "after": "e2e3",
+            "leaders": 8,
+            "id": "classic_king.0",
+            "side": "white"
+          },
+          {
+            "before": "b8c6",
+            "after": "e7e6",
+            "leaders": 5,
+            "id": "classic_king.1",
+            "side": "black"
+          },
+          {
+            "before": "a2a3",
+            "after": "e2e3",
+            "leaders": 13,
+            "id": "classic_king.2",
+            "side": "white"
+          },
+          {
+            "before": "g8f6",
+            "after": "e7e6",
+            "leaders": 7,
+            "id": "classic_king.3",
+            "side": "black"
+          },
+          {
+            "before": "a3a4",
+            "after": "c1b2",
+            "leaders": 14,
+            "id": "classic_king.6",
+            "side": "white"
+          },
+          {
+            "before": "f8c5",
+            "after": "f6e4",
+            "leaders": 7,
+            "id": "classic_king.7",
+            "side": "black"
+          },
+          {
+            "before": "a4a5",
+            "after": "c1b2",
+            "leaders": 11,
+            "id": "classic_king.8",
+            "side": "white"
+          },
+          {
+            "before": "a8b8",
+            "after": "f6e4",
+            "leaders": 22,
+            "id": "classic_king.9",
+            "side": "black"
+          },
+          {
+            "before": "c2c3",
+            "after": "c1b2",
+            "leaders": 10,
+            "id": "classic_king.10",
+            "side": "white"
+          },
+          {
+            "before": "b8a8",
+            "after": "f6d5",
+            "leaders": 17,
+            "id": "classic_king.11",
+            "side": "black"
+          },
+          {
+            "before": "c3c4",
+            "after": "d1f3",
+            "leaders": 13,
+            "id": "classic_king.12",
+            "side": "white"
+          },
+          {
+            "before": "a8b8",
+            "after": "c5b4",
+            "leaders": 22,
+            "id": "classic_king.13",
+            "side": "black"
+          },
+          {
+            "before": "g2g3",
+            "after": "c1b2",
+            "leaders": 7,
+            "id": "classic_king.14",
+            "side": "white"
+          },
+          {
+            "before": "b8a8",
+            "after": "c5b4",
+            "leaders": 22,
+            "id": "classic_king.15",
+            "side": "black"
+          }
+        ],
+        "decisions": "d25f6e36556073eae0c258bfbd5fb6bd965ae7b02571e807839a50689684c36e"
+      }
+    },
+    "quarterly_initiative_king": {
+      "5": {
+        "totals": {
+          "positions": 16,
+          "multiple": 10,
+          "changed": 7,
+          "sides": {
+            "white": 8,
+            "black": 8
+          }
+        },
+        "changes": [
+          {
+            "before": "b2b3",
+            "after": "e2e3",
+            "leaders": 8,
+            "id": "quarterly_initiative_king.0",
+            "side": "white"
+          },
+          {
+            "before": "b8c6",
+            "after": "e7e6",
+            "leaders": 5,
+            "id": "quarterly_initiative_king.1",
+            "side": "black"
+          },
+          {
+            "before": "a2a3",
+            "after": "e2e3",
+            "leaders": 13,
+            "id": "quarterly_initiative_king.2",
+            "side": "white"
+          },
+          {
+            "before": "g8f6",
+            "after": "e7e6",
+            "leaders": 7,
+            "id": "quarterly_initiative_king.3",
+            "side": "black"
+          },
+          {
+            "before": "a7a6",
+            "after": "f6e4",
+            "leaders": 7,
+            "id": "quarterly_initiative_king.5",
+            "side": "black"
+          },
+          {
+            "before": "@e8e7",
+            "after": "@e8a6",
+            "leaders": 3,
+            "id": "quarterly_initiative_king.7",
+            "side": "black"
+          },
+          {
+            "before": "a8a7",
+            "after": "e7e5",
+            "leaders": 16,
+            "id": "quarterly_initiative_king.9",
+            "side": "black"
+          }
+        ],
+        "decisions": "460dc76b25341947f61330ccf478390b95333d05ab5b3c99c6c02d8389268b45"
+      }
+    },
+    "holdout": {
+      "3": {
+        "totals": {
+          "positions": 16,
+          "multiple": 14,
+          "changed": 6,
+          "sides": {
+            "white": 8,
+            "black": 8
+          },
+          "old": {
+            "hits": 9,
+            "gap": 90
+          },
+          "new": {
+            "hits": 11,
+            "gap": 60
+          },
+          "gains": 3,
+          "losses": 0,
+          "lost_hits": 0
+        },
+        "changes": [
+          {
+            "before": "b4b5",
+            "after": "c1b2",
+            "leaders": 6,
+            "id": "flank_w",
+            "side": "white",
+            "old_gap": 10,
+            "new_gap": 0
+          },
+          {
+            "before": "c3d5",
+            "after": "f1b5",
+            "leaders": 3,
+            "id": "vienna_w",
+            "side": "white",
+            "old_gap": 20,
+            "new_gap": 10
+          },
+          {
+            "before": "c8f5",
+            "after": "c8g4",
+            "leaders": 3,
+            "id": "birds_b",
+            "side": "black",
+            "old_gap": 10,
+            "new_gap": 0
+          },
+          {
+            "before": "c4c5",
+            "after": "c1f4",
+            "leaders": 23,
+            "id": "nimzo_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "f3e1",
+            "after": "f3d4",
+            "leaders": 6,
+            "id": "buildup_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "a2a3",
+            "after": "g2d5",
+            "leaders": 16,
+            "id": "diagonal_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          }
+        ],
+        "decisions": "2ea1bcd0ddf843c647185df4091dd64f2752f5df5a1fa5d93e6e3d6b3ba46a0f"
+      },
+      "4": {
+        "totals": {
+          "positions": 16,
+          "multiple": 14,
+          "changed": 6,
+          "sides": {
+            "white": 8,
+            "black": 8
+          },
+          "old": {
+            "hits": 10,
+            "gap": 80
+          },
+          "new": {
+            "hits": 10,
+            "gap": 80
+          },
+          "gains": 1,
+          "losses": 1,
+          "lost_hits": 1
+        },
+        "changes": [
+          {
+            "before": "c7c6",
+            "after": "e7e6",
+            "leaders": 2,
+            "id": "dutch_b",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "d4d5",
+            "after": "d4a4",
+            "leaders": 5,
+            "id": "center_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "c6b4",
+            "after": "c5b4",
+            "leaders": 2,
+            "id": "gambit_b",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "d8d7",
+            "after": "f6d7",
+            "leaders": 7,
+            "id": "exchange_b",
+            "side": "black",
+            "old_gap": 0,
+            "new_gap": 10
+          },
+          {
+            "before": "f3e1",
+            "after": "f3d4",
+            "leaders": 7,
+            "id": "buildup_w",
+            "side": "white",
+            "old_gap": 0,
+            "new_gap": 0
+          },
+          {
+            "before": "f6e4",
+            "after": "b7b5",
+            "leaders": 14,
+            "id": "castled_b",
+            "side": "black",
+            "old_gap": 10,
+            "new_gap": 0
+          }
+        ],
+        "decisions": "9990e60f26c5e36bbebc239f0a82e466e5d63bafa24af780d5400027ac5f794c"
+      },
+      "5": {
+        "totals": {
+          "positions": 16,
+          "multiple": 13,
+          "changed": 9,
+          "sides": {
+            "white": 8,
+            "black": 8
+          }
+        },
+        "changes": [
+          {
+            "before": "c2c3",
+            "after": "e2e3",
+            "leaders": 4,
+            "id": "flank_w",
+            "side": "white"
+          },
+          {
+            "before": "b8c6",
+            "after": "e7e6",
+            "leaders": 5,
+            "id": "dutch_b",
+            "side": "black"
+          },
+          {
+            "before": "d5d6",
+            "after": "d5c5",
+            "leaders": 5,
+            "id": "scandi_b",
+            "side": "black"
+          },
+          {
+            "before": "d4d5",
+            "after": "d4a4",
+            "leaders": 2,
+            "id": "center_w",
+            "side": "white"
+          },
+          {
+            "before": "d5e6",
+            "after": "d1a4",
+            "leaders": 8,
+            "id": "benoni_w",
+            "side": "white"
+          },
+          {
+            "before": "c4c5",
+            "after": "g2g3",
+            "leaders": 23,
+            "id": "nimzo_w",
+            "side": "white"
+          },
+          {
+            "before": "f3e1",
+            "after": "d2d3",
+            "leaders": 5,
+            "id": "buildup_w",
+            "side": "white"
+          },
+          {
+            "before": "g2b7",
+            "after": "b1c3",
+            "leaders": 25,
+            "id": "diagonal_w",
+            "side": "white"
+          },
+          {
+            "before": "@e1f3",
+            "after": "@e1d2",
+            "leaders": 3,
+            "id": "files_w",
+            "side": "white"
+          }
+        ],
+        "decisions": "35e3026981dbc49050993a5dc3e72c125b3e356d95f8446b84b9ce8794a0beba"
+      }
+    }
+  },
+  "guards": {
+    "pin_white": "h2h3",
+    "pin_black": "h7h6",
+    "sparse30": "c1c6",
+    "sparse59": "a2a6"
+  },
+  "defense": {
+    "holdout": {
+      "totals": {
+        "better": 1,
+        "same": 6,
+        "worse": 2,
+        "terminal": 0
+      },
+      "comparisons": {
+        "flank_w": {
+          "before": {
+            "score": -10,
+            "reply": "d8e7"
+          },
+          "after": {
+            "score": -20,
+            "reply": "f8b4"
+          }
+        },
+        "dutch_b": {
+          "before": {
+            "score": -10,
+            "reply": "d4d5"
+          },
+          "after": {
+            "score": -10,
+            "reply": "c2c3"
+          }
+        },
+        "scandi_b": {
+          "before": {
+            "score": -10,
+            "reply": "c3b5"
+          },
+          "after": {
+            "score": -10,
+            "reply": "c3e4"
+          }
+        },
+        "center_w": {
+          "before": {
+            "score": -10,
+            "reply": "g8f6"
+          },
+          "after": {
+            "score": -10,
+            "reply": "a8b8"
+          }
+        },
+        "benoni_w": {
+          "before": {
+            "score": -10,
+            "reply": "f7e6"
+          },
+          "after": {
+            "score": -20,
+            "reply": "e6d5"
+          }
+        },
+        "nimzo_w": {
+          "before": {
+            "score": -30,
+            "reply": "f6e4"
+          },
+          "after": {
+            "score": -30,
+            "reply": "f6e4"
+          }
+        },
+        "buildup_w": {
+          "before": {
+            "score": -10,
+            "reply": "b8a6"
+          },
+          "after": {
+            "score": -10,
+            "reply": "b8a6"
+          }
+        },
+        "diagonal_w": {
+          "before": {
+            "score": -30,
+            "reply": "c8b7"
+          },
+          "after": {
+            "score": -10,
+            "reply": "b8a6"
+          }
+        },
+        "files_w": {
+          "before": {
+            "score": -20,
+            "reply": "@e8d7"
+          },
+          "after": {
+            "score": -20,
+            "reply": "@e8e5"
+          }
+        }
+      }
+    },
+    "fresh": {
+      "totals": {
+        "better": 3,
+        "same": 10,
+        "worse": 3,
+        "terminal": 0
+      },
+      "comparisons": {
+        "closed_w": {
+          "before": {
+            "score": -10,
+            "reply": "c8d7"
+          },
+          "after": {
+            "score": -10,
+            "reply": "b8c6"
+          }
+        },
+        "edge_b": {
+          "before": {
+            "score": -10,
+            "reply": "b2b3"
+          },
+          "after": {
+            "score": -10,
+            "reply": "c2c3"
+          }
+        },
+        "central_w": {
+          "before": {
+            "score": -10,
+            "reply": "b8a6"
+          },
+          "after": {
+            "score": -10,
+            "reply": "b8c6"
+          }
+        },
+        "english_b": {
+          "before": {
+            "score": -20,
+            "reply": "d1b3"
+          },
+          "after": {
+            "score": -10,
+            "reply": "a2a3"
+          }
+        },
+        "fianchetto_w": {
+          "before": {
+            "score": -10,
+            "reply": "c8d7"
+          },
+          "after": {
+            "score": -20,
+            "reply": "d5e4"
+          }
+        },
+        "hedgehog_w": {
+          "before": {
+            "score": -10,
+            "reply": "b8c6"
+          },
+          "after": {
+            "score": -10,
+            "reply": "c5d4"
+          }
+        },
+        "queens_b": {
+          "before": {
+            "score": 0,
+            "reply": "d4d5"
+          },
+          "after": {
+            "score": -10,
+            "reply": "c4d5"
+          }
+        },
+        "french_b": {
+          "before": {
+            "score": -10,
+            "reply": "c2c3"
+          },
+          "after": {
+            "score": -10,
+            "reply": "c2c3"
+          }
+        },
+        "four_w": {
+          "before": {
+            "score": -20,
+            "reply": "f6e4"
+          },
+          "after": {
+            "score": -10,
+            "reply": "a8b8"
+          }
+        },
+        "indian_w": {
+          "before": {
+            "score": -10,
+            "reply": "d6c5"
+          },
+          "after": {
+            "score": -10,
+            "reply": "b8c6"
+          }
+        },
+        "wings_w": {
+          "before": {
+            "score": -10,
+            "reply": "b8a6"
+          },
+          "after": {
+            "score": -10,
+            "reply": "b8c6"
+          }
+        },
+        "quiet_w": {
+          "before": {
+            "score": -10,
+            "reply": "b8c6"
+          },
+          "after": {
+            "score": -10,
+            "reply": "b8c6"
+          }
+        },
+        "space_w": {
+          "before": {
+            "score": -20,
+            "reply": "d8h4"
+          },
+          "after": {
+            "score": -20,
+            "reply": "d8f6"
+          }
+        },
+        "wing_b": {
+          "before": {
+            "score": -20,
+            "reply": "c2c3"
+          },
+          "after": {
+            "score": -20,
+            "reply": "e2e3"
+          }
+        },
+        "tension_w": {
+          "before": {
+            "score": -30,
+            "reply": "f8b4"
+          },
+          "after": {
+            "score": -20,
+            "reply": "f8c5"
+          }
+        },
+        "center_b": {
+          "before": {
+            "score": -20,
+            "reply": "@e1c3"
+          },
+          "after": {
+            "score": -30,
+            "reply": "@e1h2"
+          }
+        }
+      }
+    },
+    "classic_king": {
+      "totals": {
+        "better": 1,
+        "same": 13,
+        "worse": 0,
+        "terminal": 0
+      },
+      "comparisons": {
+        "classic_king.0": {
+          "before": {
+            "score": -10,
+            "reply": "b8c6"
+          },
+          "after": {
+            "score": -10,
+            "reply": "c7c6"
+          }
+        },
+        "classic_king.1": {
+          "before": {
+            "score": -10,
+            "reply": "a2a3"
+          },
+          "after": {
+            "score": -10,
+            "reply": "c1b2"
+          }
+        },
+        "classic_king.2": {
+          "before": {
+            "score": -10,
+            "reply": "g8f6"
+          },
+          "after": {
+            "score": -10,
+            "reply": "g8f6"
+          }
+        },
+        "classic_king.3": {
+          "before": {
+            "score": -20,
+            "reply": "e2e3"
+          },
+          "after": {
+            "score": -10,
+            "reply": "a1a2"
+          }
+        },
+        "classic_king.6": {
+          "before": {
+            "score": -10,
+            "reply": "f8c5"
+          },
+          "after": {
+            "score": -10,
+            "reply": "a7a6"
+          }
+        },
+        "classic_king.7": {
+          "before": {
+            "score": -20,
+            "reply": "a4a5"
+          },
+          "after": {
+            "score": -20,
+            "reply": "c1b2"
+          }
+        },
+        "classic_king.8": {
+          "before": {
+            "score": -10,
+            "reply": "a8b8"
+          },
+          "after": {
+            "score": -10,
+            "reply": "e6e5"
+          }
+        },
+        "classic_king.9": {
+          "before": {
+            "score": -20,
+            "reply": "c2c3"
+          },
+          "after": {
+            "score": -20,
+            "reply": "a1a4"
+          }
+        },
+        "classic_king.10": {
+          "before": {
+            "score": -10,
+            "reply": "b8a8"
+          },
+          "after": {
+            "score": -10,
+            "reply": "e6e5"
+          }
+        },
+        "classic_king.11": {
+          "before": {
+            "score": -20,
+            "reply": "c3c4"
+          },
+          "after": {
+            "score": -20,
+            "reply": "e3e4"
+          }
+        },
+        "classic_king.12": {
+          "before": {
+            "score": -10,
+            "reply": "a8b8"
+          },
+          "after": {
+            "score": -10,
+            "reply": "c6e5"
+          }
+        },
+        "classic_king.13": {
+          "before": {
+            "score": -20,
+            "reply": "g2g3"
+          },
+          "after": {
+            "score": -20,
+            "reply": "c1b2"
+          }
+        },
+        "classic_king.14": {
+          "before": {
+            "score": -10,
+            "reply": "b8a8"
+          },
+          "after": {
+            "score": -10,
+            "reply": "e8f8"
+          }
+        },
+        "classic_king.15": {
+          "before": {
+            "score": -20,
+            "reply": "g3g4"
+          },
+          "after": {
+            "score": -20,
+            "reply": "c1b2"
+          }
+        }
+      }
+    },
+    "quarterly_initiative_king": {
+      "totals": {
+        "better": 3,
+        "same": 4,
+        "worse": 0,
+        "terminal": 0
+      },
+      "comparisons": {
+        "quarterly_initiative_king.0": {
+          "before": {
+            "score": -10,
+            "reply": "b8c6"
+          },
+          "after": {
+            "score": -10,
+            "reply": "c7c6"
+          }
+        },
+        "quarterly_initiative_king.1": {
+          "before": {
+            "score": -10,
+            "reply": "a2a3"
+          },
+          "after": {
+            "score": -10,
+            "reply": "c1b2"
+          }
+        },
+        "quarterly_initiative_king.2": {
+          "before": {
+            "score": -10,
+            "reply": "g8f6"
+          },
+          "after": {
+            "score": -10,
+            "reply": "g8f6"
+          }
+        },
+        "quarterly_initiative_king.3": {
+          "before": {
+            "score": -20,
+            "reply": "e2e3"
+          },
+          "after": {
+            "score": -10,
+            "reply": "b3b4"
+          }
+        },
+        "quarterly_initiative_king.5": {
+          "before": {
+            "score": -30,
+            "reply": "@e1d2"
+          },
+          "after": {
+            "score": -20,
+            "reply": "@e1e3"
+          }
+        },
+        "quarterly_initiative_king.7": {
+          "before": {
+            "score": -30,
+            "reply": "c1b2"
+          },
+          "after": {
+            "score": -30,
+            "reply": "c2c4"
+          }
+        },
+        "quarterly_initiative_king.9": {
+          "before": {
+            "score": -40,
+            "reply": "b2f6"
+          },
+          "after": {
+            "score": -20,
+            "reply": "b2e5"
+          }
+        }
+      }
+    }
+  },
+  "work": {
+    "fresh": {
+      "before": 3028566,
+      "after": 6000193
+    },
+    "children": {
+      "before": 10824943,
+      "after": 18678969
+    },
+    "parents": {
+      "before": 189051,
+      "after": 407728
+    },
+    "classic_king": {
+      "before": 1433522,
+      "after": 5150376
+    },
+    "quarterly_initiative_king": {
+      "before": 3102151,
+      "after": 6194071
+    },
+    "guards": {
+      "before": 133455,
+      "after": 154261
+    },
+    "holdout": {
+      "before": 2224973,
+      "after": 3911862
+    }
+  },
+  "replay": {
+    "positions": 291,
+    "native_counts": "0b0063b6834967bc44d35010a5a8a8452f892bd3dd7e33a3cc20764eaeb8d87d",
+    "lines": "546d86e73083eb533adf52e0a438fbecbf45e3fa233ee2ea9e573d2ecb9af812"
+  },
+  "baseline": "95b5fd423b04446f5de0371b34d9fa218794768116b7b0a491f1c909fa865462",
+  "candidate": "d6d91a28792662342a4036b4b6cb1d3be7e9a7eaadb88b209670514f11fab370",
+  "exact": "9eb6d1577cd98798c0e48e57507513a2d5ab8fe6b4e01865d3fb14193c5f33c6",
+  "tasks": "8cfbe6b169cfe44b65c6dfbb7cdf297fc30e7af2ba3f14738e34bb84807dc6da",
+  "responses": "d14b1e4716e0cceb5387c13ac758128eeabe4cad1ccfc2273482f8df37ae706f"
+}

@@ -1,0 +1,3872 @@
+{
+  "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+  "transitions": [
+    "legacy",
+    "failed_launch_reverted",
+    "activated"
+  ],
+  "checks": {
+    "missing": {
+      "disabled": true,
+      "loaded": false,
+      "message": "Preview library missing.",
+      "regular": true,
+      "selected": false,
+      "worker": false
+    },
+    "library": {
+      "disabled": true,
+      "loaded": false,
+      "message": "Preview build mismatch.",
+      "regular": true,
+      "selected": false,
+      "worker": false
+    },
+    "config": {
+      "disabled": true,
+      "loaded": false,
+      "message": "Preview build mismatch.",
+      "regular": true,
+      "selected": false,
+      "worker": false
+    },
+    "manifest": {
+      "disabled": true,
+      "loaded": false,
+      "message": "Preview build mismatch.",
+      "regular": true,
+      "selected": false,
+      "worker": false
+    },
+    "controller": {
+      "disabled": true,
+      "loaded": false,
+      "message": "Preview rules changed.",
+      "regular": true,
+      "selected": false,
+      "worker": false
+    },
+    "rules": {
+      "disabled": true,
+      "loaded": false,
+      "message": "Preview rules changed.",
+      "regular": true,
+      "selected": false,
+      "worker": false
+    },
+    "valid": {
+      "disabled": false,
+      "loaded": true,
+      "message": "",
+      "regular": false,
+      "selected": true,
+      "worker": true
+    }
+  },
+  "sources": {
+    "Play Experimental Dupre.command": "3d4ef2cf1c5e27d223b47a7e5663a138f349fc58fe636d79be5ec967b8168509",
+    "tools/dupre_preview/slime/controls.gd": "d08b6a10d9bad4addb8ee131ab51eed055ba21e9651909a2171c05cd4be428b8",
+    "tools/dupre_preview/check.gd": "b454f859b1415f80fbaec17fe8f26255cf25cd1d09617161e1acf9bb7433af15",
+    "tools/dupre_native/handoff/loader.gd": "45e696bd45403d7476af6e72942c8ae2577b54f7f6d0c9019bbc827307da2843",
+    "tools/dupre_native/slime_desktop/check.gd": "cb6f3feccbd6251a2028db258af99dda45da69e36844b84429b4aafe23bc2daa",
+    "tools/dupre_native/slime_desktop/checks.json": "a8ecdb8f0365eabae47ce40d4c4e64a90f2dfbe8118bc76f739c5e96331f2f49",
+    "tools/install_dupre_slime.py": "dabedaabf4e36aee3bb12db0daa554f85097a331a1d02f3f0a8b13671dfc9552",
+    "tools/run_dupre_slime_release.py": "584252f73d847eafd06bd2fc17894d893ab07358cf361f3daaedd5592c05df42"
+  },
+  "inputs": "bf62dc0c526e353c17f86e490144f1044957f701b4b215d04e324842e4da79a5",
+  "signed": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+  "headless": {
+    "rendered": false,
+    "resolution": [
+      64,
+      64
+    ],
+    "trial": [
+      {
+        "handler_us": 2439,
+        "id": "side.slime27",
+        "idle_us": 2462
+      },
+      {
+        "handler_us": 4636,
+        "id": "reset.mortar119",
+        "idle_us": 4664
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            3,
+            2
+          ],
+          "kind": 0,
+          "path": [
+            [
+              2,
+              1
+            ]
+          ],
+          "piece_id": "piece_6",
+          "piece_type": "bishop",
+          "target": [
+            2,
+            1
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 506265,
+          "fallback": "",
+          "nodes": 144649,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 145161
+        },
+        "id": "timed.slime27",
+        "outer_us": 511071,
+        "selections": [],
+        "think_us": 516982
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            6,
+            6
+          ],
+          "kind": 0,
+          "path": [
+            [
+              5,
+              6
+            ]
+          ],
+          "piece_id": "piece_23",
+          "piece_type": "pawn",
+          "target": [
+            5,
+            6
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 542880,
+          "fallback": "",
+          "nodes": 179336,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 210464
+        },
+        "id": "timed.grant27",
+        "outer_us": 545933,
+        "selections": [],
+        "think_us": 550259
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            5,
+            4
+          ],
+          "kind": 1,
+          "path": [],
+          "piece_id": "piece_33",
+          "piece_type": "necromancer_king",
+          "target": [
+            4,
+            3
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 2246190,
+          "fallback": "",
+          "nodes": 712886,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 758160
+        },
+        "id": "timed.mortar119",
+        "outer_us": 2243847,
+        "selections": [],
+        "think_us": 2249496
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "black_rook_67",
+          "piece_type": "rook",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "continued": {
+          "color": "black",
+          "from": [
+            0,
+            0
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              0
+            ]
+          ],
+          "piece_id": "black_classic_king_00",
+          "piece_type": "classic_king",
+          "target": [
+            1,
+            0
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 23956,
+          "fallback": "",
+          "nodes": 11856,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 12196
+        },
+        "id": "one.hostile.white",
+        "outer_us": 24931,
+        "selections": [
+          {
+            "controller": "human",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            1,
+            2
+          ],
+          "kind": 0,
+          "path": [
+            [
+              0,
+              3
+            ]
+          ],
+          "piece_id": "white_pawn_12",
+          "piece_type": "pawn",
+          "target": [
+            0,
+            3
+          ]
+        },
+        "continued": {
+          "color": "black",
+          "from": [
+            0,
+            0
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              0
+            ]
+          ],
+          "piece_id": "black_necromancer_king_00",
+          "piece_type": "necromancer_king",
+          "target": [
+            1,
+            0
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 13854,
+          "fallback": "",
+          "nodes": 2249,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 2520
+        },
+        "id": "raise.dual.white",
+        "outer_us": 16151,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "raise_dead",
+            "option": [
+              0,
+              2
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "human",
+            "kind": "raise_dead",
+            "option": [
+              1,
+              3
+            ],
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            6,
+            4
+          ],
+          "kind": 1,
+          "path": [],
+          "piece_id": "white_slime_king_64",
+          "piece_type": "slime_king",
+          "target": [
+            5,
+            3
+          ]
+        },
+        "continued": {
+          "color": "black",
+          "from": [
+            0,
+            0
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              0
+            ]
+          ],
+          "piece_id": "black_cannon_king_00",
+          "piece_type": "cannon_king",
+          "target": [
+            1,
+            0
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 7028,
+          "fallback": "",
+          "nodes": 1760,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 1849
+        },
+        "id": "turn.impact.white",
+        "outer_us": 8373,
+        "selections": [
+          {
+            "controller": "human",
+            "kind": "split",
+            "option": [
+              5,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "black_rook_67",
+          "piece_type": "rook",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "continued": {
+          "color": "black",
+          "from": [
+            0,
+            0
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              0
+            ]
+          ],
+          "piece_id": "black_classic_king_00",
+          "piece_type": "classic_king",
+          "target": [
+            1,
+            0
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 23070,
+          "fallback": "",
+          "nodes": 11856,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 12196
+        },
+        "id": "second.hostile.white",
+        "outer_us": 24822,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "promotion",
+            "option": "rook",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            1,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              4
+            ]
+          ],
+          "piece_id": "white_rook_17",
+          "piece_type": "rook",
+          "target": [
+            1,
+            4
+          ]
+        },
+        "continued": {
+          "color": "white",
+          "from": [
+            1,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              2,
+              7
+            ]
+          ],
+          "piece_id": "white_rook_17",
+          "piece_type": "rook",
+          "target": [
+            2,
+            7
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 23449,
+          "fallback": "",
+          "nodes": 11856,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 12196
+        },
+        "id": "promotion.hostile.black",
+        "outer_us": 27026,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              1,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "engulf_release",
+            "option": [
+              0,
+              4
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "human",
+            "kind": "promotion",
+            "option": "rook",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "black_rook_67",
+          "piece_type": "rook",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "continued": {
+          "color": "black",
+          "from": [
+            0,
+            0
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              0
+            ]
+          ],
+          "piece_id": "black_classic_king_00",
+          "piece_type": "classic_king",
+          "target": [
+            1,
+            0
+          ]
+        },
+        "id": "reply.hostile.white",
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "promotion",
+            "option": "rook",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            1,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              4
+            ]
+          ],
+          "piece_id": "white_rook_17",
+          "piece_type": "rook",
+          "target": [
+            1,
+            4
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 22677,
+          "fallback": "",
+          "nodes": 11856,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 12196
+        },
+        "id": "step.hostile.black",
+        "outer_us": 24254,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              1,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "engulf_release",
+            "option": [
+              0,
+              4
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "black_rook_67",
+          "piece_type": "rook",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 16250,
+          "fallback": "",
+          "nodes": 11856,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 12196
+        },
+        "id": "step.hostile.white",
+        "outer_us": 17527,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            1,
+            2
+          ],
+          "kind": 0,
+          "path": [
+            [
+              0,
+              3
+            ]
+          ],
+          "piece_id": "white_pawn_12",
+          "piece_type": "pawn",
+          "target": [
+            0,
+            3
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 6654,
+          "fallback": "",
+          "nodes": 2249,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 2520
+        },
+        "id": "step.dual.white",
+        "outer_us": 7700,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "raise_dead",
+            "option": [
+              0,
+              2
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "raise_dead",
+            "option": [
+              1,
+              3
+            ],
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            2
+          ],
+          "kind": 0,
+          "path": [
+            [
+              7,
+              3
+            ]
+          ],
+          "piece_id": "black_pawn_62",
+          "piece_type": "pawn",
+          "target": [
+            7,
+            3
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 5923,
+          "fallback": "",
+          "nodes": 2319,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 2770
+        },
+        "id": "step.dual.black",
+        "outer_us": 6742,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "raise_dead",
+            "option": [
+              7,
+              2
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "raise_dead",
+            "option": [
+              6,
+              3
+            ],
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            6,
+            4
+          ],
+          "kind": 1,
+          "path": [],
+          "piece_id": "white_slime_king_64",
+          "piece_type": "slime_king",
+          "target": [
+            5,
+            3
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 6374,
+          "fallback": "",
+          "nodes": 1760,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 1849
+        },
+        "id": "step.impact.white",
+        "outer_us": 7681,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            1,
+            4
+          ],
+          "kind": 1,
+          "path": [],
+          "piece_id": "black_slime_king_14",
+          "piece_type": "slime_king",
+          "target": [
+            0,
+            3
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 6815,
+          "fallback": "",
+          "nodes": 1996,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 2085
+        },
+        "id": "step.impact.black",
+        "outer_us": 7998,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              2,
+              3
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            5,
+            3
+          ],
+          "kind": 0,
+          "path": [
+            [
+              4,
+              3
+            ]
+          ],
+          "piece_id": "white_pawn_53",
+          "piece_type": "pawn",
+          "target": [
+            4,
+            3
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 0,
+          "elapsed_us": 7332,
+          "fallback": "unsupported",
+          "nodes": 0,
+          "player": "emergency",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "unsupported",
+          "study": "development",
+          "work": 0
+        },
+        "id": "step.mixed_first.white",
+        "outer_us": 8324,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              3
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "raise_dead",
+            "option": [
+              5,
+              6
+            ],
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            4,
+            1
+          ],
+          "kind": 0,
+          "path": [
+            [
+              7,
+              4
+            ]
+          ],
+          "piece_id": "piece_6",
+          "piece_type": "bishop",
+          "target": [
+            7,
+            4
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 0,
+          "elapsed_us": 508187,
+          "fallback": "unsupported king",
+          "player": "regular",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "regular",
+          "study": "development"
+        },
+        "id": "step.wraith42",
+        "selections": []
+      }
+    ],
+    "controls": [
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            0,
+            1
+          ],
+          "kind": 0,
+          "path": [
+            [
+              2,
+              2
+            ]
+          ],
+          "piece_id": "piece_2",
+          "piece_type": "knight",
+          "target": [
+            2,
+            2
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 71540,
+          "fallback": "",
+          "nodes": 43573,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 43569
+        },
+        "selections": []
+      },
+      {
+        "mixed": "hostile.white",
+        "mover": false,
+        "regular": "Dupre",
+        "selections": [
+          {
+            "controller": "Dupre",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "Dupre",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "Dupre",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.white",
+        "mover": false,
+        "regular": "LeMay",
+        "selections": [
+          {
+            "controller": "LeMay",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "LeMay",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "LeMay",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.white",
+        "mover": false,
+        "regular": "Ryck",
+        "selections": [
+          {
+            "controller": "Ryck",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "Ryck",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "Ryck",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.white",
+        "mover": true,
+        "regular": "Dupre",
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "Dupre",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.black",
+        "mover": false,
+        "regular": "Dupre",
+        "selections": [
+          {
+            "controller": "Dupre",
+            "kind": "split",
+            "option": [
+              1,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "Dupre",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "Dupre",
+            "kind": "engulf_release",
+            "option": [
+              0,
+              4
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.black",
+        "mover": false,
+        "regular": "LeMay",
+        "selections": [
+          {
+            "controller": "LeMay",
+            "kind": "split",
+            "option": [
+              1,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "LeMay",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "LeMay",
+            "kind": "engulf_release",
+            "option": [
+              0,
+              4
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.black",
+        "mover": false,
+        "regular": "Ryck",
+        "selections": [
+          {
+            "controller": "Ryck",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "Ryck",
+            "kind": "split",
+            "option": [
+              0,
+              4
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "Ryck",
+            "kind": "engulf_release",
+            "option": [
+              1,
+              5
+            ],
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.black",
+        "mover": true,
+        "regular": "Dupre",
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              1,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "engulf_release",
+            "option": [
+              0,
+              4
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "Dupre",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "black_rook_67",
+          "piece_type": "rook",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 24442,
+          "fallback": "",
+          "nodes": 11856,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 12196
+        },
+        "id": "second.hostile.white",
+        "outer_us": 25366,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "promotion",
+            "option": "rook",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            7,
+            4
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "piece_1002",
+          "piece_type": "rook",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 14298,
+          "fallback": "",
+          "nodes": 4475,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 4502
+        },
+        "id": "manual_after_human",
+        "selections": []
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            1
+          ],
+          "kind": 0,
+          "path": [
+            [
+              7,
+              1
+            ]
+          ],
+          "piece_id": "piece_2",
+          "piece_type": "pawn",
+          "target": [
+            7,
+            1
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 11658,
+          "fallback": "",
+          "nodes": 5908,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 6389
+        },
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "knight",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            7,
+            1
+          ],
+          "kind": 0,
+          "path": [
+            [
+              5,
+              0
+            ]
+          ],
+          "piece_id": "piece_37",
+          "piece_type": "knight",
+          "target": [
+            5,
+            0
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 1,
+          "elapsed_us": 3331,
+          "fallback": "",
+          "nodes": 7,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 7
+        },
+        "winner": "black"
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            7,
+            7
+          ],
+          "kind": 1,
+          "path": [],
+          "piece_id": "piece_1",
+          "piece_type": "quarterly_initiative_king",
+          "target": [
+            0,
+            1
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 26637,
+          "fallback": "",
+          "nodes": 18751,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 20697
+        },
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "movement_type_grant",
+            "option": "knight",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            0,
+            1
+          ],
+          "kind": 0,
+          "path": [
+            [
+              2,
+              0
+            ]
+          ],
+          "piece_id": "piece_2",
+          "piece_type": "rook",
+          "target": [
+            2,
+            0
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 1,
+          "elapsed_us": 5190,
+          "fallback": "",
+          "nodes": 21,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 21
+        },
+        "winner": "white"
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            1,
+            1
+          ],
+          "kind": 0,
+          "path": [
+            [
+              0,
+              1
+            ]
+          ],
+          "piece_id": "piece_2",
+          "piece_type": "pawn",
+          "target": [
+            0,
+            1
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 19768,
+          "fallback": "",
+          "nodes": 5606,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 6191
+        },
+        "selections": [
+          {
+            "controller": "human",
+            "kind": "promotion",
+            "option": "rook",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            7,
+            7
+          ],
+          "kind": 1,
+          "path": [],
+          "piece_id": "piece_1",
+          "piece_type": "quarterly_initiative_king",
+          "target": [
+            0,
+            1
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 24861,
+          "fallback": "",
+          "nodes": 18751,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 20697
+        },
+        "selections": [
+          {
+            "controller": "human",
+            "kind": "movement_type_grant",
+            "option": "bishop",
+            "owner": "white"
+          }
+        ]
+      }
+    ],
+    "intervals": {
+      "grant27": {
+        "samples": 75,
+        "max_us": 21271,
+        "over_50ms": 0
+      },
+      "handoff": {
+        "samples": 3685,
+        "max_us": 137630,
+        "over_50ms": 9
+      },
+      "idle": {
+        "samples": 65,
+        "max_us": 11274,
+        "over_50ms": 0
+      },
+      "mortar119": {
+        "samples": 270,
+        "max_us": 153849,
+        "over_50ms": 2
+      },
+      "slime27": {
+        "samples": 68,
+        "max_us": 22222,
+        "over_50ms": 0
+      },
+      "step.dual.black": {
+        "samples": 1226,
+        "max_us": 115759,
+        "over_50ms": 1
+      },
+      "step.dual.white": {
+        "samples": 1257,
+        "max_us": 14610,
+        "over_50ms": 0
+      },
+      "step.hostile.black": {
+        "samples": 562,
+        "max_us": 10897,
+        "over_50ms": 0
+      },
+      "step.hostile.white": {
+        "samples": 560,
+        "max_us": 11155,
+        "over_50ms": 0
+      },
+      "step.impact.black": {
+        "samples": 280,
+        "max_us": 10801,
+        "over_50ms": 0
+      },
+      "step.impact.white": {
+        "samples": 280,
+        "max_us": 10178,
+        "over_50ms": 0
+      },
+      "step.mixed_first.white": {
+        "samples": 621,
+        "max_us": 14883,
+        "over_50ms": 0
+      },
+      "step.wraith42": {
+        "samples": 209,
+        "max_us": 51766,
+        "over_50ms": 1
+      },
+      "timed.grant27": {
+        "samples": 172,
+        "max_us": 28007,
+        "over_50ms": 0
+      },
+      "timed.mortar119": {
+        "samples": 328,
+        "max_us": 84627,
+        "over_50ms": 1
+      },
+      "timed.slime27": {
+        "samples": 171,
+        "max_us": 118066,
+        "over_50ms": 2
+      }
+    },
+    "raw": "fec651abf3f28d195d3ec1440c51cbb826f9e1d307a91cf7878519b8785a5748"
+  },
+  "rendered": {
+    "rendered": true,
+    "resolution": [
+      2560,
+      1600
+    ],
+    "trial": [
+      {
+        "handler_us": 9078,
+        "id": "side.slime27",
+        "idle_us": 9124
+      },
+      {
+        "handler_us": 12664,
+        "id": "reset.mortar119",
+        "idle_us": 12706
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            3,
+            2
+          ],
+          "kind": 0,
+          "path": [
+            [
+              2,
+              1
+            ]
+          ],
+          "piece_id": "piece_6",
+          "piece_type": "bishop",
+          "target": [
+            2,
+            1
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 329756,
+          "fallback": "",
+          "nodes": 144649,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 145161
+        },
+        "id": "timed.slime27",
+        "outer_us": 330899,
+        "selections": [],
+        "think_us": 334202
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            6,
+            6
+          ],
+          "kind": 0,
+          "path": [
+            [
+              5,
+              6
+            ]
+          ],
+          "piece_id": "piece_23",
+          "piece_type": "pawn",
+          "target": [
+            5,
+            6
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 561766,
+          "fallback": "",
+          "nodes": 179336,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 210464
+        },
+        "id": "timed.grant27",
+        "outer_us": 562731,
+        "selections": [],
+        "think_us": 564903
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            5,
+            4
+          ],
+          "kind": 1,
+          "path": [],
+          "piece_id": "piece_33",
+          "piece_type": "necromancer_king",
+          "target": [
+            4,
+            3
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 1530180,
+          "fallback": "",
+          "nodes": 712886,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 758160
+        },
+        "id": "timed.mortar119",
+        "outer_us": 1530570,
+        "selections": [],
+        "think_us": 1533393
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "black_rook_67",
+          "piece_type": "rook",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "continued": {
+          "color": "black",
+          "from": [
+            0,
+            0
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              0
+            ]
+          ],
+          "piece_id": "black_classic_king_00",
+          "piece_type": "classic_king",
+          "target": [
+            1,
+            0
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 56307,
+          "fallback": "",
+          "nodes": 11856,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 12196
+        },
+        "id": "one.hostile.white",
+        "outer_us": 56932,
+        "selections": [
+          {
+            "controller": "human",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            1,
+            2
+          ],
+          "kind": 0,
+          "path": [
+            [
+              0,
+              3
+            ]
+          ],
+          "piece_id": "white_pawn_12",
+          "piece_type": "pawn",
+          "target": [
+            0,
+            3
+          ]
+        },
+        "continued": {
+          "color": "black",
+          "from": [
+            0,
+            0
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              0
+            ]
+          ],
+          "piece_id": "black_necromancer_king_00",
+          "piece_type": "necromancer_king",
+          "target": [
+            1,
+            0
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 16044,
+          "fallback": "",
+          "nodes": 2249,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 2520
+        },
+        "id": "raise.dual.white",
+        "outer_us": 18942,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "raise_dead",
+            "option": [
+              0,
+              2
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "human",
+            "kind": "raise_dead",
+            "option": [
+              1,
+              3
+            ],
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            6,
+            4
+          ],
+          "kind": 1,
+          "path": [],
+          "piece_id": "white_slime_king_64",
+          "piece_type": "slime_king",
+          "target": [
+            5,
+            3
+          ]
+        },
+        "continued": {
+          "color": "black",
+          "from": [
+            0,
+            0
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              0
+            ]
+          ],
+          "piece_id": "black_cannon_king_00",
+          "piece_type": "cannon_king",
+          "target": [
+            1,
+            0
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 13904,
+          "fallback": "",
+          "nodes": 1760,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 1849
+        },
+        "id": "turn.impact.white",
+        "outer_us": 21353,
+        "selections": [
+          {
+            "controller": "human",
+            "kind": "split",
+            "option": [
+              5,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "black_rook_67",
+          "piece_type": "rook",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "continued": {
+          "color": "black",
+          "from": [
+            0,
+            0
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              0
+            ]
+          ],
+          "piece_id": "black_classic_king_00",
+          "piece_type": "classic_king",
+          "target": [
+            1,
+            0
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 40992,
+          "fallback": "",
+          "nodes": 11856,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 12196
+        },
+        "id": "second.hostile.white",
+        "outer_us": 45764,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "promotion",
+            "option": "rook",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            1,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              4
+            ]
+          ],
+          "piece_id": "white_rook_17",
+          "piece_type": "rook",
+          "target": [
+            1,
+            4
+          ]
+        },
+        "continued": {
+          "color": "white",
+          "from": [
+            1,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              2,
+              7
+            ]
+          ],
+          "piece_id": "white_rook_17",
+          "piece_type": "rook",
+          "target": [
+            2,
+            7
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 43449,
+          "fallback": "",
+          "nodes": 11856,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 12196
+        },
+        "id": "promotion.hostile.black",
+        "outer_us": 47226,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              1,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "engulf_release",
+            "option": [
+              0,
+              4
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "human",
+            "kind": "promotion",
+            "option": "rook",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "black_rook_67",
+          "piece_type": "rook",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "continued": {
+          "color": "black",
+          "from": [
+            0,
+            0
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              0
+            ]
+          ],
+          "piece_id": "black_classic_king_00",
+          "piece_type": "classic_king",
+          "target": [
+            1,
+            0
+          ]
+        },
+        "id": "reply.hostile.white",
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "promotion",
+            "option": "rook",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            1,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              1,
+              4
+            ]
+          ],
+          "piece_id": "white_rook_17",
+          "piece_type": "rook",
+          "target": [
+            1,
+            4
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 37722,
+          "fallback": "",
+          "nodes": 11856,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 12196
+        },
+        "id": "step.hostile.black",
+        "outer_us": 40932,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              1,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "engulf_release",
+            "option": [
+              0,
+              4
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "black_rook_67",
+          "piece_type": "rook",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 40601,
+          "fallback": "",
+          "nodes": 11856,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 12196
+        },
+        "id": "step.hostile.white",
+        "outer_us": 43309,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            1,
+            2
+          ],
+          "kind": 0,
+          "path": [
+            [
+              0,
+              3
+            ]
+          ],
+          "piece_id": "white_pawn_12",
+          "piece_type": "pawn",
+          "target": [
+            0,
+            3
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 13173,
+          "fallback": "",
+          "nodes": 2249,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 2520
+        },
+        "id": "step.dual.white",
+        "outer_us": 15890,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "raise_dead",
+            "option": [
+              0,
+              2
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "raise_dead",
+            "option": [
+              1,
+              3
+            ],
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            2
+          ],
+          "kind": 0,
+          "path": [
+            [
+              7,
+              3
+            ]
+          ],
+          "piece_id": "black_pawn_62",
+          "piece_type": "pawn",
+          "target": [
+            7,
+            3
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 15201,
+          "fallback": "",
+          "nodes": 2319,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 2770
+        },
+        "id": "step.dual.black",
+        "outer_us": 16201,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "raise_dead",
+            "option": [
+              7,
+              2
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "raise_dead",
+            "option": [
+              6,
+              3
+            ],
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            6,
+            4
+          ],
+          "kind": 1,
+          "path": [],
+          "piece_id": "white_slime_king_64",
+          "piece_type": "slime_king",
+          "target": [
+            5,
+            3
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 14975,
+          "fallback": "",
+          "nodes": 1760,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 1849
+        },
+        "id": "step.impact.white",
+        "outer_us": 15404,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            1,
+            4
+          ],
+          "kind": 1,
+          "path": [],
+          "piece_id": "black_slime_king_14",
+          "piece_type": "slime_king",
+          "target": [
+            0,
+            3
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 18807,
+          "fallback": "",
+          "nodes": 1996,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 2085
+        },
+        "id": "step.impact.black",
+        "outer_us": 21121,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              2,
+              3
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            5,
+            3
+          ],
+          "kind": 0,
+          "path": [
+            [
+              4,
+              3
+            ]
+          ],
+          "piece_id": "white_pawn_53",
+          "piece_type": "pawn",
+          "target": [
+            4,
+            3
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 0,
+          "elapsed_us": 16701,
+          "fallback": "unsupported",
+          "nodes": 0,
+          "player": "emergency",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "unsupported",
+          "study": "development",
+          "work": 0
+        },
+        "id": "step.mixed_first.white",
+        "outer_us": 16847,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              3
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "raise_dead",
+            "option": [
+              5,
+              6
+            ],
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            4,
+            1
+          ],
+          "kind": 0,
+          "path": [
+            [
+              7,
+              4
+            ]
+          ],
+          "piece_id": "piece_6",
+          "piece_type": "bishop",
+          "target": [
+            7,
+            4
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 0,
+          "elapsed_us": 1069345,
+          "fallback": "unsupported king",
+          "player": "regular",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "regular",
+          "study": "development"
+        },
+        "id": "step.wraith42",
+        "selections": []
+      }
+    ],
+    "controls": [
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            0,
+            1
+          ],
+          "kind": 0,
+          "path": [
+            [
+              2,
+              2
+            ]
+          ],
+          "piece_id": "piece_2",
+          "piece_type": "knight",
+          "target": [
+            2,
+            2
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 109112,
+          "fallback": "",
+          "nodes": 43573,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 43569
+        },
+        "selections": []
+      },
+      {
+        "mixed": "hostile.white",
+        "mover": false,
+        "regular": "Dupre",
+        "selections": [
+          {
+            "controller": "Dupre",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "Dupre",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "Dupre",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.white",
+        "mover": false,
+        "regular": "LeMay",
+        "selections": [
+          {
+            "controller": "LeMay",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "LeMay",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "LeMay",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.white",
+        "mover": false,
+        "regular": "Ryck",
+        "selections": [
+          {
+            "controller": "Ryck",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "Ryck",
+            "kind": "split",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "Ryck",
+            "kind": "engulf_release",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.white",
+        "mover": true,
+        "regular": "Dupre",
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "Dupre",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.black",
+        "mover": false,
+        "regular": "Dupre",
+        "selections": [
+          {
+            "controller": "Dupre",
+            "kind": "split",
+            "option": [
+              1,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "Dupre",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "Dupre",
+            "kind": "engulf_release",
+            "option": [
+              0,
+              4
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.black",
+        "mover": false,
+        "regular": "LeMay",
+        "selections": [
+          {
+            "controller": "LeMay",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "LeMay",
+            "kind": "split",
+            "option": [
+              1,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "LeMay",
+            "kind": "engulf_release",
+            "option": [
+              0,
+              4
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.black",
+        "mover": false,
+        "regular": "Ryck",
+        "selections": [
+          {
+            "controller": "Ryck",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "Ryck",
+            "kind": "split",
+            "option": [
+              0,
+              4
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "Ryck",
+            "kind": "engulf_release",
+            "option": [
+              1,
+              5
+            ],
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "mixed": "hostile.black",
+        "mover": true,
+        "regular": "Dupre",
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              1,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              2,
+              5
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "dupre_experimental",
+            "kind": "engulf_release",
+            "option": [
+              0,
+              4
+            ],
+            "owner": "black"
+          },
+          {
+            "controller": "Dupre",
+            "kind": "promotion",
+            "option": "queen",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            7
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "black_rook_67",
+          "piece_type": "rook",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 37257,
+          "fallback": "",
+          "nodes": 11856,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 12196
+        },
+        "id": "second.hostile.white",
+        "outer_us": 41063,
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "split",
+            "option": [
+              5,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "split",
+            "option": [
+              6,
+              5
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "engulf_release",
+            "option": [
+              7,
+              4
+            ],
+            "owner": "white"
+          },
+          {
+            "controller": "human",
+            "kind": "promotion",
+            "option": "rook",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            7,
+            4
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "piece_1002",
+          "piece_type": "rook",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 15635,
+          "fallback": "",
+          "nodes": 4475,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 4502
+        },
+        "id": "manual_after_human",
+        "selections": []
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            6,
+            1
+          ],
+          "kind": 0,
+          "path": [
+            [
+              7,
+              1
+            ]
+          ],
+          "piece_id": "piece_2",
+          "piece_type": "pawn",
+          "target": [
+            7,
+            1
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 23556,
+          "fallback": "",
+          "nodes": 5908,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 6389
+        },
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "promotion",
+            "option": "knight",
+            "owner": "black"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "black",
+          "from": [
+            7,
+            1
+          ],
+          "kind": 0,
+          "path": [
+            [
+              5,
+              0
+            ]
+          ],
+          "piece_id": "piece_37",
+          "piece_type": "knight",
+          "target": [
+            5,
+            0
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 1,
+          "elapsed_us": 13722,
+          "fallback": "",
+          "nodes": 7,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 7
+        },
+        "winner": "black"
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            7,
+            7
+          ],
+          "kind": 1,
+          "path": [],
+          "piece_id": "piece_1",
+          "piece_type": "quarterly_initiative_king",
+          "target": [
+            0,
+            1
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 5,
+          "elapsed_us": 56787,
+          "fallback": "",
+          "nodes": 18751,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 20697
+        },
+        "selections": [
+          {
+            "controller": "dupre_experimental",
+            "kind": "movement_type_grant",
+            "option": "knight",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            0,
+            1
+          ],
+          "kind": 0,
+          "path": [
+            [
+              2,
+              0
+            ]
+          ],
+          "piece_id": "piece_2",
+          "piece_type": "rook",
+          "target": [
+            2,
+            0
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "depth": 1,
+          "elapsed_us": 29025,
+          "fallback": "",
+          "nodes": 21,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 21
+        },
+        "winner": "white"
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            1,
+            1
+          ],
+          "kind": 0,
+          "path": [
+            [
+              0,
+              1
+            ]
+          ],
+          "piece_id": "piece_2",
+          "piece_type": "pawn",
+          "target": [
+            0,
+            1
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 22272,
+          "fallback": "",
+          "nodes": 5606,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 6191
+        },
+        "selections": [
+          {
+            "controller": "human",
+            "kind": "promotion",
+            "option": "rook",
+            "owner": "white"
+          }
+        ]
+      },
+      {
+        "action": {
+          "color": "white",
+          "from": [
+            7,
+            7
+          ],
+          "kind": 1,
+          "path": [],
+          "piece_id": "piece_1",
+          "piece_type": "quarterly_initiative_king",
+          "target": [
+            0,
+            1
+          ]
+        },
+        "decision": {
+          "build": "af9f6971c704f99136ddc34cf797983f02f5d7a32b154ce1eba979b285dd9c16",
+          "choice_owner": "human",
+          "depth": 5,
+          "elapsed_us": 51495,
+          "fallback": "",
+          "nodes": 18751,
+          "player": "worker",
+          "release": "955b129334287623e796732a5e6cb57dcf57add19be8745d0699b2d2e6fc97cf",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development",
+          "work": 20697
+        },
+        "selections": [
+          {
+            "controller": "human",
+            "kind": "movement_type_grant",
+            "option": "bishop",
+            "owner": "white"
+          }
+        ]
+      }
+    ],
+    "intervals": {
+      "grant27": {
+        "samples": 34,
+        "max_us": 20078,
+        "over_50ms": 0
+      },
+      "handoff": {
+        "samples": 1582,
+        "max_us": 33521,
+        "over_50ms": 0
+      },
+      "idle": {
+        "samples": 65,
+        "max_us": 17273,
+        "over_50ms": 0
+      },
+      "mortar119": {
+        "samples": 92,
+        "max_us": 17641,
+        "over_50ms": 0
+      },
+      "slime27": {
+        "samples": 20,
+        "max_us": 18019,
+        "over_50ms": 0
+      },
+      "step.dual.black": {
+        "samples": 522,
+        "max_us": 22236,
+        "over_50ms": 0
+      },
+      "step.dual.white": {
+        "samples": 530,
+        "max_us": 19095,
+        "over_50ms": 0
+      },
+      "step.hostile.black": {
+        "samples": 238,
+        "max_us": 20109,
+        "over_50ms": 0
+      },
+      "step.hostile.white": {
+        "samples": 239,
+        "max_us": 18031,
+        "over_50ms": 0
+      },
+      "step.impact.black": {
+        "samples": 117,
+        "max_us": 27308,
+        "over_50ms": 0
+      },
+      "step.impact.white": {
+        "samples": 116,
+        "max_us": 50187,
+        "over_50ms": 1
+      },
+      "step.mixed_first.white": {
+        "samples": 259,
+        "max_us": 22763,
+        "over_50ms": 0
+      },
+      "step.wraith42": {
+        "samples": 131,
+        "max_us": 26492,
+        "over_50ms": 0
+      },
+      "timed.grant27": {
+        "samples": 76,
+        "max_us": 17702,
+        "over_50ms": 0
+      },
+      "timed.mortar119": {
+        "samples": 140,
+        "max_us": 19326,
+        "over_50ms": 0
+      },
+      "timed.slime27": {
+        "samples": 83,
+        "max_us": 18720,
+        "over_50ms": 0
+      }
+    },
+    "raw": "fbc1285a73ee195d2af39666e7f0d3250c2a2bcd2194d42af0cb0d1ab2fc794e"
+  }
+}

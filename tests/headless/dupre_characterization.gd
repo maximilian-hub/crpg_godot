@@ -37,6 +37,25 @@ class ScriptedReplyBrain extends DupreAiBrain:
 		return 0 # These scripted transitions need neither a game model nor a frame wait.
 
 
+class StyleBoundaryBrain extends ScriptedReplyBrain:
+	var first := 5.0
+	var second := 12.0
+
+	func _select_candidates(ranked: Array[Dictionary], _policy) -> Array[Dictionary]:
+		return [{"action": ranked[0].action, "policy": 0.0}, {"action": ranked[1].action, "policy": 1.0}]
+
+	func _prepare_candidate(_position: ChessPosition, record: Dictionary) -> void:
+		_set_reply_actor(record, "black")
+		# The forcing pass establishes the incumbent. The preferred alternative
+		# has two quiet replies, so its first score is only an upper bound.
+		var incumbent: bool = record.policy == 0.0
+		record.screen_status = ScreenStatus.READY
+		record.phase = &"screening"
+		record.forcing_replies_total = int(incumbent)
+		for score in ([10.0] if incumbent else [first, second]):
+			record.replies.append({"forcing":incumbent, "result":{"valid":true, "complete":true, "score":score}})
+
+
 func _ready() -> void:
 	await _test_reset_during_forcing_scan()
 	await _test_interrupt_reply_batches()
@@ -55,8 +74,11 @@ func _ready() -> void:
 	await _test_poisoned_capture()
 	await _test_forcing_screen_cache_reuse()
 	await _test_completion_boundary()
+	await _test_combined_work_limit()
+	await _test_style_boundary()
 	await _test_reply_completion_states()
 	await _test_refutation_boundaries()
+	await _test_retained_choice_bounds()
 	await _test_quiescence_capture_extension()
 	await _test_quiescence_stops_when_quiet()
 	await _test_quiescence_timeout_is_incomplete()
@@ -409,6 +431,24 @@ func _test_completion_boundary() -> void:
 		_expect(profile.evaluated_reply_count == 113 and profile.bounded_reply_count == omitted
 			and profile.omitted_quiescence_extensions == omitted and profile.core_resolution_count == 121 - omitted,
 			"accepting the last reply adds no simulation; only proven extensions are omitted")
+	# Switch off the test-only reply cutoff. Three extensions take the cost
+	# of settling reply 113 to 116 units with the live evaluator.
+	brain.cap = 999
+	brain.quiescence_bounds_enabled = false
+	for cap in [115, 116, 117]:
+		brain.max_reply_leaves = cap
+		cpu.set_random_seed(int(fixture.review_context.seed))
+		cpu.rng.state = int(fixture.review_context.rng_state)
+		cpu.king_safety_turns_remaining = int(fixture.review_context.king_safety_turns)
+		var thought = await cpu.think()
+		var p: Dictionary = thought.search_profile
+		_expect(p.work_units_started == mini(cap, 116) and p.core_resolution_count == p.prepared_root_candidates + p.work_units_started
+			and p.quiescence_node_count == 3 and p.covered_reply_count == p.work_units_started - 3,
+			"Quarterly counts every reply and tactical extension once at work cap %d" % cap)
+		_expect(p.refuted_root_candidates == 2 and p.exact_root_candidates == (2 if cap == 115 else 3)
+			and (cap == 115 or (thought.target == Vector2i(7, 5) and not p.unverified_selection)),
+			"Quarterly commits the last verified result at exactly 116 units")
+	brain.max_reply_leaves = -1
 	# Verify the model backend identifies the same actual first-reply defeats
 	# as the pure core, not just the same numerical lower bound.
 	for backend in [DupreAiBrain.SimulationBackend.MODEL, DupreAiBrain.SimulationBackend.CLASSIC_CORE]:
@@ -485,10 +525,15 @@ func _test_refutation_boundaries() -> void:
 		"result": brain._settled_reply_result(true, -1000000.0, "black", true, "black")}
 	loss.screen_status = DupreAiBrain.ScreenStatus.READY
 	loss.replies = [lethal, high]
+	brain.max_reply_leaves = 0
+	_expect(not await brain._advance_candidate_reply(loss, false, 0.0) and loss.completion_cursor == 0
+		and loss.screen_status == DupreAiBrain.ScreenStatus.READY, "a denied reply cannot supply a refutation")
+	brain.max_reply_leaves = 1
 	await brain._advance_candidate_reply(loss, false, 0.0)
 	_expect(loss.phase == &"refuted" and loss.refutation.path == [[0,1],[1,1]]
 		and not await brain._advance_candidate_reply(loss, false, -INF) and loss.reply_scores.size() == 1,
-		"a quiet terminal reply stops the root even without exhaustion and retains its entire path")
+		"a final-unit terminal reply stops the root and retains its entire path")
+	brain.max_reply_leaves = -1
 	_expect(brain._choose_fallback(records, ranked).get("phase") == &"outside_shortlist",
 		"an unsearched acceptable legal alternative beats a refuted shortlist")
 	records.append(unknown)
@@ -523,6 +568,47 @@ func _test_refutation_boundaries() -> void:
 	await get_tree().process_frame
 
 
+func _test_retained_choice_bounds() -> void:
+	var model := _new_empty_model()
+	var cpu := _add_dupre(model)
+	var brain := ScriptedReplyBrain.new(cpu)
+	brain._begin_profile(0)
+	brain._begin_book_profile()
+	brain.quiescence_bounds_enabled = true
+	var entry := {"action": null, "policy": 0.0}
+	var loss := {"forcing": false, "result": brain._settled_reply_result(true, -1000000.0, "white", true, "black")}
+	var better := {"forcing": false, "result": brain._settled_reply_result(true, 8.0, "white", false, "")}
+	var interrupted := {"forcing": false, "result": brain._settled_reply_result(false, 1000000.0, "white", true, "white")}
+	var invalid_bound := {"forcing": false, "result": {"valid":true, "complete":true, "lower_bound":10.0, "omitted_extensions":1}}
+	for last in [better, loss, interrupted, invalid_bound]:
+		var record := brain._new_candidate_record(entry)
+		record.screen_status = DupreAiBrain.ScreenStatus.READY
+		record.replies = [loss, last]
+		brain._set_reply_actor(record, "white")
+		await brain._advance_candidate_reply(record, false, 0.0)
+		var diagnostic := {}
+		brain._add_witness_diagnostics(diagnostic, record)
+		_expect(record.screen_status == DupreAiBrain.ScreenStatus.READY and not record.known_terminal_loss
+			and record.known_loss == 0.0 and diagnostic.get("lower_bound") == -1000000.0
+			and not diagnostic.has("upper_bound") and not diagnostic.has("refutation"),
+			"a bad voluntary continuation cannot force a loss or a minimizing cutoff")
+		await brain._advance_candidate_reply(record, false, 0.0)
+		if last == better:
+			_expect(record.screen_status == DupreAiBrain.ScreenStatus.EXACT and record.score == 8.0,
+				"the second decision takes the better continuation from the original perspective")
+		elif last == loss:
+			_expect(record.screen_status == DupreAiBrain.ScreenStatus.REFUTED and record.refutation.source == "all_continuations",
+				"all settled choices losing to the enemy refute the setup")
+		elif last == interrupted:
+			_expect(record.screen_status == DupreAiBrain.ScreenStatus.INCOMPLETE and not record.has("winning_continuation"),
+				"an interrupted winning choice is not a witness")
+		else:
+			_expect(record.screen_status == DupreAiBrain.ScreenStatus.INVALID and record.reply_lower_bounds.is_empty(),
+				"a minimizing quiescence proof cannot close a maximizing node")
+	_cleanup(cpu, model)
+	await get_tree().process_frame
+
+
 func _test_reply_completion_states() -> void:
 	var brain := ScriptedReplyBrain.new(null)
 	brain._begin_profile(0)
@@ -538,7 +624,7 @@ func _test_reply_completion_states() -> void:
 		"finishing the forcing screen is not exact with a quiet reply outstanding")
 	await brain._advance_candidate_reply(root, false, 0.0)
 	_expect(root.screen_status == DupreAiBrain.ScreenStatus.EXACT and root.score == -12.0
-		and brain.last_profile.evaluated_reply_count == 2,
+		and brain.last_profile.evaluated_reply_count == 2 and brain.last_profile.work_units_started == 2,
 		"all scores are exact even across alpha on the last reply; screened reply is reused")
 	brain.quiescence_bounds_enabled = true
 	var at_floor := {"forcing":true, "result":{"valid":true, "complete":true, "lower_bound":-12.0, "omitted_extensions":2}}
@@ -581,13 +667,88 @@ func _test_reply_completion_states() -> void:
 		await brain._advance_candidate_reply(root, true, -INF)
 		await brain._advance_candidate_reply(root, false, -INF)
 		_expect(root.screen_status == (DupreAiBrain.ScreenStatus.INCOMPLETE if valid else DupreAiBrain.ScreenStatus.INVALID)
-			and root.reply_scores.size() == 1 and root.worst == -12.0,
+			and root.reply_scores.size() == 1 and root.screen_bound == -12.0,
 			"an interrupted or failed last reply is neither cached nor exact")
 	root = brain._new_candidate_record(entry)
 	brain._last_evaluation_complete = false
 	brain._finish_no_reply_evaluation(root, 42.0)
 	_expect(root.screen_status == DupreAiBrain.ScreenStatus.INCOMPLETE and root.score != 42.0,
 		"a root without replies cannot publish an interrupted evaluation as exact")
+
+
+func _test_style_boundary() -> void:
+	var model := _new_empty_model()
+	for piece in [ClassicKing.new("white", Vector2i(7, 0)), ClassicKing.new("black", Vector2i(0, 7))]:
+		model.add_piece(piece, piece.coordinate)
+	var cpu := _add_dupre(model)
+	var brain := StyleBoundaryBrain.new(cpu)
+	cpu.brain = brain
+	brain.max_book_moves = 0
+	brain.think_budget_msec = -1
+	for pair in [[4.99, 12.0], [5.0, 12.0], [5.01, 12.0], [5.0, 4.0]]:
+		brain.first = pair[0]
+		brain.second = pair[1]
+		for pruning in [false, true]:
+			brain.alpha_beta_enabled = pruning
+			var thought = await cpu.think()
+			var rival: Dictionary = thought.candidates[1]
+			var preferred := minf(brain.first, brain.second) >= 5.0
+			var cutoff := bool(pruning) and brain.first < 5.0
+			_expect(rival.selected == preferred and not thought.search_profile.unverified_selection
+				and rival.status == ("pruned" if cutoff else "complete")
+				and rival.replies_evaluated == (1 if cutoff else 2),
+				"inclusive policy choice for replies %s, pruning %s" % [pair, pruning])
+	_cleanup(cpu, model)
+	await get_tree().process_frame
+
+
+func _test_combined_work_limit() -> void:
+	# After Ka8-b8 the rook on h4 has zero, one or two forcing captures.
+	# Independently count core resolutions or model constructions, including
+	# the parent reply while its extensions are still in progress.
+	for captures in range(3):
+		var model := _new_empty_model()
+		for piece in [ClassicKing.new("white", Vector2i(7, 0)), ClassicKing.new("black", Vector2i(0, 0)), Rook.new("white", Vector2i(4, 7))]:
+			model.add_piece(piece, piece.coordinate)
+		for square in [Vector2i(4, 4), Vector2i(2, 7)].slice(0, captures):
+			model.add_piece(Pawn.new("black", square), square)
+		var cpu := _add_dupre(model)
+		var brain := cpu.brain as DupreAiBrain
+		brain.think_budget_msec = -1
+		brain._root_revision = model.position_revision
+		var position := model.capture_position()
+		position.current_turn = "black"
+		var state := ClassicChessCore.import_position(position).state as ChessCoreState
+		var replies := DupreClassicCoreBackend.ordered_replies(state).filter(func(r): return r.from == Vector2i.ZERO and r.target == Vector2i(0, 1))
+		_expect(replies.size() == 1, "the budget test has a legal, quiet king reply")
+		for backend in [DupreAiBrain.SimulationBackend.MODEL, DupreAiBrain.SimulationBackend.CLASSIC_CORE]:
+			brain.simulation_backend = backend
+			for cap in range(-1, captures + 3):
+				brain.max_reply_leaves = cap
+				brain._begin_profile(1)
+				brain._begin_book_profile()
+				brain._configure_simulation_backend(position)
+				var record := brain._new_candidate_record({"action":null, "policy":0.0})
+				brain._set_reply_actor(record, "black")
+				record.child_state = state
+				record.child_position = position
+				record.screen_status = DupreAiBrain.ScreenStatus.READY
+				record.replies = replies
+				var advanced := await brain._advance_candidate_reply(record, false, -INF)
+				var p := brain.last_profile
+				var expected := captures + 1 if cap < 0 else mini(cap, captures + 1)
+				var settled := expected == captures + 1
+				var label := "backend %d, captures %d, work limit %d" % [backend, captures, cap]
+				_expect(brain._active_simulation_backend == backend and p.work_units_started == expected
+					and p.core_resolution_count + p.model_construction_count == expected
+					and p.quiescence_node_count == maxi(0, expected - 1), "exact action count for " + label)
+				_expect(advanced == (cap != 0) and record.completion_cursor == int(advanced)
+					and record.reply_scores.size() == int(settled)
+					and record.screen_status == (DupreAiBrain.ScreenStatus.EXACT if settled else
+						(DupreAiBrain.ScreenStatus.READY if cap == 0 else DupreAiBrain.ScreenStatus.INCOMPLETE)),
+					"only a settled reply receives credit for " + label)
+		_cleanup(cpu, model)
+		await get_tree().process_frame
 
 
 func _test_quiescence_capture_extension() -> void:
@@ -878,8 +1039,10 @@ func _test_emergency_allied_charge() -> void:
 		var before := ChessPositionCodec.to_json(model.capture_position())
 		var thought = await cpu.think()
 		_expect(thought != null and thought.action_kind == charge.kind and thought.target == target
-			and thought.search_profile.selected_status == &"verified",
-			"one-HP Minotaur verifies Charge through its own knight instead of dying to the granted queen")
+			and thought.search_profile.selected_status == &"verified_conditional"
+			and thought.search_profile.conditional_verification
+			and thought.search_profile.selected_assumptions == {"choices": {"white/movement_type_grant": 10}, "samples": {}},
+			"one-HP Minotaur finds the only surviving Charge and records all ten modeled enemy grants")
 		_expect(before == ChessPositionCodec.to_json(model.capture_position()), "screening a friendly sacrifice leaves the live knight intact")
 	_cleanup(cpu, model)
 	await get_tree().process_frame
@@ -1774,9 +1937,22 @@ func _test_necromancer_simulation_settles_reaction() -> void:
 	brain._begin_book_profile()
 	var simulation = await brain._make_model(model.capture_position())
 	var descriptor := {"kind": ChessPrimaryAction.Kind.MOVE, "piece_id": rook.piece_id, "target": victim.coordinate, "path": [victim.coordinate]}
+	brain.max_reply_leaves = 1
+	_expect(brain._try_start_work_unit(), "the final allowed action starts")
 	var execution := await brain._execute_dupre_descriptor(simulation, descriptor)
-	_expect(execution.status == DupreAiBrain.ExecutionStatus.COMPLETED and simulation.is_settled(), "Dupre simulation drains Raise Dead before evaluating the branch")
+	_expect(execution.status == DupreAiBrain.ExecutionStatus.COMPLETED and simulation.is_settled()
+		and not brain._try_start_work_unit() and brain.last_profile.work_units_started == 1,
+		"Raise Dead settles inside the last unit without admitting a further action")
 	_expect(int(execution.policy_reactions) == 1 and int(brain.last_profile.opponent_policy_reactions_resolved) == 1, "opponent Raise Dead is recorded as a policy-resolved reaction")
+	brain._free_model(simulation)
+	brain._begin_profile(1)
+	brain._begin_book_profile()
+	simulation = await brain._make_model(model.capture_position())
+	_expect(brain._try_start_work_unit(), "a fresh decision has a fresh work allowance")
+	brain.think_budget_msec = 0
+	execution = await brain._execute_dupre_descriptor(simulation, descriptor)
+	_expect(execution.status == DupreAiBrain.ExecutionStatus.INCOMPLETE and simulation.has_pending_reaction(),
+		"an expired clock still interrupts a required reaction")
 	brain._free_model(simulation)
 	_cleanup(cpu, model)
 	await get_tree().process_frame
@@ -1799,6 +1975,8 @@ func _test_quarterly_simulation_secondary_choice() -> void:
 			action = candidate
 			break
 	var simulation := await brain._make_model(model.capture_position())
+	brain.max_reply_leaves = 1
+	_expect(brain._try_start_work_unit(), "admit Quarterly on the last unit")
 	var execution := await brain._execute_dupre_descriptor(simulation, brain._describe_action(action)) if simulation != null and action != null else {"status": DupreAiBrain.ExecutionStatus.INVALID}
 	var simulated_rook: ModelPiece = simulation.find_piece_by_id(rook.piece_id) if simulation != null else null
 	_expect(execution.status == DupreAiBrain.ExecutionStatus.COMPLETED and simulated_rook != null and &"bishop" in simulated_rook.granted_movement_types, "Dupre simulations settle Quarterly's secondary selection with the intended movement grant")

@@ -45,9 +45,9 @@ Board effect         Start with the scene in effects/, the corresponding method
     godot --headless --path . tests/headless/minotaur_core_characterization.tscn
     godot --headless --path . tests/headless/classic_core_live_presentation_characterization.tscn
 
-For CPU policy, see AI_OPPONENTS_CURRENT_IMPLEMENTATION.txt and the README in
-tests/headless/. For legacy battle scenarios and their current coverage, see
-tests/phase0/README.md.
+For CPU development, start at AI_ROADMAP.md and docs/ai/current.md. See
+AI_OPPONENTS_CURRENT_IMPLEMENTATION.txt and tests/headless/ for live behavior.
+For legacy battle scenarios and their coverage, see tests/phase0/README.md.
 
 Project map
 -----------
@@ -55,8 +55,9 @@ Project map
 scenes/ composes runtime nodes. scripts/ contains rules, live systems, AI and
 presentation. Older battle HUD components live in ui/. assets/ holds imported
 art, audio and Godot resources. content/ contains playable text, lore/ guides
-writing, and docs/ contains the dialogue grammar. tools/ contains development
-labs and replay analysis. tests/ contains runnable scenes and shared fixtures.
+writing, and docs/ contains dialogue grammar and AI plans. tools/ contains
+development labs and replay analysis. tests/ contains runnable scenes and
+shared fixtures.
 native/ holds Android plugin source and addons/ its packaged integration.
 android/, build/, .godot/ and .cache/ contain local build, import or lab data.
 saved_matches/ holds local gameplay recordings.
@@ -78,11 +79,13 @@ Root Reference Documents
   Desired opponent behavior, opening principles, and scaling AI personality to
   a large king roster.
 
+* AI_ROADMAP.md
+  Long-term opponent goals, engine choices and release tests. Follow
+  docs/ai/current.md for the active experiment and docs/ai/decisions.md for
+  measured results. DUPRE_AI_AUDIT.md explains the December 2026 baseline.
+
 * PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt
-  Authoritative rules map and Dupre's seven-second planning roadmap. Start at
-  "Dupre roadmap" for milestones M1–M7 or "Decision register" for experiments.
-  The measured starting point and reproducible planning exam are in
-  tools/DUPRE_PLANNING_EXAM.md.
+  Authoritative rules map, core constraints and validation suites.
 
 * AI_OPPONENTS_CURRENT_IMPLEMENTATION.txt
   How the running brains work today, including Dupre's shared playing policy

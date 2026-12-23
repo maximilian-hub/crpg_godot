@@ -1,0 +1,158 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -76,6 +76,14 @@
+     Byte pending_hits{};
+     std::array<Square,3> hits{};
+     Square event = absent;
++    // A capture can interrupt the reaction queue with a promotion. Preserve
++    // insertion order until the pawn has been replaced. Sequence numbers
++    // end at Board::sequence and are contiguous for this single casualty.
++    std::array<Id, 2> deferred{};
++    Square death = absent;
++    std::uint32_t sequence_at(int i, std::uint32_t end) const {
++        return end - (i == 0 && deferred[1]);
++    }
+     // Promotion always offers the four ordered types in promotions.
+     std::array<Square, 9> targets{};
+     Byte count{};
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -85,6 +85,32 @@
+         events->push_back({kind, data});
+     }
+ 
++    void enqueue(const Piece &p, Square at, std::uint32_t sequence) {
++        if (reaction.kind == Prompt::none) {
++            reaction.kind = Prompt::raise_dead;
++            reaction.owner = p.side;
++            reaction.caller = p.id;
++            reaction.sequence = sequence;
++            reaction.event = at;
++        } else if (landing) {
++            if (reaction.caller != p.id || reaction.pending_hits == reaction.hits.size())
++                throw Unsupported{};
++            reaction.hits[reaction.pending_hits++] = at;
++        } else {
++            if (reaction.event != at || reaction.waiting || reaction.owner == p.side)
++                throw Unsupported{};
++            // Queue events follow piece order, selection priority does not.
++            // The opponent of the acting side always answers first.
++            reaction.waiting = p.id;
++            reaction.waiting_sequence = sequence;
++            if (p.side != b.actor) {
++                std::swap(reaction.caller, reaction.waiting);
++                std::swap(reaction.sequence, reaction.waiting_sequence);
++                reaction.owner = p.side;
++            }
++        }
++    }
++
+     void queue_raise(const Piece &victim) {
+         if (b.defeats || (victim.type != Type::knight && victim.type != Type::bishop &&
+                           victim.type != Type::rook && victim.type != Type::queen)) return;
+@@ -93,29 +119,7 @@
+             if (p.type != Type::necromancer || !p.hp) continue;
+             if (b.sequence >= 0x7fffffff) throw Unsupported{};
+             ++b.sequence;
+-            if (reaction.kind == Prompt::none) {
+-                reaction.kind = Prompt::raise_dead;
+-                reaction.owner = p.side;
+-                reaction.caller = p.id;
+-                reaction.sequence = b.sequence;
+-                reaction.event = victim.at;
+-            } else if (landing) {
+-                if (reaction.caller != p.id || reaction.pending_hits == reaction.hits.size())
+-                    throw Unsupported{};
+-                reaction.hits[reaction.pending_hits++] = victim.at;
+-            } else {
+-                if (reaction.event != victim.at || reaction.waiting || reaction.owner == p.side)
+-                    throw Unsupported{};
+-                // Queue events follow piece order, selection priority does not.
+-                // The opponent of the acting side always answers first.
+-                reaction.waiting = p.id;
+-                reaction.waiting_sequence = b.sequence;
+-                if (p.side != b.actor) {
+-                    std::swap(reaction.caller, reaction.waiting);
+-                    std::swap(reaction.sequence, reaction.waiting_sequence);
+-                    reaction.owner = p.side;
+-                }
+-            }
++            enqueue(p, victim.at, b.sequence);
+             if (events) event("reaction_queued", {{"piece_id", Name{p.id}}, {"victim_id", Name{victim.id}},
+                 {"action_type", "raise_dead"}, {"event_coordinate", Point{victim.at}}, {"sequence", b.sequence}});
+         }
+@@ -196,7 +200,14 @@
+         if (mover.type == Type::bone) {
+             destroy(pawn->at);
+         } else if (!b.defeats) {
+-            if (reaction.kind != Prompt::none) throw Unsupported{};
++            if (reaction.kind != Prompt::none) {
++                if (reaction.kind != Prompt::raise_dead || reaction.pending_hits || reaction.switched)
++                    throw Unsupported{};
++                b.choice.death = reaction.event;
++                b.choice.deferred = {reaction.caller, reaction.waiting};
++                if (reaction.waiting && reaction.waiting_sequence < reaction.sequence)
++                    std::swap(b.choice.deferred[0], b.choice.deferred[1]);
++            }
+             b.choice.kind = Prompt::promotion;
+             b.choice.owner = b.choice.actor = a.side;
+             b.choice.caller = a.id;
+@@ -211,6 +222,14 @@
+         const Square at = pawn->at;
+         remove(at);
+         const auto &replacement = add(type, ch.owner, at);
++        // Resume in original queue order. Priority is the same as on
++        // a normal capture. The promotion context has no primary piece.
++        for (int i = 0; i < 2 && ch.deferred[i]; ++i) {
++            const Piece *caller = b.find(ch.deferred[i]);
++            if (!caller || caller->type != Type::necromancer) throw Unsupported{};
++            enqueue(*caller, ch.death, ch.sequence_at(i, b.sequence));
++            reaction.promoted = true;
++        }
+         if (events) event("piece_promoted", {{"old_piece_id", Name{ch.caller}},
+             {"new_piece_id", Name{replacement.id}}, {"piece_type", type}, {"coordinate", Point{at}}});
+     }
+@@ -364,6 +383,7 @@
+         if (ch.pending_hits) next_hit(ch);
+         else if (ch.waiting) {
+             reaction.kind = Prompt::raise_dead;
++            reaction.promoted = ch.promoted;
+             reaction.event = ch.event;
+             reaction.owner = ch.actor;
+             reaction.caller = ch.waiting;
+@@ -455,6 +475,7 @@
+ 
+     void apply(const Command &cmd) {
+         const bool resume = b.choice.switched;
++        const bool promoted = cmd.answer == Prompt::promotion || b.choice.promoted;
+         const Side actor = resume ? b.choice.actor : b.actor;
+         const Id primary = cmd.answer == Prompt::none ?
+             (cmd.action.kind == Kind::move ? cmd.action.id : Id{}) : b.choice.primary;
+@@ -472,7 +493,7 @@
+         }
+         if (battle() || b.choice.kind != Prompt::none) return;
+         if (reaction.kind != Prompt::none) prepare_raise(primary, actor);
+-        if (b.choice.kind == Prompt::none) finish(actor,primary,resume,cmd.answer == Prompt::promotion);
++        if (b.choice.kind == Prompt::none) finish(actor,primary,resume,promoted);
+     }
+ };
+ } // namespace
+--- a/codec.cpp
++++ b/codec.cpp
+@@ -531,6 +531,16 @@
+         append(q, coordinate(ch.hits[i]));
+         append(queue, q);
+     }
++    for (int i = 0; i < 2 && b.choice.deferred[i]; ++i) {
++        const Id id = b.choice.deferred[i];
++        auto q = array();
++        append(q, str(s.names.at(id)));
++        append(q, str("raise_dead"));
++        append(q, num(b.find(id)->side != b.actor));
++        append(q, num(b.choice.sequence_at(i, b.sequence)));
++        append(q, coordinate(b.choice.death));
++        append(queue, q);
++    }
+     if (b.choice.waiting) {
+         auto q = array();
+         append(q, str(s.names.at(b.choice.waiting)));

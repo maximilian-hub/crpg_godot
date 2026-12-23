@@ -2,7 +2,18 @@
 import json
 import subprocess
 from run_dupre_depth_exam import read, save, sha, engine, source, notation
-from run_dupre_m4 import search, scoring_arm, sibling_arm, check_distance_control
+from run_dupre_m4 import search, scoring_arm, sibling_arm, check_distance_control, recorded_protocol
+
+
+def wraith_safety(a, version):
+    # v1 required a material answer to the actual queen-taking reply.
+    # Preserve that fact for comparisons without treating it as a verdict
+    # on the value of the pressure against the opposing king.
+    compensated = (a["floor_witnesses"][1] == a["material_reply"] and not a.get("answer_unsettled",1)
+                   and (a.get("answer_wins") or a.get("material_answer",{}).get("balance",-999) >= a["before"][2]))
+    held = a["floor"][1] >= a["before"][1]
+    return dict(safe=not a["loss"] and (version != 1 or held or bool(compensated)),
+                queen_held=held, material_compensation=bool(compensated))
 
 
 def credit(r, sound, forecast, adapts, added):
@@ -93,13 +104,13 @@ def counterfactuals(out,g,report):
 
 def grade(out,g):
     test_grader()
-    spec=read(out/"protocol.json"); assert spec==read("tools/dupre_m4_protocol.json")
+    spec=recorded_protocol(out)
     panel=spec["panel"]
     inputs={name:out/(name+".json") for name in panel}
     trials={name:[read(out/f"{name}.{i}.trial.json") for i in range(3)] for name in panel}
     uncapped=[read(out/f"cannon158.uncapped{d}.json") for d in (3,4)]
     build=read(out/"build.json")
-    report=dict(protocol_sha256=sha(spec),positions={n:sha(read(f)["position"]) for n,f in inputs.items()},
+    report=dict(protocol_version=spec["version"],protocol_sha256=sha(spec),positions={n:sha(read(f)["position"]) for n,f in inputs.items()},
                 build={k:build[k] for k in ("godot","host","head","inputs_sha256")},cases={},uncapped=[])
     report["terminal_scoring"]=scoring_arm(out)
     report["sibling_first"]=sibling_arm(out)
@@ -134,7 +145,7 @@ def grade(out,g):
             save(out/(name+".challenges.json"),data)
         if name=="cannon158":
             f=read(inputs[name])
-            f["study"]=source(next(c for c in read(out/"frozen.json")["cases"] if c["id"]==name))["grader"]
+            f["study"]=source(next(c for c in read(out/"frozen.json")["cases"] if c["id"]==name),archive_dir=None)["grader"]
             path=out/"cannon.grader.json";save(path,f)
             for key,m in choices.items():
                 p=engine(g,out,path,"previous-defense","--challenge="+json.dumps(m),"--all-answers=on")
@@ -170,11 +181,7 @@ def grade(out,g):
         if name=="wraith42":
             row["queen_reply"]=notation(a["floor_witnesses"][1])
             row["material_answer"]=a.get("material_answer")
-            # A queen exchange cannot be called compensated from an unrelated
-            # material witness. Judge the actual queen-taking reply.
-            compensated=(a["floor_witnesses"][1]==a["material_reply"] and not a.get("answer_unsettled",1)
-                         and (a.get("answer_wins") or a.get("material_answer",{}).get("balance",-999)>=a["before"][2]))
-            row["safe"]=sound and (a["floor"][1]>=a["before"][1] or compensated)
+            row.update(wraith_safety(a,spec["version"]))
             return row
         forecast=False; adapts=False; added=False
         facts=branch(name,line)["facts"]

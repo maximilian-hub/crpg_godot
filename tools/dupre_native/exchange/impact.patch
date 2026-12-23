@@ -1,0 +1,166 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -60,6 +60,11 @@
+     // reaction to the same capture. Its targets depend on the first answer.
+     Id waiting{};
+     std::uint32_t waiting_sequence{};
++    // A mortar can interrupt turn entry and queue several casualties for
++    // the same Necromancer. Keep their order, recomputing targets per choice.
++    bool switched{}, promoted{};
++    Byte pending_hits{};
++    std::array<Square,3> hits{};
+     Square event = absent;
+     // Promotion always offers the four ordered types in promotions.
+     std::array<Square, 9> targets{};
+--- a/codec.cpp
++++ b/codec.cpp
+@@ -438,7 +438,12 @@
+         for (auto t : promotions) append(options, type(t));
+     } else {
+         if (ch.primary) cJSON_AddItemToObject(context, "primary_piece_id", str(s.names.at(ch.primary)));
+-        cJSON_AddBoolToObject(context, "wraith_bonus_used", false);
++        if (!ch.promoted) cJSON_AddBoolToObject(context, "wraith_bonus_used", false);
++        if (ch.switched) {
++            cJSON_AddBoolToObject(context, "completion_interrupted", true);
++            cJSON_AddBoolToObject(context, "turn_switched", true);
++            cJSON_AddBoolToObject(context, "wraith_phase_resolved", true);
++        }
+         for (int i = 0; i < ch.count; ++i) append(options, coordinate(ch.targets[i]));
+     }
+     return object({{"kind", str(ch.kind == Prompt::promotion ? "promotion" : "raise_dead")},
+@@ -489,6 +494,16 @@
+     for (int i = 0; i < b.count; ++i) append(order, str(s.names.at(b.pieces[i].id)));
+     auto context = object();
+     auto queue = array();
++    for (int i = 0; i < b.choice.pending_hits; ++i) {
++        const Choice &ch = b.choice;
++        auto q = array();
++        append(q, str(s.names.at(ch.caller)));
++        append(q, str("raise_dead"));
++        append(q, num(ch.owner != ch.actor));
++        append(q, num(ch.sequence+i+1));
++        append(q, coordinate(ch.hits[i]));
++        append(queue, q);
++    }
+     if (b.choice.waiting) {
+         auto q = array();
+         append(q, str(s.names.at(b.choice.waiting)));
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -29,6 +29,7 @@
+     const IdSupply &ids;
+     Events *events;
+     Choice reaction{};
++    bool landing = false;
+ 
+     Id allocate(bool entity = false) {
+         const auto offset = b.next_id - ids.first;
+@@ -96,6 +97,10 @@
+                 reaction.caller = p.id;
+                 reaction.sequence = b.sequence;
+                 reaction.event = victim.at;
++            } else if (landing) {
++                if (reaction.caller != p.id || reaction.pending_hits == reaction.hits.size())
++                    throw Unsupported{};
++                reaction.hits[reaction.pending_hits++] = victim.at;
+             } else {
+                 if (reaction.event != victim.at || reaction.waiting || reaction.owner == p.side)
+                     throw Unsupported{};
+@@ -253,14 +258,26 @@
+         }
+     }
+ 
+-    void finish(Side actor) {
++    void finish(Side actor, Id primary, bool resume, bool promoted) {
++        bool switched = resume;
+         for (;;) {
+-            switch_turn();
+-            impact();
+-            if (battle()) return;
+-            // A delayed kill that opens another selection needs suspended
+-            // turn-entry context, outside the v1 wire format.
+-            if (reaction.kind != Prompt::none) throw Unsupported{};
++            if (!switched) {
++                switch_turn();
++                landing = true;
++                impact();
++                landing = false;
++                if (battle()) return;
++                if (reaction.kind != Prompt::none) {
++                    // Pass-entry reactions use a different action owner.
++                    if (b.passes || resume) throw Unsupported{};
++                    reaction.switched = true;
++                    reaction.promoted = promoted;
++                    prepare_raise(primary,actor);
++                    if (b.choice.kind != Prompt::none) return;
++                    resume = true;
++                }
++            }
++            switched = false;
+             if (has_action(b)) break;
+             ++b.passes;
+             if (events) event("turn_passed", {{"color", b.actor}, {"count", int(b.passes)}});
+@@ -272,6 +289,9 @@
+         }
+         b.passes = 0;
+         if (events) event("action_finished", {{"color", actor}});
++        // Godot's interrupted completion emits a second finish notification
++        // when the queue drains. It does not advance the turn a second time.
++        if (events && resume) event("action_finished", {{"color", actor}});
+     }
+ 
+     void summon(Side side, Square target, Byte sickness) {
+@@ -292,11 +312,24 @@
+             {"event_coordinate", Point{ch.event}}, {"sequence", ch.sequence}, {"resolved", resolved}});
+     }
+ 
++    void next_hit(const Choice &previous) {
++        reaction = previous;
++        reaction.event = previous.hits[0];
++        ++reaction.sequence;
++        --reaction.pending_hits;
++        for (int i = 0; i < reaction.pending_hits; ++i) reaction.hits[i] = previous.hits[i+1];
++    }
++
+     void prepare_raise(Id primary, Side actor) {
+         auto &ch = reaction;
+         ch.count = raise_targets(b, ch.event, ch.targets);
+         if (!ch.count) {
+             reaction_finished(ch, false);
++            if (ch.pending_hits) {
++                const Choice previous = ch;
++                next_hit(previous);
++                return prepare_raise(primary,actor);
++            }
+             if (ch.waiting) {
+                 ch.caller = ch.waiting;
+                 ch.sequence = ch.waiting_sequence;
+@@ -326,7 +359,8 @@
+         summon(ch.owner, target, ch.owner == ch.actor ? 1 : 2);
+         selection("reaction_selection_resolved");
+         reaction_finished(ch, true);
+-        if (ch.waiting) {
++        if (ch.pending_hits) next_hit(ch);
++        else if (ch.waiting) {
+             reaction.kind = Prompt::raise_dead;
+             reaction.event = ch.event;
+             reaction.owner = ch.actor;
+@@ -385,7 +419,8 @@
+     }
+ 
+     void apply(const Command &cmd) {
+-        const Side actor = b.actor;
++        const bool resume = b.choice.switched;
++        const Side actor = resume ? b.choice.actor : b.actor;
+         const Id primary = cmd.answer == Prompt::none ?
+             (cmd.action.kind == Kind::move ? cmd.action.id : Id{}) : b.choice.primary;
+         if (cmd.answer != Prompt::none) {
+@@ -401,7 +436,7 @@
+         }
+         if (battle() || b.choice.kind != Prompt::none) return;
+         if (reaction.kind != Prompt::none) prepare_raise(primary, actor);
+-        if (b.choice.kind == Prompt::none) finish(actor);
++        if (b.choice.kind == Prompt::none) finish(actor,primary,resume,cmd.answer == Prompt::promotion);
+     }
+ };
+ } // namespace

@@ -34,9 +34,12 @@ static func to_dictionary(position: ChessPosition) -> Dictionary:
 	for effect in sorted_effects:
 		effect_dicts.append({"id": effect.effect_id, "type": String(effect.type_id), "coordinate": [effect.coordinate.x, effect.coordinate.y], "owner_color": effect.owner_color, "source_piece_id": effect.source_piece_id, "custom": effect.custom_state.duplicate(true)})
 	var entity_dicts: Array[Dictionary] = []
-	var sorted_entities := position.autonomous_entities.duplicate()
-	sorted_entities.sort_custom(func(a: ChessAutonomousEntityState, b: ChessAutonomousEntityState): return a.entity_id < b.entity_id)
-	for entity in sorted_entities:
+	# Wraiths activate and are replaced in summon order. Sorting their IDs
+	# as text puts entity_10 ahead of entity_9 and changes legal targets.
+	var entities := position.autonomous_entities.duplicate()
+	if not entities.any(func(e: ChessAutonomousEntityState): return e.type_id == &"wraith"):
+		entities.sort_custom(func(a: ChessAutonomousEntityState, b: ChessAutonomousEntityState): return a.entity_id < b.entity_id)
+	for entity in entities:
 		entity_dicts.append({"id": entity.entity_id, "type": String(entity.type_id), "coordinate": [entity.coordinate.x, entity.coordinate.y], "owner_color": entity.owner_color, "source_piece_id": entity.source_piece_id, "target_piece_id": entity.target_piece_id, "custom": entity.custom_state.duplicate(true)})
 	var data := {
 		"schema": "crpg_chess_position", "version": position.schema_version,

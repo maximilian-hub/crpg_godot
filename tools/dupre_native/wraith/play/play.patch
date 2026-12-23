@@ -1,0 +1,62 @@
+--- a/search.hpp
++++ b/search.hpp
+@@ -11,6 +11,7 @@
+ using Total = std::int64_t;
+ struct Limits {
+     bool witness = true;
++    bool offline_wraith = false;
+     bool exact_roots = false; // CLI diagnostic only
+     int depth = 3, work = -1;
+     Clock::time_point deadline = Clock::time_point::max();
+--- a/search.cpp
++++ b/search.cpp
+@@ -234,7 +234,7 @@
+     void run() {
+         const auto begin = Clock::now();
+         // A deadline or zero work can otherwise return an unsearched fallback.
+-        if (root.pursuit.present()) throw Stop::unsupported;
++        if (root.pursuit.present() && !limits.offline_wraith) throw Stop::unsupported;
+         if (limits.depth < 1 || limits.depth > max_depth || limits.work < -1) throw Stop::unsupported;
+         generate(root,legal);
+         if (legal.empty()) throw Stop::unsupported;
+--- a/search_wire.hpp
++++ b/search_wire.hpp
+@@ -6,5 +6,6 @@
+ namespace dupre::wire {
+ // One public position with depth, work and clock limits per call.
+ std::string think(const std::string &bytes, bool tables, Clock::time_point submitted,
+-                  const std::atomic<bool> *cancel, std::atomic<bool> *searched) noexcept;
++                  const std::atomic<bool> *cancel, std::atomic<bool> *searched,
++                  bool offline_wraith = false) noexcept;
+ }
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -129,7 +129,8 @@
+ } // namespace
+ 
+ std::string think(const std::string &bytes, bool tables, Clock::time_point start,
+-                  const std::atomic<bool> *cancel, std::atomic<bool> *searched) noexcept try {
++                  const std::atomic<bool> *cancel, std::atomic<bool> *searched,
++                  bool offline_wraith) noexcept try {
+     const auto input = parse(bytes);
+     const auto v = input.get();
+     const auto exact = cJSON_GetObjectItemCaseSensitive(v,"exact");
+@@ -137,6 +138,7 @@
+         (exact && (!tables || !cJSON_IsBool(exact))) || !cJSON_IsBool(field(v,"witness")))
+         throw std::invalid_argument("request");
+     Limits limits;
++    limits.offline_wraith = offline_wraith;
+     limits.cancel = cancel;
+     limits.searched = searched;
+     limits.depth = limit(v,"depth",1,max_depth);
+--- a/search_checks.cpp
++++ b/search_checks.cpp
+@@ -64,7 +64,7 @@
+         if (mode == "judgment") std::cout << print(judgment(item));
+         else if (mode == "search") {
+             Document request(cJSON_Duplicate(item,true),cJSON_Delete);
+-            std::cout << think(print(request),true,Clock::now(),nullptr,nullptr);
++            std::cout << think(print(request),true,Clock::now(),nullptr,nullptr,true);
+         } else if (mode == "cancel") {
+             auto s = decode(item,false);
+             const auto ids = reserve_ids(s,32);

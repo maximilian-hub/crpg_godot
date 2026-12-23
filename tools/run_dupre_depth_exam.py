@@ -21,7 +21,7 @@ def fixture(base, pieces, test=""):
 
 
 def prepare(out,godot):
-    _, inputs=freeze(out,godot)
+    _, inputs=freeze(out,godot,archive_dir=None)
     for name in ("cannon158","wraith42","race"):
         save(out/(name+".json"),inputs[name])
     base=inputs["race"]["position"]
@@ -95,12 +95,15 @@ def main():
     parser.add_argument("--distance",action="store_true",help="test the offline terminal-distance arm (checks only)")
     parser.add_argument("--pv-first",action="store_true",help="use the previous completed line as an ordering hint (checks only)")
     parser.add_argument("--sibling-first",action="store_true",help="test the isolated sibling-cutoff ordering arm")
+    parser.add_argument("--royal-first",action="store_true",help="prioritize quiet royal threats after sibling hints")
     a=parser.parse_args(); out=a.out.resolve()
     if (a.distance or a.pv_first or a.sibling_first) and a.stage!="checks": parser.error("experimental arms require --stage checks")
     if a.pv_first and a.sibling_first: parser.error("select one ordering experiment")
+    if a.royal_first and not a.sibling_first: parser.error("royal ordering requires --sibling-first")
     arm=["--distance"] if a.distance else []
     if a.pv_first: arm.append("--pv-first")
     if a.sibling_first: arm.append("--sibling-first")
+    if a.royal_first: arm.append("--royal-first")
     if a.stage in ("all","checks"):
         out.mkdir(exist_ok=True,parents=True)
         if any(out.iterdir()): parser.error("use a fresh output directory")
@@ -110,6 +113,7 @@ def main():
             assert r["terminal_scoring"]==("distance" if a.distance else "flat")
             assert r["previous_line_first"]==a.pv_first
             assert r["sibling_first"]==a.sibling_first
+            assert r["royal_first"]==a.royal_first
             if a.pv_first:
                 for i in r["matched_depth"].values():
                     d=i["depth"]

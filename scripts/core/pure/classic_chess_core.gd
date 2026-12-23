@@ -733,6 +733,11 @@ static func resolve_choice(source: ChessCoreState, option, emit_events := true) 
 	# whose movement history starts unset. This is significant for promoted rooks.
 	promoted.has_moved = false
 	state.add_piece(promoted)
+	# Promotion replaces the piece ID, but an existing Wraith keeps pursuing
+	# the same unit. Keep its position, activation timer and summon order.
+	for entity in state.autonomous_entities:
+		if entity.type_id == &"wraith" and entity.target_piece_id == old_id:
+			entity.target_piece_id = promoted.piece_id
 	state.pending_choice = null
 	_append_event(result.events, emit_events, &"piece_promoted", {"old_piece_id": old_id, "new_piece_id": promoted.piece_id, "piece_type": option, "coordinate": coordinate})
 	var deferred_cooldown_id := String(state.resolution_context.get("deferred_ability_cooldown_piece_id", ""))

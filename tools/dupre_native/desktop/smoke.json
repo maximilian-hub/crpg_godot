@@ -1,0 +1,186 @@
+{
+  "files": {
+    "tools/probe_dupre_native_desktop.py": "87b732df6d58effc56187a79fa9d00e4ca035cf9b01f25d1fe191b550f5b3b49",
+    "tools/dupre_native/desktop/smoke.gd": "92be58e5a0260f5538a7a201dcebad91ae0eb1447888903e4e492ed79c7e1a3d",
+    "tools/dupre_native/desktop/host.gd": "821118eef6f55db2d70056749ee89724c968c14b2b265f944f72d700ae4fee19",
+    "tools/dupre_native/worker/checks.json": "8d6dc8040a0b2e2c9fe78812395ac13a963dcefbb91461eb0be293116d8f1a85",
+    "scripts/sandbox/board_sandbox.gd": "ae18b5396a4b8ec5afbc114dfa4478a31abb5fdc7ba70221a446a31ebd6c6747",
+    "scenes/sandbox/board_sandbox.tscn": "456cc4676d18c7b4612b47e372540b22870ade298bf6464f38b3a6404d0d28fa",
+    "scenes/chess_game.tscn": "67b3d16bc608c6a36e00e360dff4a522806d7574ea31db500f21c85f2734e68b",
+    "scripts/state/chess_game_record.gd": "a8a76b59fe5b3cb598e3539afe089c0e63f2f2e4f6f8a8a7e6c589013b664f1b",
+    "scripts/state/chess_game_record_codec.gd": "fe9b6b0c759016fff15d0d738b0cd7d7bfa15dbe6cf40c258f57d4125125ae04"
+  },
+  "inputs": "10dc08cd227976284fb1d49fe11df97028535fa89ca9306de5dbf3110dc85c73",
+  "headless": true,
+  "rows": {
+    "automatic": {
+      "move": {
+        "color": "black",
+        "from": [
+          0,
+          1
+        ],
+        "kind": 0,
+        "path": [
+          [
+            2,
+            2
+          ]
+        ],
+        "piece_id": "piece_3",
+        "piece_type": "knight",
+        "target": [
+          2,
+          2
+        ]
+      },
+      "preview": {
+        "build": "b2cfcf47cd857ab8275a0976eac5cecaf750db083b36ed9660c32ecbe604e552",
+        "depth": 5,
+        "elapsed_us": 142530,
+        "fallback": "",
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development"
+      }
+    },
+    "knight_white": {
+      "move": {
+        "color": "white",
+        "from": [
+          1,
+          1
+        ],
+        "kind": 0,
+        "path": [
+          [
+            0,
+            1
+          ]
+        ],
+        "piece_id": "piece_2",
+        "piece_type": "pawn",
+        "target": [
+          0,
+          1
+        ]
+      },
+      "preview": {
+        "build": "b2cfcf47cd857ab8275a0976eac5cecaf750db083b36ed9660c32ecbe604e552",
+        "depth": 5,
+        "elapsed_us": 17053,
+        "fallback": "",
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development"
+      },
+      "selections": [
+        {
+          "kind": "promotion",
+          "option": "knight"
+        }
+      ]
+    },
+    "opening": [
+      {
+        "move": {
+          "color": "white",
+          "from": [
+            6.0,
+            1.0
+          ],
+          "kind": 0.0,
+          "path": [
+            [
+              5.0,
+              1.0
+            ]
+          ],
+          "piece_id": "piece_20",
+          "piece_type": "pawn",
+          "target": [
+            5.0,
+            1.0
+          ]
+        },
+        "preview": {
+          "build": "b2cfcf47cd857ab8275a0976eac5cecaf750db083b36ed9660c32ecbe604e552",
+          "depth": 5.0,
+          "elapsed_us": 78107.0,
+          "fallback": "",
+          "player": "worker",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development"
+        }
+      },
+      {
+        "move": {
+          "color": "black",
+          "from": [
+            0.0,
+            1.0
+          ],
+          "kind": 0.0,
+          "path": [
+            [
+              2.0,
+              2.0
+            ]
+          ],
+          "piece_id": "piece_3",
+          "piece_type": "knight",
+          "target": [
+            2.0,
+            2.0
+          ]
+        },
+        "preview": {
+          "build": "b2cfcf47cd857ab8275a0976eac5cecaf750db083b36ed9660c32ecbe604e552",
+          "depth": 5.0,
+          "elapsed_us": 81886.0,
+          "fallback": "",
+          "player": "worker",
+          "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+          "stop": "completed",
+          "study": "development"
+        }
+      }
+    ],
+    "slime27": {
+      "move": {
+        "color": "black",
+        "from": [
+          0,
+          0
+        ],
+        "kind": 0,
+        "path": [
+          [
+            1,
+            0
+          ]
+        ],
+        "piece_id": "piece_1",
+        "piece_type": "rook",
+        "target": [
+          1,
+          0
+        ]
+      },
+      "preview": {
+        "build": "b2cfcf47cd857ab8275a0976eac5cecaf750db083b36ed9660c32ecbe604e552",
+        "depth": 0,
+        "elapsed_us": 29774,
+        "fallback": "unsupported",
+        "player": "emergency",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "unsupported",
+        "study": "development"
+      },
+      "selections": []
+    }
+  }
+}

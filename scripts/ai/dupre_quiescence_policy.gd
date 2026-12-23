@@ -38,6 +38,8 @@ static func _classify_move(model: ChessBoardModel, action: ChessPrimaryAction) -
 	var target: ModelPiece = model.board[action.target.x][action.target.y]
 	if target == null or target.color == action.piece.color:
 		return _result(Category.QUIET, 0.0, &"quiet_move")
+	if ArcherKingAiLayer.is_draw(model, action):
+		return _result(Category.QUIET, ArcherKingAiLayer.draw_value(action.piece, target), &"delayed_draw")
 	var damage := action.piece.attack_power
 	var value := _piece_value(target)
 	if target.is_king:

@@ -1,0 +1,832 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -19,12 +19,12 @@
+ constexpr int col(Square s) { return s % 8; }
+ 
+ enum class Side : Byte { white, black };
+-enum class Type : Byte { pawn, bone, knight, bishop, rook, queen, classic, cannon, necromancer, arakne, quarterly };
++enum class Type : Byte { pawn, bone, knight, bishop, rook, queen, classic, cannon, necromancer, arakne, quarterly, slime, slime_pawn };
+ enum class Kind : Byte { move, ability };
+ enum class Result : Byte { ongoing, white, black, draw };
+-enum class Prompt : Byte { none, promotion, raise_dead, grant };
++enum class Prompt : Byte { none, promotion, raise_dead, grant, split, release };
+ constexpr bool king(Type t) {
+-    return t == Type::classic || t == Type::cannon || t == Type::necromancer || t == Type::arakne || t == Type::quarterly;
++    return t == Type::classic || t == Type::cannon || t == Type::necromancer || t == Type::arakne || t == Type::quarterly || t == Type::slime;
+ }
+ constexpr std::array<Type, 4> promotions{Type::queen, Type::rook, Type::bishop, Type::knight};
+ 
+@@ -45,6 +45,13 @@
+         return false;
+     }
+     bool moved{}, stunned{}, reset_pending{}, initial_pending{};
++};
++
++// A swallowed unit keeps its old square and identity, but is not an
++// occupant and must not tick down stuns. At most one carrier per side.
++struct Cargo {
++    Piece piece{};
++    Byte turns{};
+ };
+ 
+ struct History {
+@@ -84,6 +91,9 @@
+     std::uint32_t sequence_at(int i, std::uint32_t end) const {
+         return end - (i == 0 && deferred[1]);
+     }
++    Byte remaining = 1;
++    Square previous = absent;
++    bool released{}; // promotion after voluntary or forced release
+     // Promotion always offers the four ordered types in promotions.
+     std::array<Square, 9> targets{};
+     Byte count{};
+@@ -103,6 +113,9 @@
+     std::array<Mortar, 8> mortars{};
+     Byte mortar_count{};
+     Choice choice{};
++    std::array<Cargo, 2> stored{};
++    Cargo &cargo(Side side) { return stored[static_cast<int>(side)]; }
++    const Cargo &cargo(Side side) const { return stored[static_cast<int>(side)]; }
+     std::array<std::int64_t, 3> streams{};
+ 
+     const Piece *at(Square sq) const {
+@@ -135,5 +148,6 @@
+ bool en_passant(const Board &b, const Piece &p, Square to);
+ bool has_action(const Board &board);
+ bool legal(const Board &board, Action submitted);
++Byte vacancies(const Board &board, Square at, std::array<Square, 9> &out);
+ Byte raise_targets(const Board &board, Square death, std::array<Square, 9> &out);
+ } // namespace dupre
+--- a/codec.cpp
++++ b/codec.cpp
+@@ -9,7 +9,8 @@
+ namespace dupre::wire {
+ namespace {
+ constexpr const char *types[] = {"pawn", "bone_pawn", "knight", "bishop", "rook", "queen",
+-                                 "classic_king", "cannon_king", "necromancer_king", "arakne_king", "quarterly_initiative_king"};
++                                 "classic_king", "cannon_king", "necromancer_king", "arakne_king", "quarterly_initiative_king",
++                                 "slime_king", "slime_pawn"};
+ constexpr const char *streams[] = {"archer_volley", "lunacy", "wraith_curse_mark"};
+ constexpr const char *results[] = {"", "white", "black", "draw"};
+ 
+@@ -105,7 +106,10 @@
+         p.grants[p.grant_count++] = t;
+     }
+     const auto custom = v["custom"];
+-    if (p.type == Type::cannon && custom.ptr->child) {
++    if (p.type == Type::slime) {
++        custom.fields(2);
++        s.board.cargo(p.side).turns = custom["engulf_turns_remaining"].number(0,2);
++    } else if (p.type == Type::cannon && custom.ptr->child) {
+         custom.fields(1);
+         p.scheduled = custom["scheduled_arc_cooldown"].number(3, 4);
+     } else {
+@@ -125,6 +129,21 @@
+         decoded[i] = read_piece(s, units.item(i));
+         if (king(decoded[i].type)) ++kings[static_cast<int>(decoded[i].side)];
+         require(decoded[i].id == i + 1, "duplicate piece ID");
++    }
++    // Intern stored identities after every on-board ID, before reserving
++    // IDs for future spawns. Reject nested kings before decoding the piece.
++    for (int i = 0; i < count; ++i) if (decoded[i].type == Type::slime) {
++        auto &cargo = b.cargo(decoded[i].side);
++        auto snapshot = units.item(i)["custom"]["engulfed_piece"];
++        if (!snapshot.ptr->child) {
++            snapshot.fields(0);
++            require(!cargo.turns, "timer without cargo");
++            continue;
++        }
++        require(!king(snapshot["type"].type()) && !s.lookup(snapshot["id"].text()),
++                "invalid cargo type or duplicate identity");
++        cargo.piece = read_piece(s,snapshot);
++        require(cargo.piece.hp, "dead cargo");
+     }
+     require(kings[0] <= 1 && kings[1] <= 1 &&
+             (b.result != Result::ongoing || (kings[0] && kings[1])), "invalid king roster");
+@@ -192,8 +211,12 @@
+         return;
+     }
+     v.fields(10);
+-    require(b.result == Result::ongoing && v["remaining"].number() == 1 &&
+-            v["previous_split_square"].coordinate(true) == absent &&
++    const auto kind = v["kind"].text();
++    const bool split = kind == "split";
++    auto &choice = b.choice;
++    choice.remaining = v["remaining"].number(1, split ? 2 : 1);
++    choice.previous = v["previous_split_square"].coordinate(true);
++    require(b.result == Result::ongoing && (split || choice.previous == absent) &&
+             (v["kind"].text() == "movement_type_grant" || v["target_piece_id"].text().empty()),
+             "unsupported prompt");
+     Choice &ch = b.choice;
+@@ -205,7 +228,35 @@
+     const Piece *p = b.find(ch.caller);
+     require(p && p->side == ch.owner && ch.actor == b.actor, "wrong prompt owner");
+     const auto options = v["options"];
+-    if (v["kind"].text() == "movement_type_grant") {
++    if (split || kind == "engulf_release") {
++        require(p->type == Type::slime && p->at == ch.event && p->hp && ch.sequence &&
++                ch.sequence == b.sequence && v["action_type"].text() == kind &&
++                !context["wraith_bonus_used"].flag(), "invalid Slime prompt");
++        if (cJSON_GetObjectItemCaseSensitive(context.ptr, "primary_piece_id")) {
++            ch.primary = s.lookup(context["primary_piece_id"].text());
++            const auto *source = b.find(ch.primary);
++            require(source && source->side == ch.actor, "invalid Slime primary");
++        }
++        context.fields(ch.primary ? 3 : 2);
++        ch.kind = split ? Prompt::split : Prompt::release;
++        ch.count = vacancies(b,p->at,ch.targets);
++        require(ch.count && options.size() == ch.count, "invalid Slime option count");
++        for (int i = 0; i < ch.count; ++i)
++            require(options.item(i).coordinate() == ch.targets[i], "invalid Slime target");
++        if (!split) {
++            const Cargo &stored = b.cargo(p->side);
++            require(ch.primary == p->id && stored.piece.id && !stored.turns, "invalid forced release");
++        } else if (ch.previous == absent) {
++            require(ch.remaining == std::min(2,int(ch.count)), "invalid Split count");
++        } else {
++            const auto *spawn = b.at(ch.previous);
++            const bool terminal = row(ch.previous) == (ch.owner == Side::white ? 0 : 7);
++            require(ch.remaining == 1 && std::max(std::abs(row(ch.previous)-row(ch.event)),
++                    std::abs(col(ch.previous)-col(ch.event))) == 1 &&
++                    (terminal ? !spawn : spawn && spawn->type == Type::slime_pawn && spawn->side == ch.owner),
++                    "invalid first Split square");
++        }
++    } else if (kind == "movement_type_grant") {
+         context.fields(2);
+         ch.recipient = s.lookup(v["target_piece_id"].text());
+         const Piece *ally = b.find(ch.recipient);
+@@ -218,7 +269,21 @@
+         for (int i = 0; i < 4; ++i)
+             require(options.item(i).type() == grant_options[i], "unexpected grant order");
+     } else if (v["kind"].text() == "promotion") {
+-        context.fields(1);
++        if (cJSON_GetObjectItemCaseSensitive(context.ptr, "wraith_bonus_used")) {
++            ch.released = true;
++            if (cJSON_GetObjectItemCaseSensitive(context.ptr, "primary_piece_id"))
++                ch.primary = s.lookup(context["primary_piece_id"].text());
++            context.fields(ch.primary ? 3 : 2);
++            const Piece *slime = nullptr;
++            for (int i = 0; i < b.count; ++i)
++                if (b.pieces[i].type == Type::slime && b.pieces[i].side == b.actor) slime = &b.pieces[i];
++            require(slime && (!ch.primary || ch.primary == slime->id) && !b.cargo(b.actor).piece.id &&
++                    !context["wraith_bonus_used"].flag() && std::max(std::abs(row(slime->at)-row(p->at)),
++                    std::abs(col(slime->at)-col(p->at))) == 1, "invalid release promotion");
++        } else {
++            context.fields(1);
++            require(ch.actor == ch.owner, "wrong pawn owner");
++        }
+         require(p->type == Type::pawn && row(p->at) == (p->side == Side::white ? 0 : 7) &&
+                 ch.event == absent && !ch.sequence && v["action_type"].text().empty() &&
+                 options.size() == 4, "invalid promotion");
+@@ -386,7 +451,9 @@
+             cmd.answer = s.board.choice.kind == Prompt::grant ? Prompt::grant : Prompt::promotion;
+             cmd.selection = v["option"].type();
+         } else {
+-            cmd.answer = Prompt::raise_dead;
++            const auto kind = s.board.choice.kind;
++            if (kind != Prompt::raise_dead && kind != Prompt::split && kind != Prompt::release) return {};
++            cmd.answer = kind;
+             cmd.target = v["option"].coordinate();
+         }
+         return cmd;
+@@ -434,6 +501,11 @@
+     auto grants = array();
+     for (int i = 0; i < p.grant_count; ++i) append(grants, type(p.grants[i]));
+     auto custom = object();
++    if (p.type == Type::slime) {
++        const Cargo &cargo = s.board.cargo(p.side);
++        cJSON_AddItemToObject(custom, "engulfed_piece", cargo.piece.id ? piece(s,cargo.piece) : object());
++        cJSON_AddNumberToObject(custom, "engulf_turns_remaining", cargo.turns);
++    }
+     if (p.scheduled) cJSON_AddNumberToObject(custom, "scheduled_arc_cooldown", p.scheduled);
+     return object({{"id", str(s.names.at(p.id))}, {"type", type(p.type)}, {"color", color(p.side)},
+         {"coordinate", coordinate(p.at)}, {"has_moved", flag(p.moved)}, {"max_hp", num(p.max_hp)},
+@@ -458,6 +530,10 @@
+     auto options = array();
+     cJSON_AddItemToObject(context, "action_owner", color(ch.actor));
+     if (ch.kind == Prompt::promotion) {
++        if (ch.released) {
++            if (ch.primary) cJSON_AddItemToObject(context, "primary_piece_id", str(s.names.at(ch.primary)));
++            cJSON_AddBoolToObject(context, "wraith_bonus_used", false);
++        }
+         for (auto t : promotions) append(options, type(t));
+     } else if (ch.kind == Prompt::grant) {
+         cJSON_AddBoolToObject(context, "wraith_bonus_used", false);
+@@ -472,11 +548,13 @@
+         }
+         for (int i = 0; i < ch.count; ++i) append(options, coordinate(ch.targets[i]));
+     }
++    const char *reaction = ch.kind == Prompt::split ? "split" : ch.kind == Prompt::release ?
++        "engulf_release" : ch.kind == Prompt::raise_dead ? "raise_dead" : "";
+     return object({{"kind", str(ch.kind == Prompt::grant ? "movement_type_grant" :
+-                         ch.kind == Prompt::promotion ? "promotion" : "raise_dead")},
+-        {"action_type", str(ch.kind == Prompt::raise_dead ? "raise_dead" : "")}, {"owner", color(ch.owner)},
++                         ch.kind == Prompt::promotion ? "promotion" : reaction)},
++        {"action_type", str(reaction)}, {"owner", color(ch.owner)},
+         {"piece_id", str(s.names.at(ch.caller))}, {"options", options}, {"target_piece_id", str(s.names.at(ch.recipient))},
+-        {"remaining", num(1)}, {"previous_split_square", coordinate(absent)},
++        {"remaining", num(ch.remaining)}, {"previous_split_square", coordinate(ch.previous)},
+         {"event_coordinate", coordinate(ch.event)}, {"sequence", num(ch.sequence)}});
+ }
+ 
+@@ -578,6 +656,7 @@
+     Node operator()(Side v) const { return color(v); }
+     Node operator()(Type v) const { return type(v); }
+     Node operator()(Name v) const { return str(s.names.at(v.id)); }
++    Node operator()(const Piece &v) const { return piece(s,v); }
+     Node operator()(Point v) const { return coordinate(v.sq); }
+     Node operator()(const Targets &v) const {
+         auto values = array();
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -22,6 +22,7 @@
+     const int x = std::abs(dr), y = std::abs(dc);
+     switch (type) {
+     case Type::pawn:
++    case Type::slime_pawn:
+     case Type::bone: return dr == (p.side == Side::white ? -1 : 1) && y == 1;
+     case Type::knight: return x * y == 2;
+     case Type::rook: if (x && y) return false; break;
+@@ -36,7 +37,7 @@
+ }
+ 
+ bool geometry(const Board &b, const Piece &p, Square from, Square to, Square blocker = absent) {
+-    if (p.stunned || !p.hp) return false;
++    if (p.stunned || !p.hp || (p.type == Type::slime && b.cargo(p.side).piece.id)) return false;
+     if (reaches(b,p,p.type,from,to,blocker)) return true;
+     for (int i = 0; i < p.grant_count; ++i)
+         if (reaches(b,p,p.grants[i],from,to,blocker)) return true;
+@@ -211,10 +212,153 @@
+     return value;
+ }
+ 
++namespace {
++// Match the existing public choice policies. These are deterministic
++// assumptions during search, not additional free turns or minimax proofs.
++int advance(Side side, Square to) {
++    return side == Side::white ? 7-row(to) : row(to);
++}
++
++double center(Square to) { return 3.5 - std::abs(col(to)-3.5); }
++
++double pressure(const Board &b, Side side, Square to) {
++    int net = 0;
++    for (int i = 0; i < b.count; ++i) {
++        const auto &p = b.pieces[i];
++        if (attacks(b,p,to)) net += p.side == side ? -1 : 1;
++    }
++    return -0.9 * std::max(0,net);
++}
++
++Square release_square(const Board &b) {
++    const auto &ch = b.choice;
++    const auto &cargo = b.cargo(ch.owner).piece;
++    double best = -1e9;
++    Square pick = absent;
++    for (int i = 0; i < ch.count; ++i) {
++        const Square to = ch.targets[i];
++        const int rank = advance(ch.owner,to);
++        const double sign = cargo.side == ch.owner ? 1.0 : -0.35;
++        double score = rank*0.10 + center(to)*0.04;
++        score += sign * (rank*0.08 + center(to)*0.04) * std::min(material(cargo.type),5) / 3.0;
++        score += pressure(b,ch.owner,to);
++        if (score > best) {
++            best = score;
++            pick = to;
++        }
++    }
++    return pick;
++}
++
++struct Placement {
++    Square at = absent;
++    double quiet{};
++    const Piece *victims[2]{};
++};
++
++Placement placement(const Board &b, Side side, Square at) {
++    Placement p;
++    p.at = at;
++    std::array<Square, 9> targets{};
++    p.quiet = advance(side,at)*0.10 + center(at)*0.04;
++    p.quiet += vacancies(b,at,targets)*0.08;
++    p.quiet += pressure(b,side,at);
++    const int next = row(at) + (side == Side::white ? -1 : 1);
++    for (int i = 0; i < 2; ++i) {
++        const int file = col(at) + 2*i-1;
++        if (!inside(next,file)) continue;
++        const Piece *victim = b.at(square(next,file));
++        if (victim && victim->side != side) p.victims[i] = victim;
++    }
++    return p;
++}
++
++// Consider both pawns together. Each placement can shield the king or
++// threaten a capture. Moving a shield can reopen the original attack.
++Square split_square(const Board &b) {
++    const Choice &ch = b.choice;
++    const Piece &king_piece = *b.find(ch.caller);
++    const auto &cargo = b.cargo(ch.owner);
++    const bool next = ch.switched ? b.actor == ch.owner : b.actor != ch.owner;
++    const bool immediate = next && (!cargo.piece.id || cargo.turns > (ch.switched ? 0 : 1));
++    Placement previous;
++    Board view = b;
++    if (ch.previous != absent && b.at(ch.previous)) {
++        previous = placement(b,ch.owner,ch.previous);
++        view.cells[ch.previous] = 0;
++    }
++    std::array<const Piece *,64> threats{};
++    int n = 0;
++    for (int i = 0; i < b.count; ++i) {
++        const Piece &p = b.pieces[i];
++        if (p.side != ch.owner && attacks(view,p,king_piece.at)) threats[n++] = &p;
++    }
++    auto protection = [&](const Piece *removed) {
++        double score = 0;
++        for (int i = 0; i < n; ++i) {
++            const Piece &p = *threats[i];
++            if (&p != removed && attacks(view,p,king_piece.at))
++                score -= p.power < king_piece.hp ? 12 : 100;
++        }
++        return score;
++    };
++    auto score = [&](const Placement &a, const Placement &other) {
++        // Ray tests only need occupancy. Use the carrier's nonzero cell
++        // for each blocker; never generate moves from this projection.
++        const Byte occupied = b.cells[king_piece.at];
++        view.cells[a.at] = occupied;
++        if (other.at != absent) view.cells[other.at] = occupied;
++        double best = protection(nullptr), threat = 0;
++        for (const Placement *option : {&a,&other}) {
++            for (const Piece *victim : option->victims) {
++                if (!victim) continue;
++                const bool capture = victim->hp <= 1;
++                double value = material(victim->type);
++                if (!capture) value *= 0.25/victim->hp;
++                if (king(victim->type)) value = capture ? 1000 : 12;
++                threat = std::max(threat,std::min(9.0,value));
++                if (!immediate) continue;
++                if (capture) {
++                    view.cells[option->at] = 0;
++                    if (advance(ch.owner,victim->at) == 7) view.cells[victim->at] = 0;
++                }
++                best = std::max(best,protection(capture ? victim : nullptr) + value);
++                view.cells[option->at] = occupied;
++                view.cells[victim->at] = b.cells[victim->at];
++            }
++        }
++        view.cells[a.at] = 0;
++        if (other.at != absent) view.cells[other.at] = 0;
++        return best + threat*(immediate ? 0.02 : 0.15) + 0.1*(a.quiet + other.quiet);
++    };
++
++    std::array<Placement,8> options{};
++    int count = 0;
++    for (int i = 0; i < ch.count; ++i)
++        if (advance(ch.owner,ch.targets[i]) != 7)
++            options[count++] = placement(b,ch.owner,ch.targets[i]);
++    Square pick = ch.targets[0]; // All placements may be on the terminal rank.
++    double best = -1e9;
++    const bool pair = ch.remaining > 1 && count > 1;
++    for (int i = 0; i < count; ++i) {
++        for (int j = i+1; j < (pair ? count : i+2); ++j) {
++            const double value = score(options[i],pair ? options[j] : previous);
++            if (value > best) {
++                best = value;
++                pick = options[i].at;
++            }
++        }
++    }
++    return pick;
++}
++} // namespace
++
+ Command policy(const Board &b) {
+     Command cmd;
+     cmd.answer = b.choice.kind;
+     cmd.selection = Type::queen;
++    if (cmd.answer == Prompt::split) cmd.target = split_square(b);
++    if (cmd.answer == Prompt::release) cmd.target = release_square(b);
+     if (cmd.answer == Prompt::grant) {
+         const auto &p = *b.find(b.choice.recipient);
+         // Ties in the backend are broken lexicographically.
+--- a/moves.cpp
++++ b/moves.cpp
+@@ -57,6 +57,7 @@
+     };
+     switch (type) {
+     case Type::pawn:
++    case Type::slime_pawn:
+     case Type::bone: {
+         const int dr = white ? -1 : 1;
+         const int next = r + dr;
+@@ -92,6 +93,19 @@
+             }
+         }
+         return false;
++    case Type::slime: {
++        const auto &cargo = b.cargo(p.side);
++        if (cargo.piece.id) {
++            // A full Slime cannot move or castle. Spit Out ignores cooldown,
++            // but only a forced prompt can release cargo after the timer expires.
++            if (!cargo.turns) return false;
++            std::array<Square, 9> targets{};
++            const int count = vacancies(b,p.at,targets);
++            for (int i = 0; i < count; ++i) if (ability(targets[i])) return true;
++            return false;
++        }
++        [[fallthrough]];
++    }
+     case Type::quarterly:
+     case Type::arakne:
+     case Type::classic:
+@@ -120,7 +134,14 @@
+         if (castle(b, p, 0) && move(square(r, 2))) return true;
+         if (castle(b, p, 7) && move(square(r, 6))) return true;
+         if (!b.cooldowns_disabled && (p.cooldown || p.reset_pending)) return false;
+-        if (type == Type::quarterly) {
++        if (type == Type::slime) {
++            for (int x = r-1; x <= r+1; ++x)
++                for (int y = c-1; y <= c+1; ++y) {
++                    if (!inside(x,y)) continue;
++                    const auto *target = b.at(square(x,y));
++                    if (target && !king(target->type) && ability(target->at)) return true;
++                }
++        } else if (type == Type::quarterly) {
+             // Targets follow insertion order, even after a piece has moved.
+             for (int i = 0; i < b.count; ++i) {
+                 const auto &ally = b.pieces[i];
+@@ -188,7 +209,7 @@
+     const Piece *p = b.at(a.from);
+     return p && p->id == a.id && visit_piece(b, *p, [&](Action candidate) { return a == candidate; });
+ }
+-Byte raise_targets(const Board &b, Square death, std::array<Square, 9> &out) {
++Byte vacancies(const Board &b, Square death, std::array<Square, 9> &out) {
+     Byte n = 0;
+     if (death >= 64) return n;
+     for (int x = row(death) - 1; x <= row(death) + 1; ++x) {
+@@ -196,6 +217,12 @@
+             if (inside(x, y) && square(x, y) != death && !b.at(square(x, y))) out[n++] = square(x, y);
+         }
+     }
++    return n;
++}
++
++Byte raise_targets(const Board &b, Square death, std::array<Square, 9> &out) {
++    if (death >= 64) return 0;
++    Byte n = vacancies(b,death,out);
+     if (!b.at(death)) out[n++] = death;
+     return n;
+ }
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -111,6 +111,129 @@
+         }
+     }
+ 
++    std::uint32_t next_sequence() {
++        if (b.sequence >= 0x7fffffff) throw Unsupported{};
++        return ++b.sequence;
++    }
++
++    void queue_split(const Piece &p) {
++        // Do not silently drop or reorder a second interrupted reaction.
++        if (reaction.kind != Prompt::none) throw Unsupported{};
++        reaction.kind = Prompt::split;
++        reaction.caller = p.id;
++        reaction.owner = p.side;
++        reaction.event = p.at;
++        reaction.sequence = next_sequence();
++        if (events) event("reaction_queued", {{"piece_id", Name{p.id}}, {"action_type", "split"},
++            {"event_coordinate", Point{p.at}}, {"sequence", reaction.sequence}});
++    }
++
++    void prepare_slime(Choice ch) {
++        const bool split = ch.kind == Prompt::split;
++        const char *name = split ? "split" : "engulf_release";
++        ch.count = vacancies(b, ch.event, ch.targets);
++        if (!ch.count) {
++            if (split) reaction_finished(ch, false);
++            return;
++        }
++        if (!split) ch.sequence = next_sequence();
++        if (split && ch.previous == absent) ch.remaining = std::min(2, int(ch.count));
++        b.choice = ch;
++        if (events) {
++            const Targets options{ch.targets, ch.count};
++            event("reaction_selection_preparing", {{"piece_id", Name{ch.caller}}, {"action_type", name},
++                {"targets", options}, {"sequence", ch.sequence}});
++            event("reaction_selection_requested", {{"piece_id", Name{ch.caller}}, {"action_type", name},
++                {"targets", options}, {"sequence", ch.sequence}});
++        }
++    }
++
++    void force_release() {
++        const auto &cargo = b.cargo(b.actor);
++        if (!cargo.piece.id || cargo.turns) return;
++        for (int i = 0; i < b.count; ++i) {
++            const auto &p = b.pieces[i];
++            if (p.type != Type::slime || p.side != b.actor) continue;
++            Choice ch;
++            ch.kind = Prompt::release;
++            ch.caller = ch.primary = p.id;
++            ch.owner = ch.actor = p.side;
++            ch.event = p.at;
++            prepare_slime(ch);
++            return;
++        }
++        throw Unsupported{};
++    }
++
++    void engulf(Action a) {
++        Cargo &cargo = b.cargo(a.side);
++        cargo = {piece(a.to), 2};
++        remove(a.to);
++        move(a.from, a.to);
++        if (events) {
++            event("piece_engulfed", {{"piece_id", Name{a.id}}, {"target_piece_id", Name{cargo.piece.id}},
++                {"from", Point{a.from}}, {"to", Point{a.to}}, {"snapshot", cargo.piece}});
++            event("engulf_timer_changed", {{"piece_id", Name{a.id}}, {"turns", 2}});
++        }
++        schedule(piece(a.to));
++    }
++
++    // Reinsert the original piece at the end of core order. It keeps
++    // its ID and grants, so do not consume an ID as a summon would.
++    void release(Id source, Square to) {
++        Cargo &cargo = b.cargo(b.actor);
++        const Piece stored = cargo.piece;
++        if (!stored.id || b.find(stored.id) || b.count == 64 || b.at(to)) throw Unsupported{};
++        cargo = {};
++        auto &p = b.pieces[b.count];
++        p = stored;
++        p.at = to;
++        b.cells[to] = ++b.count;
++        if (events) event("piece_released", {{"piece_id", Name{p.id}}, {"piece_type", p.type},
++            {"color", p.side}, {"coordinate", Point{to}}, {"source_piece_id", Name{source}},
++            {"snapshot", stored}});
++    }
++
++    void after_release(Square to, Id primary) {
++        const Piece &p = piece(to);
++        if (!last_rank(p)) return;
++        if (p.type == Type::bone || p.type == Type::slime_pawn) destroy(to);
++        else if (p.type == Type::pawn) {
++            auto &ch = b.choice;
++            ch.kind = Prompt::promotion;
++            ch.caller = p.id;
++            ch.primary = primary;
++            ch.owner = p.side;
++            ch.actor = b.actor;
++            ch.released = true;
++            if (events) event("choice_requested", {{"kind", "promotion"}, {"piece_id", Name{p.id}},
++                {"options", PromotionOptions{}}});
++        }
++    }
++
++    void slime_choice(Choice ch, Square target) {
++        const bool split = ch.kind == Prompt::split;
++        auto selection = [&](const char *kind) {
++            if (events) event(kind, {{"piece_id", Name{ch.caller}},
++                {"action_type", split ? "split" : "engulf_release"}, {"target", Point{target}},
++                {"sequence", ch.sequence}});
++        };
++        selection("reaction_selection_committed");
++        if (split) summon(ch.owner, target, 0, Type::slime_pawn);
++        else release(ch.caller, target);
++        selection("reaction_selection_resolved");
++        if (split && ch.remaining > 1) {
++            --ch.remaining;
++            ch.previous = target;
++            // Recompute even on the terminal rank. A pawn destroyed on
++            // creation can leave the same square open for the second pick.
++            prepare_slime(ch);
++            return;
++        }
++        reaction_finished(ch, true);
++        if (!split) after_release(target, ch.caller);
++    }
++
+     void queue_raise(const Piece &victim) {
+         if (b.defeats || (victim.type != Type::knight && victim.type != Type::bishop &&
+                           victim.type != Type::rook && victim.type != Type::queen)) return;
+@@ -119,6 +242,7 @@
+             if (p.type != Type::necromancer || !p.hp) continue;
+             if (b.sequence >= 0x7fffffff) throw Unsupported{};
+             ++b.sequence;
++            if (reaction.kind == Prompt::split) throw Unsupported{};
+             enqueue(p, victim.at, b.sequence);
+             if (events) event("reaction_queued", {{"piece_id", Name{p.id}}, {"victim_id", Name{victim.id}},
+                 {"action_type", "raise_dead"}, {"event_coordinate", Point{victim.at}}, {"sequence", b.sequence}});
+@@ -131,6 +255,7 @@
+             if (b.defeats == 2) throw Unsupported{};
+             b.defeated[b.defeats++] = victim.side;
+         }
++        if (victim.type == Type::slime) b.cargo(victim.side) = {};
+         queue_raise(victim);
+         remove(sq);
+         if (events && announce)
+@@ -144,7 +269,10 @@
+         if (events) event("piece_damaged", {{"piece_id", Name{victim.id}}, {"amount", amount},
+             {"current_hp", remaining}, {"max_hp", int(victim.max_hp)}});
+         if (remaining <= 0) destroy(sq);
+-        else victim.hp = static_cast<Byte>(remaining);
++        else {
++            victim.hp = static_cast<Byte>(remaining);
++            if (victim.type == Type::slime && !b.defeats) queue_split(victim);
++        }
+     }
+ 
+     void landed(Id id, Square from, Square to) {
+@@ -194,10 +322,10 @@
+         }
+         // The recorded target can be different from the final square.
+         b.last = {a.id, mover.type, a.side, a.from, a.to};
+-        if (mover.type != Type::pawn && mover.type != Type::bone) return;
++        if (mover.type != Type::pawn && mover.type != Type::bone && mover.type != Type::slime_pawn) return;
+         const Piece *pawn = b.find(a.id);
+         if (!pawn || !last_rank(*pawn)) return;
+-        if (mover.type == Type::bone) {
++        if (mover.type == Type::bone || mover.type == Type::slime_pawn) {
+             destroy(pawn->at);
+         } else if (!b.defeats) {
+             if (reaction.kind != Prompt::none) {
+@@ -252,6 +380,7 @@
+         } else if (p.reset_pending) {
+             p.reset_pending = p.initial_pending = false;
+             p.cooldown = p.type == Type::cannon ? (p.scheduled ? p.scheduled : 4) :
++                         p.type == Type::slime ? 3 :
+                          (p.type == Type::necromancer || p.type == Type::quarterly ? 2 : (p.type == Type::arakne ? 1 : 0));
+             if (events) event("cooldown_changed", {{"piece_id", Name{p.id}}, {"value", int(p.cooldown)}});
+         } else if (p.initial_pending) {
+@@ -276,6 +405,10 @@
+             }
+             if (king(p.type) && (p.type != Type::classic || p.initial_pending))
+                 advance_cooldown(p);
++            if (p.type == Type::slime && b.cargo(p.side).turns) {
++                const int left = --b.cargo(p.side).turns;
++                if (events) event("engulf_timer_changed", {{"piece_id", Name{p.id}}, {"turns", left}});
++            }
+         }
+     }
+ 
+@@ -293,10 +426,15 @@
+                     if (b.passes || resume) throw Unsupported{};
+                     reaction.switched = true;
+                     reaction.promoted = promoted;
+-                    prepare_raise(primary,actor);
++                    prepare_reaction(primary,actor);
+                     if (b.choice.kind != Prompt::none) return;
+                     resume = true;
+                 }
++            }
++            // The core checks forced release once, before its pass loop.
++            if (!b.passes) {
++                force_release();
++                if (b.choice.kind != Prompt::none) return;
+             }
+             switched = false;
+             if (has_action(b)) break;
+@@ -315,8 +453,8 @@
+         if (events && resume) event("action_finished", {{"color", actor}});
+     }
+ 
+-    void summon(Side side, Square target, Byte sickness) {
+-        auto &pawn = add(Type::bone, side, target);
++    void summon(Side side, Square target, Byte sickness, Type type = Type::bone) {
++        auto &pawn = add(type, side, target);
+         pawn.stunned = sickness != 0;
+         pawn.stun_timer = sickness;
+         if (events) {
+@@ -329,7 +467,9 @@
+     }
+ 
+     void reaction_finished(const Choice &ch, bool resolved) {
+-        if (events) event("reaction_finished", {{"piece_id", Name{ch.caller}}, {"action_type", "raise_dead"},
++        if (events) event("reaction_finished", {{"piece_id", Name{ch.caller}},
++            {"action_type", ch.kind == Prompt::split ? "split" :
++                ch.kind == Prompt::release ? "engulf_release" : "raise_dead"},
+             {"event_coordinate", Point{ch.event}}, {"sequence", ch.sequence}, {"resolved", resolved}});
+     }
+ 
+@@ -339,6 +479,15 @@
+         ++reaction.sequence;
+         --reaction.pending_hits;
+         for (int i = 0; i < reaction.pending_hits; ++i) reaction.hits[i] = previous.hits[i+1];
++    }
++
++    void prepare_reaction(Id primary, Side actor) {
++        if (reaction.kind == Prompt::split) {
++            reaction.primary = primary;
++            reaction.actor = actor;
++            prepare_slime(reaction);
++            reaction = {};
++        } else prepare_raise(primary,actor);
+     }
+ 
+     void prepare_raise(Id primary, Side actor) {
+@@ -450,9 +599,18 @@
+         if (events) {
+             const Piece *victim = b.at(a.to);
+             event("ability_committed", {{"piece_id", Name{a.id}},
+-                {"ability_id", type == Type::quarterly ? "stakeholder_pandering" :
++                {"ability_id", type == Type::slime ? (b.cargo(a.side).piece.id ? "spit_out" : "engulf") :
++                    type == Type::quarterly ? "stakeholder_pandering" :
+                     cannon ? "arc_mortar" : (spike ? "spike_burst" : "summon_bone_pawn")},
+                 {"target", Point{a.to}}, {"target_piece_id", Name{victim ? victim->id : Id{}}}});
++        }
++        if (type == Type::slime) {
++            if (!b.cargo(a.side).piece.id) engulf(a);
++            else {
++                release(a.id, a.to);
++                after_release(a.to, 0);
++            }
++            return;
+         }
+         if (type == Type::quarterly) {
+             if (b.turn % 4) damage(a.from, 1);
+@@ -484,6 +642,7 @@
+             b.choice = {};
+             if (ch.kind == Prompt::promotion) promote(ch, cmd.selection);
+             else if (ch.kind == Prompt::grant) grant(ch, cmd.selection);
++            else if (ch.kind == Prompt::split || ch.kind == Prompt::release) slime_choice(ch, cmd.target);
+             else raise(ch, cmd.target);
+         } else {
+             if (events) event("action_started", {{"color", actor}});
+@@ -492,7 +651,7 @@
+             else ability(cmd.action);
+         }
+         if (battle() || b.choice.kind != Prompt::none) return;
+-        if (reaction.kind != Prompt::none) prepare_raise(primary, actor);
++        if (reaction.kind != Prompt::none) prepare_reaction(primary, actor);
+         if (b.choice.kind == Prompt::none) finish(actor,primary,resume,promoted);
+     }
+ };
+--- a/resolve.hpp
++++ b/resolve.hpp
+@@ -30,7 +30,7 @@
+ struct Targets { std::array<Square, 9> data; Byte count; };
+ struct PromotionOptions {};
+ struct GrantOptions {};
+-using Value = std::variant<int, std::uint32_t, bool, const char *, Side, Type, Name, Point, Targets, PromotionOptions, GrantOptions>;
++using Value = std::variant<int, std::uint32_t, bool, const char *, Side, Type, Name, Point, Piece, Targets, PromotionOptions, GrantOptions>;
+ struct Field { const char *key; Value value; };
+ struct Event { const char *kind; std::vector<Field> data; };
+ using Events = std::vector<Event>;
+--- a/search.cpp
++++ b/search.cpp
+@@ -56,8 +56,8 @@
+ 
+     Step answer(const Board &b) {
+         const Choice &c = b.choice;
+-        const bool raise = c.kind == Prompt::raise_dead;
+-        if (!raise || c.count > 1) ++out.assumed[static_cast<int>(c.owner)][c.kind == Prompt::grant ? 2 : int(raise)];
++        if (c.kind == Prompt::promotion || c.kind == Prompt::grant || c.count > 1)
++            ++out.assumed[static_cast<int>(c.owner)][static_cast<int>(c.kind)-1];
+         Step next = apply(b,policy(b));
+         ++out.policy_choices;
+         return next;
+--- a/search.hpp
++++ b/search.hpp
+@@ -54,7 +54,7 @@
+     Counts counts;
+     Extension extension;
+     Total prompts{}, choices{}, pruned{}, policy_choices{};
+-    Total assumed[2][3]{}; // owner, then promotion, Raise Dead or grant
++    Total assumed[2][5]{}; // owner, then Prompt minus one
+     std::vector<Iteration> iterations;
+     std::vector<std::vector<Row>> tables;
+     std::vector<Plan> started;
+--- a/search_checks.cpp
++++ b/search_checks.cpp
+@@ -34,11 +34,11 @@
+         if (candidate(b,legal[i],*k)) add(candidates,number(i));
+     const Command cmd = policy(b);
+     Node answer;
+-    if (cmd.answer == Prompt::raise_dead) {
++    if (cmd.answer == Prompt::raise_dead || cmd.answer == Prompt::split || cmd.answer == Prompt::release) {
+         answer = list();
+         add(answer,number(row(cmd.target)));
+         add(answer,number(col(cmd.target)));
+-        for (int i = 0; i < b.choice.count; ++i)
++        if (cmd.answer == Prompt::raise_dead) for (int i = 0; i < b.choice.count; ++i)
+             add(values,number(std::lround(100*raise_score(b,b.choice.targets[i]))));
+     } else if (cmd.answer == Prompt::grant) {
+         answer = text(cmd.selection == Type::pawn ? "pawn" : cmd.selection == Type::knight ? "knight" :
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -107,10 +107,12 @@
+         auto assumptions = cJSON_AddObjectToObject(dst,"assumptions");
+         auto decisions = cJSON_AddObjectToObject(assumptions,"choices");
+         cJSON_AddObjectToObject(assumptions,"samples");
+-        for (int side : {0,1}) for (int kind : {0,1,2}) {
++        for (int side : {0,1}) for (int kind : {0,1,2,3,4}) {
+             if (!r.assumed[side][kind]) continue;
+             std::string key = side ? "black/" : "white/";
+-            key += kind == 2 ? "movement_type_grant" : kind ? "raise_dead" : "promotion";
++            constexpr const char *names[] = {"promotion", "raise_dead", "movement_type_grant",
++                                             "split", "engulf_release"};
++            key += names[kind];
+             cJSON_AddNumberToObject(decisions,key.c_str(),r.assumed[side][kind]);
+         }
+         cJSON_AddNumberToObject(dst,"policy_choices",r.policy_choices);

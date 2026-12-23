@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "timed": ["italian", "cannon158", "net_1_white", "net_1_black", "net_2_white", "net_2_black"],
+  "rules_only": ["knight_white", "knight_black"],
+  "reference": "Public CPU snapshot. No book. Tactical order, actor-aware alpha-beta through three primary decisions, promotion branches, terminal distance, deterministic early victory and the filtered lethal fourth action. No work or clock cutoff.",
+  "sampling": "Three adjacent pairs per timed board. Alternate the order of profiled and unprofiled searches, rotating the first board. Verify all decisions and work against the frozen filtered player.",
+  "types": ["classic_king", "cannon_king", "necromancer_king", "pawn", "bone_pawn", "knight", "bishop", "rook", "queen"],
+  "prompts": ["raise_dead", "promotion"],
+  "entities": ["arc_mortar"],
+  "coverage": "Compare every legal primary at each frozen root and all immediate choice options. Follow the filtered forecast, both mirrored knight traps and the promotion passes. Continue the Cannon line through a real delayed impact. Preserve identity, paths, turn order, choice owner, cooldowns, counters, public RNG, state and ordered events. Reject out-of-scope inputs.",
+  "exclusions": "No Fool armies, stochastic effects, tile effects, other king families, grants, nested reactions beyond the captured branches, book, UI, live integration or claim about unseen games.",
+  "gate": "Require exact conformance before speed credit. Include setup and a single request per position. Report Classic and mixed results separately. Review migration only after a material mixed-case gain, targeting 5x end to end."
+}

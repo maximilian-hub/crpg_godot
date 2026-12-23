@@ -28,13 +28,22 @@ def sibling_arm(out):
     return value
 
 
+def recorded_protocol(out):
+    """Use v1 only when reproducing an already frozen v1 run."""
+    spec = read(out/"protocol.json")
+    path = "tools/dupre_m4_protocol_v1.json" if spec.get("version")==1 else "tools/dupre_m4_protocol.json"
+    if spec != read(path):
+        raise ValueError("Unknown or changed M4 protocol")
+    return spec
+
+
 def initialize(out,godot):
     out.mkdir(parents=True,exist_ok=True)
     if any(out.iterdir()):
         raise ValueError("use a fresh output directory")
     spec=read("tools/dupre_m4_protocol.json")
     save(out/"protocol.json",spec)
-    _,inputs=freeze(out,godot)
+    _,inputs=freeze(out,godot,archive_dir=None)
     for name,f in inputs.items():
         save(out/(name+".json"),f)
     f=deepcopy(inputs["race"])
@@ -68,7 +77,7 @@ def verify_inputs(out):
     pins={c["id"]:c["position_sha256"] for c in frozen["cases"]}
     pins["promotion"]=read("tools/dupre_depth_m3_results.json")["position_sha256"]["promotion"]
     assert all(sha(read(out/(n+".json"))["position"])==pin for n,pin in pins.items())
-    assert read(out/"protocol.json")==read("tools/dupre_m4_protocol.json")
+    recorded_protocol(out)
 
 
 def check_distance_control(r):

@@ -902,9 +902,14 @@ func _present_promotion(_before: ChessCoreState, after: ChessCoreState, pawn: Mo
 	promoted.piece_id = promoted_core.piece_id
 	model._reserve_state_id(promoted.piece_id)
 	_sync_piece_from_core(promoted, promoted_core)
-	model.unregister_piece(pawn)
+	model.retire_piece(pawn)
 	model.inject_dependencies(promoted)
 	model.board[pawn.coordinate.x][pawn.coordinate.y] = promoted
+	# Publish the authoritative target before promotion listeners run.
+	for entity in after.autonomous_entities:
+		if entity.type_id == &"wraith" and entity.target_piece_id == promoted.piece_id:
+			var projected := _model_entity(entity.entity_id)
+			if projected != null: projected.target_piece_id = promoted.piece_id
 	var completion := CompletionGate.new()
 	model.piece_promotion_committed.emit(pawn, promoted, completion)
 	completion.close()

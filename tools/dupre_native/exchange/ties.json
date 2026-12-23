@@ -1,0 +1,1322 @@
+{
+  "source": "e1bad48bf04b90c42a5f954cac34821e4e828a13637801a200af02ae76a065d6",
+  "checks": "f245977f183dd72570c5f853b182bd58aaab419d475f8283b78232abac9469c8",
+  "children": {
+    "3": {
+      "summary": {
+        "count": 63,
+        "multiple": 46,
+        "missed": 11,
+        "repairable": 4,
+        "at_risk": 16,
+        "gap": 190,
+        "minimum": 120
+      },
+      "rows": [
+        {
+          "id": "italian.b3a4",
+          "selected": "b7b5",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.b3c4",
+          "selected": "c8g4",
+          "ties": 3,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.b3d5",
+          "selected": "f6d5",
+          "ties": 4,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "italian.b3e6",
+          "selected": "c8e6",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.b3f7",
+          "selected": "f8f7",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.b3c2",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.c3c4",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.d3d4",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 10,
+          "best_gap": 10,
+          "worst_gap": 10
+        },
+        {
+          "id": "italian.f3g5",
+          "selected": "c8g4",
+          "ties": 6,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "id": "italian.f3e5",
+          "selected": "c6e5",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.f3h4",
+          "selected": "c8g4",
+          "ties": 5,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "italian.f3d2",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.f3d4",
+          "selected": "e5d4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.a2a3",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.a2a4",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.g2g3",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.g2g4",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.h2h3",
+          "selected": "c6a5",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.h2h4",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.b1a3",
+          "selected": "c8g4",
+          "ties": 3,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "italian.b1d2",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.c1d2",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.c1e3",
+          "selected": "a7e3",
+          "ties": 4,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 40
+        },
+        {
+          "id": "italian.c1f4",
+          "selected": "e5f4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.c1g5",
+          "selected": "a7f2",
+          "ties": 23,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "id": "italian.c1h6",
+          "selected": "g7h6",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.d1d2",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.d1c2",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.d1e2",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.e1e2",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.e1e3",
+          "selected": "a7e3",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.e1f1",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.g1f1",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.g1h1",
+          "selected": "a7f2",
+          "ties": 3,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.a8b8",
+          "selected": "c4d3",
+          "ties": 27,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 30
+        },
+        {
+          "id": "gambit.d8e8",
+          "selected": "c4d3",
+          "ties": 27,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "gambit.d8c7",
+          "selected": "c4d3",
+          "ties": 27,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "gambit.d8b6",
+          "selected": "c4b3",
+          "ties": 7,
+          "gap": 20,
+          "best_gap": 20,
+          "worst_gap": 20
+        },
+        {
+          "id": "gambit.d8a5",
+          "selected": "c4d3",
+          "ties": 22,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "id": "gambit.f8e8",
+          "selected": "c4d3",
+          "ties": 27,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "gambit.g8h8",
+          "selected": "c4d3",
+          "ties": 27,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "gambit.a7a6",
+          "selected": "c4d3",
+          "ties": 27,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.a7a5",
+          "selected": "c4d3",
+          "ties": 27,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "gambit.b7b6",
+          "selected": "c4d3",
+          "ties": 27,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "gambit.b7b5",
+          "selected": "c4d3",
+          "ties": 4,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.d7e5",
+          "selected": "f3e5",
+          "ties": 1,
+          "gap": 20,
+          "best_gap": 20,
+          "worst_gap": 20
+        },
+        {
+          "id": "gambit.d7c5",
+          "selected": "g5f6",
+          "ties": 26,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 50
+        },
+        {
+          "id": "gambit.d7b6",
+          "selected": "c4d3",
+          "ties": 4,
+          "gap": 20,
+          "best_gap": 20,
+          "worst_gap": 30
+        },
+        {
+          "id": "gambit.d7b8",
+          "selected": "c4d3",
+          "ties": 28,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "gambit.e7d6",
+          "selected": "h2h3",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.e7c5",
+          "selected": "d4c5",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.e7b4",
+          "selected": "g5f6",
+          "ties": 2,
+          "gap": 30,
+          "best_gap": 30,
+          "worst_gap": 50
+        },
+        {
+          "id": "gambit.e7a3",
+          "selected": "b2a3",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.g7g6",
+          "selected": "c4d3",
+          "ties": 27,
+          "gap": 20,
+          "best_gap": 10,
+          "worst_gap": 30
+        },
+        {
+          "id": "gambit.h7h6",
+          "selected": "g5f6",
+          "ties": 4,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "id": "gambit.h7h5",
+          "selected": "c4d3",
+          "ties": 27,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "gambit.c6c5",
+          "selected": "d4c5",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.e6e5",
+          "selected": "d4e5",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.f6g4",
+          "selected": "g5e7",
+          "ties": 3,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 30
+        },
+        {
+          "id": "gambit.f6e4",
+          "selected": "g5e7",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.f6e8",
+          "selected": "g5e7",
+          "ties": 3,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 30
+        },
+        {
+          "id": "gambit.f6h5",
+          "selected": "g5e7",
+          "ties": 2,
+          "gap": 10,
+          "best_gap": 10,
+          "worst_gap": 40
+        },
+        {
+          "id": "gambit.f6d5",
+          "selected": "c4d5",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        }
+      ]
+    },
+    "4": {
+      "summary": {
+        "count": 63,
+        "multiple": 38,
+        "missed": 13,
+        "repairable": 7,
+        "at_risk": 8,
+        "gap": 200,
+        "minimum": 80
+      },
+      "rows": [
+        {
+          "id": "italian.b3a4",
+          "selected": "c8g4",
+          "ties": 3,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "italian.b3c4",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.b3d5",
+          "selected": "f6d5",
+          "ties": 7,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "italian.b3e6",
+          "selected": "c8e6",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.b3f7",
+          "selected": "f8f7",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.b3c2",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.c3c4",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "italian.d3d4",
+          "selected": "e5d4",
+          "ties": 3,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "italian.f3g5",
+          "selected": "c8e6",
+          "ties": 4,
+          "gap": 30,
+          "best_gap": 10,
+          "worst_gap": 30
+        },
+        {
+          "id": "italian.f3e5",
+          "selected": "c6e5",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.f3h4",
+          "selected": "c8e6",
+          "ties": 2,
+          "gap": 20,
+          "best_gap": 10,
+          "worst_gap": 20
+        },
+        {
+          "id": "italian.f3d2",
+          "selected": "c8e6",
+          "ties": 2,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "italian.f3d4",
+          "selected": "e5d4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.a2a3",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.a2a4",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.g2g3",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.g2g4",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.h2h3",
+          "selected": "c8e6",
+          "ties": 3,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.h2h4",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.b1a3",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.b1d2",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.c1d2",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.c1e3",
+          "selected": "a7e3",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.c1f4",
+          "selected": "e5f4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.c1g5",
+          "selected": "a7f2",
+          "ties": 19,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "italian.c1h6",
+          "selected": "g7h6",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.d1d2",
+          "selected": "c8e6",
+          "ties": 4,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "italian.d1c2",
+          "selected": "c8e6",
+          "ties": 4,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "italian.d1e2",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.e1e2",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.e1e3",
+          "selected": "a7e3",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.e1f1",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.g1f1",
+          "selected": "c8g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "italian.g1h1",
+          "selected": "c8g4",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.a8b8",
+          "selected": "g5f4",
+          "ties": 6,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "id": "gambit.d8e8",
+          "selected": "c3b1",
+          "ties": 10,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.d8c7",
+          "selected": "f3d2",
+          "ties": 5,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.d8b6",
+          "selected": "d1d2",
+          "ties": 1,
+          "gap": 20,
+          "best_gap": 20,
+          "worst_gap": 20
+        },
+        {
+          "id": "gambit.d8a5",
+          "selected": "e1g1",
+          "ties": 1,
+          "gap": 10,
+          "best_gap": 10,
+          "worst_gap": 10
+        },
+        {
+          "id": "gambit.f8e8",
+          "selected": "f3d2",
+          "ties": 5,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.g8h8",
+          "selected": "f3d2",
+          "ties": 5,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.a7a6",
+          "selected": "f3d2",
+          "ties": 5,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.a7a5",
+          "selected": "c3b1",
+          "ties": 9,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.b7b6",
+          "selected": "c3b1",
+          "ties": 10,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.b7b5",
+          "selected": "g5f6",
+          "ties": 5,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "id": "gambit.d7e5",
+          "selected": "d4e5",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "id": "gambit.d7c5",
+          "selected": "d4c5",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.d7b6",
+          "selected": "g5f6",
+          "ties": 10,
+          "gap": 30,
+          "best_gap": 0,
+          "worst_gap": 30
+        },
+        {
+          "id": "gambit.d7b8",
+          "selected": "f3d2",
+          "ties": 5,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.e7d6",
+          "selected": "f3d2",
+          "ties": 5,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.e7c5",
+          "selected": "d4c5",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.e7b4",
+          "selected": "f3d2",
+          "ties": 5,
+          "gap": 20,
+          "best_gap": 20,
+          "worst_gap": 20
+        },
+        {
+          "id": "gambit.e7a3",
+          "selected": "b2a3",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.g7g6",
+          "selected": "g5h6",
+          "ties": 6,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "id": "gambit.h7h6",
+          "selected": "g5f6",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.h7h5",
+          "selected": "f3d2",
+          "ties": 5,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.c6c5",
+          "selected": "d4c5",
+          "ties": 6,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "id": "gambit.e6e5",
+          "selected": "g5f6",
+          "ties": 7,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "id": "gambit.f6g4",
+          "selected": "g5e7",
+          "ties": 5,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.f6e4",
+          "selected": "g5e7",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.f6e8",
+          "selected": "g5e7",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "id": "gambit.f6h5",
+          "selected": "g5e7",
+          "ties": 1,
+          "gap": 10,
+          "best_gap": 10,
+          "worst_gap": 10
+        },
+        {
+          "id": "gambit.f6d5",
+          "selected": "g5e7",
+          "ties": 3,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        }
+      ]
+    }
+  },
+  "roots": {
+    "italian": {
+      "0": [
+        {
+          "selected": "c1g5",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "selected": "c1g5",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "selected": "f3g5",
+          "ties": 2,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        }
+      ],
+      "1": [
+        {
+          "selected": "b3a4",
+          "ties": 24,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "selected": "f3g5",
+          "ties": 1,
+          "gap": 10,
+          "best_gap": 10,
+          "worst_gap": 10
+        },
+        {
+          "selected": "b3a4",
+          "ties": 7,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        }
+      ],
+      "2": [
+        {
+          "selected": "f3g5",
+          "ties": 1,
+          "gap": 10,
+          "best_gap": 10,
+          "worst_gap": 10
+        },
+        {
+          "selected": "b3a4",
+          "ties": 6,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "selected": "b3a4",
+          "ties": 24,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        }
+      ],
+      "3": [
+        {
+          "selected": "f3g5",
+          "ties": 2,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "selected": "h2h3",
+          "ties": 2,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "selected": "b3a4",
+          "ties": 25,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        }
+      ],
+      "4": [
+        {
+          "selected": "c1g5",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "selected": "b3a4",
+          "ties": 4,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        },
+        {
+          "selected": "d3d4",
+          "ties": 3,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        }
+      ],
+      "5": [
+        {
+          "selected": "c1g5",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "selected": "c1g5",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        },
+        {
+          "selected": "b3a4",
+          "ties": 9,
+          "gap": 10,
+          "best_gap": 0,
+          "worst_gap": 10
+        }
+      ]
+    },
+    "gambit": {
+      "0": [
+        {
+          "selected": "d8a5",
+          "ties": 2,
+          "gap": 10,
+          "best_gap": 10,
+          "worst_gap": 20
+        },
+        {
+          "selected": "e7b4",
+          "ties": 5,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "selected": "b7b5",
+          "ties": 4,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 20
+        }
+      ],
+      "1": [
+        {
+          "selected": "a8b8",
+          "ties": 22,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "selected": "a8b8",
+          "ties": 23,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "selected": "a8b8",
+          "ties": 23,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 20
+        }
+      ],
+      "2": [
+        {
+          "selected": "a8b8",
+          "ties": 24,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "selected": "a8b8",
+          "ties": 23,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "selected": "a8b8",
+          "ties": 23,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 20
+        }
+      ],
+      "3": [
+        {
+          "selected": "a8b8",
+          "ties": 25,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 30
+        },
+        {
+          "selected": "e7b4",
+          "ties": 5,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "selected": "a8b8",
+          "ties": 24,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 20
+        }
+      ],
+      "4": [
+        {
+          "selected": "e7b4",
+          "ties": 1,
+          "gap": 20,
+          "best_gap": 20,
+          "worst_gap": 20
+        },
+        {
+          "selected": "e7b4",
+          "ties": 5,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "selected": "a8b8",
+          "ties": 25,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 30
+        }
+      ],
+      "5": [
+        {
+          "selected": "a8b8",
+          "ties": 25,
+          "gap": 20,
+          "best_gap": 0,
+          "worst_gap": 30
+        },
+        {
+          "selected": "g8h8",
+          "ties": 7,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 20
+        },
+        {
+          "selected": "f6g4",
+          "ties": 1,
+          "gap": 0,
+          "best_gap": 0,
+          "worst_gap": 0
+        }
+      ]
+    }
+  }
+}

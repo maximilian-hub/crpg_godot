@@ -1,0 +1,776 @@
+{
+  "protocol": {
+    "sources": {
+      "tools/dupre_native/quarterly/checks.json": "ca410eb82040b6834d456669a84bb0747d223fe16cc5a3ee7925ed0b7bd7f0c6",
+      "tools/dupre_native/quarterly/mirror.json": "3259ee42daaaf2a1a77b33b7a09dd2619d10b0aa25a3ec6d3dd08eeeec85b640",
+      "tools/dupre_native_worker.py": "f6b59f8cd42207e8335ceec65b0b387ee96f0d0a630864406c2206e6b0764977",
+      "tools/run_dupre_native_worker.py": "8116f4bad8ced791351a7a74ce2de0e269c3c6c870cc550f720e4a05af9a67a3",
+      "tools/time_dupre_native_quarterly.py": "3cccbc556bd85bb98ff4d139345aa27c0fff5e414c0217985f2234fed2913935",
+      "tools/probe_dupre_native_mirror.py": "0f521ec3d9effbaaa4f44aebb83d68741b78c03afa038142cd8c2970cdee8ca0",
+      "tools/dupre_native_extension.py": "9fb40ae959957ebf16f48ccb498e747c017b04f141dbd044c83d4f76316e88a7",
+      "tools/dupre_native/worker/cpu.gd": "8f2488c5ba10f597953c9415fc1c4aa81e722662944e8e232d3f5bb12575b593",
+      "tools/dupre_native/worker/engine.patch": "61e8978f001a43f2d8c2d0d8c4de242d3347096565a1b796df75a91331fdc628",
+      "tools/dupre_native/worker/lifecycle.gd": "2ec6a75cf190296c163d8349c9da0e719ce11a8676db5bef5563a89cfd5e1d77",
+      "tools/dupre_native/worker/mirror.gd": "edc84e43aaf02d6868609001c4061d87b98ba3c3ad2f82371be24ab098d41a69",
+      "tools/dupre_native/worker/player.gd": "eadf8ea4976569e0fc94952310a624dad2a7ac87cb841f8986ce96aca65b8a85",
+      "tools/dupre_native/worker/stress.cpp": "dac6607500e3e24bd515103b2b6db2096b9251af5b13da3826d329199c15740d",
+      "tools/dupre_native/worker/ticket.gd": "ff9c54d3c16e4efdb8c31c62d12514dc02f4babc9d0b929b542cf2a941984c2e",
+      "tools/dupre_native/worker/worker.cpp": "461098a8cbeefd15d582b53bd0ba9fca2d386dd861cea2d34f229b7879e717c5",
+      "tools/dupre_native/worker/worker.hpp": "1e6d2ad0c9d3a838b74b3d235efbb0e4f18f90707a62433c516f9e1cc7900cb1"
+    },
+    "batch": "f65133a833d89d1f932a2f9269155b0d3df18adcde5c37fd5d1a8bfaec431886",
+    "interruptions": "a5a51ef4a05f9966a733c8315d5ed1bdf7cd1cecb3726b22a741eeaffef244a0",
+    "order": [
+      "sync",
+      "worker",
+      "worker",
+      "sync"
+    ],
+    "ms": 7000,
+    "seed": 90210,
+    "book": false
+  },
+  "worker": {
+    "godot": "4.5.2.stable.official.6ce3de25a",
+    "abi": "a40ac4fca0f526910bd0e6afc6da6c169f50801c84d4e29c4ce2891cadc7b550",
+    "cjson": "1.7.15",
+    "archive": "41e5927ff59a9ab1b011acb7c02f21dbcd1f6d2cc5b22f3a7666640cb04f3ffd",
+    "compiler": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+    "flags": [
+      "-std=c++17",
+      "-O3",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-dynamiclib",
+      "-Wl,-exported_symbol,_dupre_init",
+      "-Wl,-install_name,@rpath/libdupre_worker.dylib"
+    ],
+    "host": "macOS-12.6.5-x86_64-i386-64bit",
+    "library": "b2cfcf47cd857ab8275a0976eac5cecaf750db083b36ed9660c32ecbe604e552",
+    "config": "b0077ba50792198f74fa8689aa08773fbf1800953af171244cf5167b89a6eaae",
+    "deps": [
+      "/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1300.36.0)",
+      "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.0.0)"
+    ],
+    "archs": [
+      "x86_64"
+    ]
+  },
+  "control": {
+    "godot": "4.5.2.stable.official.6ce3de25a",
+    "compiler": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+    "flags": [
+      "-std=c++17",
+      "-O3",
+      "-Wall",
+      "-Wextra",
+      "-Werror"
+    ],
+    "host": "macOS-12.6.5-x86_64-i386-64bit",
+    "cjson": "1.7.15",
+    "archs": [
+      "x86_64"
+    ],
+    "library": "d2dc5d086869a168cbbd27fc4d46e5545eab579a26021e25d67d6d9773bf7f5e",
+    "adapter": "920f6b686a307086c30af50ce7e76140a31c35ce8a7521b031cd1c8de8842e29",
+    "abi": "a40ac4fca0f526910bd0e6afc6da6c169f50801c84d4e29c4ce2891cadc7b550"
+  },
+  "stress": [
+    {
+      "flags": [
+        "-std=c++17",
+        "-O1",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-omit-frame-pointer",
+        "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=all"
+      ],
+      "result": "100 replacements, shutdown, deadline and invalid input passed"
+    },
+    {
+      "flags": [
+        "-std=c++17",
+        "-O1",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-omit-frame-pointer",
+        "-fsanitize=thread",
+        "-fno-sanitize-recover=all"
+      ],
+      "result": "100 replacements, shutdown, deadline and invalid input passed"
+    }
+  ],
+  "reference": "61287e56fe87cf4544535ae9c582301518c20583536a6f36cc4bb5668af22c60",
+  "trials": [
+    {
+      "arm": "sync",
+      "peak_bytes": 200175616,
+      "raw": "0f935c25b06cb21aeeefe7e2c8521324bdea6e93e547eb252ee9c12fc5bb2c06",
+      "decisions": "c253d18e60d584ea6b2661d23b760449d0f405b7d9bd0f3e98bc46bc5c8ea7aa",
+      "clock": {
+        "roots": 17,
+        "retained": 6,
+        "five": 16,
+        "wins": 1,
+        "work": 1566738,
+        "ticks": 0,
+        "over_16ms": 9,
+        "over_33ms": 7,
+        "over_50ms": 6,
+        "max_gap_us": 1530561,
+        "median_us": 7078,
+        "max_us": 1530865,
+        "total_us": 3045928,
+        "over_budget": 0
+      },
+      "capped": {
+        "roots": 17,
+        "retained": 6,
+        "five": 1,
+        "wins": 1,
+        "work": 13311,
+        "ticks": 0,
+        "over_16ms": 1,
+        "over_33ms": 0,
+        "over_50ms": 0,
+        "max_gap_us": 16852,
+        "median_us": 4042,
+        "max_us": 17172,
+        "total_us": 134347,
+        "over_budget": 0
+      }
+    },
+    {
+      "arm": "worker",
+      "peak_bytes": 200531968,
+      "raw": "58e9044095990d84ee43f9a48a4693288a17306a43c629afbbd60fcd216f0707",
+      "decisions": "c253d18e60d584ea6b2661d23b760449d0f405b7d9bd0f3e98bc46bc5c8ea7aa",
+      "clock": {
+        "roots": 17,
+        "retained": 6,
+        "five": 16,
+        "wins": 1,
+        "work": 1566738,
+        "ticks": 497,
+        "over_16ms": 1,
+        "over_33ms": 0,
+        "over_50ms": 0,
+        "max_gap_us": 16981,
+        "median_us": 16504,
+        "max_us": 1354995,
+        "total_us": 3312677,
+        "over_budget": 0
+      },
+      "capped": {
+        "roots": 17,
+        "retained": 6,
+        "five": 1,
+        "wins": 1,
+        "work": 13311,
+        "ticks": 53,
+        "over_16ms": 0,
+        "over_33ms": 0,
+        "over_50ms": 0,
+        "max_gap_us": 11857,
+        "median_us": 8978,
+        "max_us": 24817,
+        "total_us": 243088,
+        "over_budget": 0
+      }
+    },
+    {
+      "arm": "worker",
+      "peak_bytes": 199487488,
+      "raw": "5c03979fd83806924a5f75d676135c319d7e9479fc1f518fb9677c9f3ea3b535",
+      "decisions": "c253d18e60d584ea6b2661d23b760449d0f405b7d9bd0f3e98bc46bc5c8ea7aa",
+      "clock": {
+        "roots": 17,
+        "retained": 6,
+        "five": 16,
+        "wins": 1,
+        "work": 1566738,
+        "ticks": 530,
+        "over_16ms": 6,
+        "over_33ms": 1,
+        "over_50ms": 1,
+        "max_gap_us": 59154,
+        "median_us": 20310,
+        "max_us": 1608137,
+        "total_us": 3685620,
+        "over_budget": 0
+      },
+      "capped": {
+        "roots": 17,
+        "retained": 6,
+        "five": 1,
+        "wins": 1,
+        "work": 13311,
+        "ticks": 56,
+        "over_16ms": 0,
+        "over_33ms": 0,
+        "over_50ms": 0,
+        "max_gap_us": 14783,
+        "median_us": 12630,
+        "max_us": 28746,
+        "total_us": 318501,
+        "over_budget": 0
+      }
+    },
+    {
+      "arm": "sync",
+      "peak_bytes": 199753728,
+      "raw": "1f9b98c84a8400eb477bcac756875824ba35ef3f85c674d5e9b515050d0de27e",
+      "decisions": "c253d18e60d584ea6b2661d23b760449d0f405b7d9bd0f3e98bc46bc5c8ea7aa",
+      "clock": {
+        "roots": 17,
+        "retained": 6,
+        "five": 16,
+        "wins": 1,
+        "work": 1566738,
+        "ticks": 0,
+        "over_16ms": 9,
+        "over_33ms": 6,
+        "over_50ms": 6,
+        "max_gap_us": 1280840,
+        "median_us": 7941,
+        "max_us": 1281139,
+        "total_us": 2792659,
+        "over_budget": 0
+      },
+      "capped": {
+        "roots": 17,
+        "retained": 6,
+        "five": 1,
+        "wins": 1,
+        "work": 13311,
+        "ticks": 0,
+        "over_16ms": 0,
+        "over_33ms": 0,
+        "over_50ms": 0,
+        "max_gap_us": 14225,
+        "median_us": 4858,
+        "max_us": 14842,
+        "total_us": 142906,
+        "over_budget": 0
+      }
+    }
+  ],
+  "mirrors": {
+    "classic_king": "9d9cc4da62b2d25cfa29295bd2e4679d80a7a81ee7b59b06fd6d1bedcfa010e4",
+    "quarterly_initiative_king": "fc3e44440f383633fcb690d5f2ce2d09bbfe2c5d6ca580e8ae98720eecc6875e"
+  },
+  "interruptions": [
+    [
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 3896,
+        "id": "restart.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 504,
+        "id": "revision.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 286,
+        "id": "disable.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 306,
+        "id": "side.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 333,
+        "id": "brain.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 456,
+        "id": "seed.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 261,
+        "id": "exit.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 290,
+        "id": "cancel.mortar119"
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "drain_us": 25840,
+        "id": "replace.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "id": "auto_cancel.mortar119",
+        "side": "white"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 13712,
+        "fallback": "",
+        "id": "route.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 11943,
+        "fallback": "",
+        "id": "thought.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 17883,
+        "fallback": "",
+        "id": "actor.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 14380,
+        "fallback": "",
+        "id": "piece.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 15981,
+        "fallback": "",
+        "id": "promotion.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 12831,
+        "fallback": "",
+        "id": "stale.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 16896,
+        "fallback": "",
+        "id": "drop.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 19138,
+        "fallback": "",
+        "id": "clear.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 1,
+        "depth": 5,
+        "elapsed_us": 13547,
+        "fallback": "",
+        "id": "cancel_prompt.knight_white",
+        "player": "worker",
+        "stale_answers": 0,
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 1,
+        "depth": 5,
+        "elapsed_us": 7168,
+        "fallback": "",
+        "id": "disable_prompt.knight_white",
+        "player": "worker",
+        "stale_answers": 0,
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 1,
+        "depth": 5,
+        "elapsed_us": 37762,
+        "fallback": "",
+        "id": "cancel_grant.grant_black",
+        "player": "worker",
+        "stale_answers": 0,
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "id": "auto.italian",
+        "side": "white"
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "id": "auto.gambit",
+        "side": "black"
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "depth": 0,
+        "elapsed_us": 13612,
+        "fallback": "deadline",
+        "id": "expired.italian",
+        "player": "emergency",
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "depth": 3,
+        "elapsed_us": 146015,
+        "fallback": "",
+        "id": "short.mortar119",
+        "player": "worker",
+        "stop": "clock"
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "depth": 0,
+        "elapsed_us": 2367,
+        "fallback": "deadline",
+        "id": "late.race",
+        "player": "emergency",
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "depth": 0,
+        "elapsed_us": 16385,
+        "fallback": "unsupported",
+        "id": "unsupported.slime27",
+        "player": "emergency",
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "depth": 0,
+        "elapsed_us": 17493,
+        "fallback": "unsupported",
+        "id": "descendant.edge",
+        "player": "emergency",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "active": true,
+        "choices": 0,
+        "id": "unload.mortar119",
+        "unload_us": 487
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "depth": 0,
+        "elapsed_us": 6937,
+        "fallback": "missing",
+        "id": "missing",
+        "player": "emergency",
+        "stop": ""
+      }
+    ],
+    [
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 6726,
+        "id": "restart.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 1736,
+        "id": "revision.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 247,
+        "id": "disable.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 342,
+        "id": "side.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 497,
+        "id": "brain.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 282,
+        "id": "seed.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 472,
+        "id": "exit.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "drain_us": 249,
+        "id": "cancel.mortar119"
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "drain_us": 12222,
+        "id": "replace.mortar119"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "id": "auto_cancel.mortar119",
+        "side": "white"
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 7011,
+        "fallback": "",
+        "id": "route.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 12653,
+        "fallback": "",
+        "id": "thought.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 12667,
+        "fallback": "",
+        "id": "actor.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 11912,
+        "fallback": "",
+        "id": "piece.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 11533,
+        "fallback": "",
+        "id": "promotion.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 12673,
+        "fallback": "",
+        "id": "stale.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 11883,
+        "fallback": "",
+        "id": "drop.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "choices": 0,
+        "depth": 5,
+        "elapsed_us": 13032,
+        "fallback": "",
+        "id": "clear.knight_white",
+        "player": "worker",
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 1,
+        "depth": 5,
+        "elapsed_us": 12223,
+        "fallback": "",
+        "id": "cancel_prompt.knight_white",
+        "player": "worker",
+        "stale_answers": 0,
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 1,
+        "depth": 5,
+        "elapsed_us": 14281,
+        "fallback": "",
+        "id": "disable_prompt.knight_white",
+        "player": "worker",
+        "stale_answers": 0,
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 1,
+        "depth": 5,
+        "elapsed_us": 29065,
+        "fallback": "",
+        "id": "cancel_grant.grant_black",
+        "player": "worker",
+        "stale_answers": 0,
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "id": "auto.italian",
+        "side": "white"
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "id": "auto.gambit",
+        "side": "black"
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "depth": 0,
+        "elapsed_us": 5037,
+        "fallback": "deadline",
+        "id": "expired.italian",
+        "player": "emergency",
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "depth": 3,
+        "elapsed_us": 141754,
+        "fallback": "",
+        "id": "short.mortar119",
+        "player": "worker",
+        "stop": "clock"
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "depth": 0,
+        "elapsed_us": 3056,
+        "fallback": "deadline",
+        "id": "late.race",
+        "player": "emergency",
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "depth": 0,
+        "elapsed_us": 7690,
+        "fallback": "unsupported",
+        "id": "unsupported.slime27",
+        "player": "emergency",
+        "stop": ""
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "depth": 0,
+        "elapsed_us": 14018,
+        "fallback": "unsupported",
+        "id": "descendant.edge",
+        "player": "emergency",
+        "stop": ""
+      },
+      {
+        "actions": 0,
+        "active": true,
+        "choices": 0,
+        "id": "unload.mortar119",
+        "unload_us": 370
+      },
+      {
+        "actions": 1,
+        "choices": 0,
+        "depth": 0,
+        "elapsed_us": 7440,
+        "fallback": "missing",
+        "id": "missing",
+        "player": "emergency",
+        "stop": ""
+      }
+    ]
+  ]
+}

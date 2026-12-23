@@ -1,0 +1,571 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -19,14 +19,16 @@
+ constexpr int col(Square s) { return s % 8; }
+ 
+ enum class Side : Byte { white, black };
+-enum class Type : Byte { pawn, bone, knight, bishop, rook, queen, classic, cannon, necromancer, arakne };
++enum class Type : Byte { pawn, bone, knight, bishop, rook, queen, classic, cannon, necromancer, arakne, quarterly };
+ enum class Kind : Byte { move, ability };
+ enum class Result : Byte { ongoing, white, black, draw };
+-enum class Prompt : Byte { none, promotion, raise_dead };
++enum class Prompt : Byte { none, promotion, raise_dead, grant };
+ constexpr bool king(Type t) {
+-    return t == Type::classic || t == Type::cannon || t == Type::necromancer || t == Type::arakne;
++    return t == Type::classic || t == Type::cannon || t == Type::necromancer || t == Type::arakne || t == Type::quarterly;
+ }
+ constexpr std::array<Type, 4> promotions{Type::queen, Type::rook, Type::bishop, Type::knight};
++
++constexpr std::array<Type, 4> grant_options{Type::pawn, Type::knight, Type::bishop, Type::rook};
+ 
+ struct Piece {
+     Id id{};
+@@ -34,6 +36,14 @@
+     Side side{};
+     Square at{};
+     Byte max_hp{}, hp{}, power{}, stun_timer{}, cooldown{}, scheduled{};
++    // Preserve grant order, including redundant native movement. The core
++    // appends each type at most once and retains duplicate legal routes.
++    std::array<Type,4> grants{};
++    Byte grant_count{};
++    bool granted(Type t) const {
++        for (int i = 0; i < grant_count; ++i) if (grants[i] == t) return true;
++        return false;
++    }
+     bool moved{}, stunned{}, reset_pending{}, initial_pending{};
+ };
+ 
+@@ -53,7 +63,7 @@
+ 
+ struct Choice {
+     Prompt kind{};
+-    Id caller{}, primary{};
++    Id caller{}, primary{}, recipient{};
+     Side owner{}, actor{};
+     std::uint32_t sequence{};
+     // Only the actor's Raise Dead may wait behind the other king's
+@@ -114,6 +124,7 @@
+ static_assert(std::is_trivially_copyable_v<Board> && std::is_trivially_copyable_v<Action>);
+ using Actions = std::vector<Action>;
+ void generate(const Board &board, Actions &out);
++bool en_passant(const Board &b, const Piece &p, Square to);
+ bool has_action(const Board &board);
+ bool legal(const Board &board, Action submitted);
+ Byte raise_targets(const Board &board, Square death, std::array<Square, 9> &out);
+--- a/codec.cpp
++++ b/codec.cpp
+@@ -9,7 +9,7 @@
+ namespace dupre::wire {
+ namespace {
+ constexpr const char *types[] = {"pawn", "bone_pawn", "knight", "bishop", "rook", "queen",
+-                                 "classic_king", "cannon_king", "necromancer_king", "arakne_king"};
++                                 "classic_king", "cannon_king", "necromancer_king", "arakne_king", "quarterly_initiative_king"};
+ constexpr const char *streams[] = {"archer_volley", "lunacy", "wraith_curse_mark"};
+ constexpr const char *results[] = {"", "white", "black", "draw"};
+ 
+@@ -95,7 +95,15 @@
+     p.initial_pending = v["initial_cooldown_turn_pending"].flag();
+     require(!(p.reset_pending && p.cooldown), "overlapping cooldowns");
+     require(king(p.type) || !(p.cooldown || p.reset_pending || p.initial_pending), "non-king cooldown");
+-    require(v["granted_movement_types"].size() == 0, "unsupported grant");
++    const auto grants = v["granted_movement_types"];
++    const int count = grants.size();
++    require(!count || (!king(p.type) && count <= 4), "unsupported grant recipient");
++    for (int i = 0; i < count; ++i) {
++        const Type t = grants.item(i).type();
++        require(!p.granted(t) && std::find(grant_options.begin(),grant_options.end(),t) != grant_options.end(),
++                "invalid grant");
++        p.grants[p.grant_count++] = t;
++    }
+     const auto custom = v["custom"];
+     if (p.type == Type::cannon && custom.ptr->child) {
+         custom.fields(1);
+@@ -185,7 +193,8 @@
+     }
+     v.fields(10);
+     require(b.result == Result::ongoing && v["remaining"].number() == 1 &&
+-            v["previous_split_square"].coordinate(true) == absent && v["target_piece_id"].text().empty(),
++            v["previous_split_square"].coordinate(true) == absent &&
++            (v["kind"].text() == "movement_type_grant" || v["target_piece_id"].text().empty()),
+             "unsupported prompt");
+     Choice &ch = b.choice;
+     ch.caller = s.lookup(v["piece_id"].text());
+@@ -196,7 +205,19 @@
+     const Piece *p = b.find(ch.caller);
+     require(p && p->side == ch.owner && ch.actor == b.actor, "wrong prompt owner");
+     const auto options = v["options"];
+-    if (v["kind"].text() == "promotion") {
++    if (v["kind"].text() == "movement_type_grant") {
++        context.fields(2);
++        ch.recipient = s.lookup(v["target_piece_id"].text());
++        const Piece *ally = b.find(ch.recipient);
++        require(p->type == Type::quarterly && p->hp && !p->stunned && ch.owner == b.actor &&
++                (b.cooldowns_disabled || (!p->cooldown && !p->reset_pending)) &&
++                ally && ally != p && ally->side == b.actor && ch.event == absent && !ch.sequence &&
++                v["action_type"].text().empty() && !context["wraith_bonus_used"].flag() &&
++                options.size() == 4, "invalid grant prompt");
++        ch.kind = Prompt::grant;
++        for (int i = 0; i < 4; ++i)
++            require(options.item(i).type() == grant_options[i], "unexpected grant order");
++    } else if (v["kind"].text() == "promotion") {
+         context.fields(1);
+         require(p->type == Type::pawn && row(p->at) == (p->side == Side::white ? 0 : 7) &&
+                 ch.event == absent && !ch.sequence && v["action_type"].text().empty() &&
+@@ -362,8 +383,8 @@
+         if (cJSON_GetObjectItemCaseSensitive(record, "action")) {
+             cmd.action = read_action(s, v["action"]);
+         } else if (cJSON_IsString(v["option"].ptr)) {
+-            cmd.answer = Prompt::promotion;
+-            cmd.promotion = v["option"].type();
++            cmd.answer = s.board.choice.kind == Prompt::grant ? Prompt::grant : Prompt::promotion;
++            cmd.selection = v["option"].type();
+         } else {
+             cmd.answer = Prompt::raise_dead;
+             cmd.target = v["option"].coordinate();
+@@ -410,6 +431,8 @@
+ Node zeroes() { return object({{"white", num(0)}, {"black", num(0)}}); }
+ 
+ Node piece(const Snapshot &s, const Piece &p) {
++    auto grants = array();
++    for (int i = 0; i < p.grant_count; ++i) append(grants, type(p.grants[i]));
+     auto custom = object();
+     if (p.scheduled) cJSON_AddNumberToObject(custom, "scheduled_arc_cooldown", p.scheduled);
+     return object({{"id", str(s.names.at(p.id))}, {"type", type(p.type)}, {"color", color(p.side)},
+@@ -417,7 +440,7 @@
+         {"current_hp", num(p.hp)}, {"attack_power", num(p.power)}, {"stunned", flag(p.stunned)},
+         {"stun_timer", num(p.stun_timer)}, {"current_cooldown", num(p.cooldown)},
+         {"initial_cooldown_turn_pending", flag(p.initial_pending)}, {"cooldown_reset_pending", flag(p.reset_pending)},
+-        {"granted_movement_types", array()}, {"custom", custom}});
++        {"granted_movement_types", grants}, {"custom", custom}});
+ }
+ 
+ Node history(const Snapshot &s, bool detailed) {
+@@ -436,6 +459,9 @@
+     cJSON_AddItemToObject(context, "action_owner", color(ch.actor));
+     if (ch.kind == Prompt::promotion) {
+         for (auto t : promotions) append(options, type(t));
++    } else if (ch.kind == Prompt::grant) {
++        cJSON_AddBoolToObject(context, "wraith_bonus_used", false);
++        for (auto t : grant_options) append(options, type(t));
+     } else {
+         if (ch.primary) cJSON_AddItemToObject(context, "primary_piece_id", str(s.names.at(ch.primary)));
+         if (!ch.promoted) cJSON_AddBoolToObject(context, "wraith_bonus_used", false);
+@@ -446,9 +472,10 @@
+         }
+         for (int i = 0; i < ch.count; ++i) append(options, coordinate(ch.targets[i]));
+     }
+-    return object({{"kind", str(ch.kind == Prompt::promotion ? "promotion" : "raise_dead")},
+-        {"action_type", str(ch.kind == Prompt::promotion ? "" : "raise_dead")}, {"owner", color(ch.owner)},
+-        {"piece_id", str(s.names.at(ch.caller))}, {"options", options}, {"target_piece_id", str("")},
++    return object({{"kind", str(ch.kind == Prompt::grant ? "movement_type_grant" :
++                         ch.kind == Prompt::promotion ? "promotion" : "raise_dead")},
++        {"action_type", str(ch.kind == Prompt::raise_dead ? "raise_dead" : "")}, {"owner", color(ch.owner)},
++        {"piece_id", str(s.names.at(ch.caller))}, {"options", options}, {"target_piece_id", str(s.names.at(ch.recipient))},
+         {"remaining", num(1)}, {"previous_split_square", coordinate(absent)},
+         {"event_coordinate", coordinate(ch.event)}, {"sequence", num(ch.sequence)}});
+ }
+@@ -547,6 +574,11 @@
+         for (int i = 0; i < v.count; ++i) append(values, coordinate(v.data[i]));
+         return values;
+     }
++    Node operator()(GrantOptions) const {
++        auto values = array();
++        for (auto t : grant_options) append(values, type(t));
++        return values;
++    }
+     Node operator()(PromotionOptions) const {
+         auto values = array();
+         for (auto t : promotions) append(values, type(t));
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -16,11 +16,11 @@
+ 
+ // Attack geometry includes defended squares. In a projection the old origin
+ // is empty, and a newly summoned pawn may interrupt a ray.
+-bool geometry(const Board &b, const Piece &p, Square from, Square to, Square blocker = absent) {
+-    if (p.stunned || !p.hp || from == to) return false;
++bool reaches(const Board &b, const Piece &p, Type type, Square from, Square to, Square blocker) {
++    if (from == to) return false;
+     const int dr = row(to) - row(from), dc = col(to) - col(from);
+     const int x = std::abs(dr), y = std::abs(dc);
+-    switch (p.type) {
++    switch (type) {
+     case Type::pawn:
+     case Type::bone: return dr == (p.side == Side::white ? -1 : 1) && y == 1;
+     case Type::knight: return x * y == 2;
+@@ -33,6 +33,14 @@
+     for (int i = from + step; i != to; i += step)
+         if (i == blocker || (i != p.at && b.at(i))) return false;
+     return true;
++}
++
++bool geometry(const Board &b, const Piece &p, Square from, Square to, Square blocker = absent) {
++    if (p.stunned || !p.hp) return false;
++    if (reaches(b,p,p.type,from,to,blocker)) return true;
++    for (int i = 0; i < p.grant_count; ++i)
++        if (reaches(b,p,p.grants[i],from,to,blocker)) return true;
++    return false;
+ }
+ 
+ bool attacked(const Board &b, const Piece &victim) {
+@@ -66,10 +74,43 @@
+     return value >= 8;
+ }
+ 
++// Half-point units match the backend's protected-target discount. Evaluate
++// a potential grant against the recipient's native destinations, including
++// while the prompt prevents ordinary action generation.
++int grant_score(const Board &b, const Piece &p, Type option) {
++    if (p.granted(option) || p.type == option ||
++        (p.type == Type::queen && (option == Type::rook || option == Type::bishop))) return -1;
++    int score = 2;
++    if (p.type == Type::pawn) score += 16;
++    if ((p.type == Type::rook && option == Type::bishop) ||
++        (p.type == Type::bishop && option == Type::rook)) score += 22;
++    for (int i = 0; i < b.count; ++i) {
++        const Piece &target = b.pieces[i];
++        if (target.side == p.side || !reaches(b,p,option,p.at,target.at,absent) ||
++            reaches(b,p,p.type,p.at,target.at,absent)) continue;
++        if (king(target.type)) { score += 80; continue; }
++        bool defended = false;
++        for (int j = 0; j < b.count && !defended; ++j) {
++            const Piece &q = b.pieces[j];
++            defended = q.side == target.side && attacks(b,q,target.at);
++        }
++        score += defended ? material(target.type) : 24 + 2*material(target.type);
++    }
++    return score;
++}
++
+ int category(const Board &b, Action a) {
+     const Piece &p = *b.at(a.from);
+     const Piece *target = b.at(a.to);
+     const bool summon = a.kind == Kind::ability && p.type == Type::necromancer;
++    if (a.kind == Kind::ability && p.type == Type::quarterly) {
++        const int bonus = b.turn % 4 == 0 ? 48 : -24;
++        for (Type option : grant_options) {
++            const int score = grant_score(b,*target,option);
++            if (score >= 0 && score + bonus >= 40) return 1;
++        }
++        return 0;
++    }
+     if (a.kind == Kind::ability && p.type == Type::cannon) return cannon_pressure(b,a);
+     Piece projected = p;
+     if (summon) {
+@@ -173,7 +214,19 @@
+ Command policy(const Board &b) {
+     Command cmd;
+     cmd.answer = b.choice.kind;
+-    cmd.promotion = Type::queen;
++    cmd.selection = Type::queen;
++    if (cmd.answer == Prompt::grant) {
++        const auto &p = *b.find(b.choice.recipient);
++        // Ties in the backend are broken lexicographically.
++        int best = -2;
++        for (Type option : {Type::bishop, Type::knight, Type::pawn, Type::rook}) {
++            const int score = grant_score(b,p,option);
++            if (score > best) {
++                best = score;
++                cmd.selection = option;
++            }
++        }
++    }
+     if (cmd.answer == Prompt::raise_dead) {
+         double best = -1e9;
+         for (int i = 0; i < b.choice.count; ++i) {
+--- a/moves.cpp
++++ b/moves.cpp
+@@ -8,7 +8,7 @@
+ constexpr Offset knights[] = {{2,1},{2,-1},{-2,1},{-2,-1},{1,2},{-1,2},{1,-2},{-1,-2}};
+ constexpr Offset directions[] = {{-1,0},{1,0},{0,1},{0,-1},{-1,-1},{-1,1},{1,1},{1,-1}};
+ 
+-bool en_passant(const Board &b, const Piece &p, int file) {
++bool passant_file(const Board &b, const Piece &p, int file) {
+     const History &h = b.last;
+     if (h.from == absent || h.to != square(row(p.at), file) || std::abs(row(h.from) - row(h.to)) != 2)
+         return false;
+@@ -44,7 +44,7 @@
+ // All consumers use the same order. Returning true stops at a witness,
+ // which avoids allocating a full list to check a pass or a submitted move.
+ template <class Visit>
+-bool visit_piece(const Board &b, const Piece &p, Visit visit) {
++bool visit_as(const Board &b, const Piece &p, Type type, Visit visit) {
+     if (p.side != b.actor || p.stunned || p.hp == 0) return false;
+     const int r = row(p.at), c = col(p.at);
+     const bool white = p.side == Side::white;
+@@ -55,7 +55,7 @@
+         const Piece *other = b.at(square(x, y));
+         return (!other || other->side != p.side) && move(square(x, y));
+     };
+-    switch (p.type) {
++    switch (type) {
+     case Type::pawn:
+     case Type::bone: {
+         const int dr = white ? -1 : 1;
+@@ -64,14 +64,14 @@
+         if (!b.at(square(next, c))) {
+             if (move(square(next, c))) return true;
+             const int two = next + dr;
+-            if (p.type == Type::pawn && !p.moved && inside(two, c) &&
++            if (type == Type::pawn && !p.moved && inside(two, c) &&
+                 !b.at(square(two, c)) && move(square(two, c))) return true;
+         }
+         for (int file : {c - 1, c + 1}) {
+             if (!inside(next, file)) continue;
+             const Square to = square(next, file);
+             const Piece *other = b.at(to);
+-            const bool capture = other ? other->side != p.side : p.type == Type::pawn && en_passant(b, p, file);
++            const bool capture = other ? other->side != p.side : type == Type::pawn && passant_file(b, p, file);
+             if (capture && move(to)) return true;
+         }
+         return false;
+@@ -82,7 +82,7 @@
+     case Type::rook:
+     case Type::bishop:
+     case Type::queen:
+-        for (int i = p.type == Type::bishop ? 4 : 0; i < (p.type == Type::rook ? 4 : 8); ++i) {
++        for (int i = type == Type::bishop ? 4 : 0; i < (type == Type::rook ? 4 : 8); ++i) {
+             const Offset d = directions[i];
+             for (int x = r + d.r, y = c + d.c; inside(x, y); x += d.r, y += d.c) {
+                 const Square to = square(x, y);
+@@ -92,6 +92,7 @@
+             }
+         }
+         return false;
++    case Type::quarterly:
+     case Type::arakne:
+     case Type::classic:
+     case Type::cannon:
+@@ -99,6 +100,11 @@
+         // HP-based combat permits moving into attacks and castling through them.
+         for (int x = r - 1; x <= r + 1; ++x) {
+             for (int y = c - 1; y <= c + 1; ++y) {
++                // Efficiency may strike a neighboring ally, never the caller.
++                if (type == Type::quarterly && inside(x,y) && square(x,y) != p.at) {
++                    const Piece *ally = b.at(square(x,y));
++                    if (ally && ally->side == p.side && move(ally->at)) return true;
++                }
+                 if (jump(x, y)) return true;
+                 if (p.type != Type::arakne || !inside(x,y) || b.at(square(x,y))) continue;
+                 // The four diagonals follow each empty first landing in core order.
+@@ -114,7 +120,13 @@
+         if (castle(b, p, 0) && move(square(r, 2))) return true;
+         if (castle(b, p, 7) && move(square(r, 6))) return true;
+         if (!b.cooldowns_disabled && (p.cooldown || p.reset_pending)) return false;
+-        if (p.type == Type::arakne) {
++        if (type == Type::quarterly) {
++            // Targets follow insertion order, even after a piece has moved.
++            for (int i = 0; i < b.count; ++i) {
++                const auto &ally = b.pieces[i];
++                if (ally.side == p.side && ally.id != p.id && ability(ally.at)) return true;
++            }
++        } else if (p.type == Type::arakne) {
+             for (int x = r - 1; x <= r + 1; ++x) {
+                 for (int y = c - 1; y <= c + 1; ++y) {
+                     if (!inside(x,y)) continue;
+@@ -138,6 +150,14 @@
+     return false;
+ }
+ 
++template <class Visit>
++bool visit_piece(const Board &b, const Piece &p, Visit visit) {
++    if (visit_as(b,p,p.type,visit)) return true;
++    for (int i = 0; i < p.grant_count; ++i)
++        if (visit_as(b,p,p.grants[i],visit)) return true;
++    return false;
++}
++
+ bool active(const Board &b) { return b.result == Result::ongoing && b.choice.kind == Prompt::none; }
+ 
+ template <class Visit>
+@@ -149,6 +169,13 @@
+ }
+ } // namespace
+ 
++// A real pawn may also jump, slide or change files via a grant. A piece
++// with granted pawn movement can enter the empty square without taking.
++bool en_passant(const Board &b, const Piece &p, Square to) {
++    return p.type == Type::pawn && !b.at(to) && std::abs(col(p.at)-col(to)) == 1 &&
++           row(to)-row(p.at) == (p.side == Side::white ? -1 : 1) && passant_file(b,p,col(to));
++}
++
+ void generate(const Board &b, Actions &out) {
+     out.clear();
+     visit_all(b, [&](Action a) { out.push_back(a); return false; });
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -19,8 +19,10 @@
+     if (cmd.answer == Prompt::none) return legal(b, cmd.action);
+     const auto &ch = b.choice;
+     if (ch.kind != cmd.answer || b.result != Result::ongoing) return false;
++    if (ch.kind == Prompt::grant)
++        return std::find(grant_options.begin(), grant_options.end(), cmd.selection) != grant_options.end();
+     if (ch.kind == Prompt::promotion)
+-        return std::find(promotions.begin(), promotions.end(), cmd.promotion) != promotions.end();
++        return std::find(promotions.begin(), promotions.end(), cmd.selection) != promotions.end();
+     return std::find(ch.targets.begin(), ch.targets.begin() + ch.count, cmd.target) != ch.targets.begin() + ch.count;
+ }
+ 
+@@ -148,7 +150,7 @@
+     void movement(Action a) {
+         const Piece mover = piece(a.from);
+         const Piece *target = b.at(a.to);
+-        const bool passant = mover.type == Type::pawn && !target && col(a.from) != col(a.to);
++        const bool passant = en_passant(b,mover,a.to);
+         if (a.via != absent) {
+             move(a.from, a.via);
+             if (events) event("piece_moved", {{"piece_id", Name{a.id}}, {"from", Point{a.from}}, {"to", Point{a.via}}});
+@@ -231,7 +233,7 @@
+         } else if (p.reset_pending) {
+             p.reset_pending = p.initial_pending = false;
+             p.cooldown = p.type == Type::cannon ? (p.scheduled ? p.scheduled : 4) :
+-                         (p.type == Type::necromancer ? 2 : (p.type == Type::arakne ? 1 : 0));
++                         (p.type == Type::necromancer || p.type == Type::quarterly ? 2 : (p.type == Type::arakne ? 1 : 0));
+             if (events) event("cooldown_changed", {{"piece_id", Name{p.id}}, {"value", int(p.cooldown)}});
+         } else if (p.initial_pending) {
+             p.initial_pending = false;
+@@ -398,6 +400,29 @@
+         while (b.mortar_count > retained) b.mortars[--b.mortar_count] = {};
+     }
+ 
++    void schedule(Piece &p) {
++        p.cooldown = 0;
++        p.reset_pending = !b.cooldowns_disabled;
++        if (events) event(p.reset_pending ? "cooldown_scheduled" : "cooldown_ready", {{"piece_id", Name{p.id}}});
++    }
++
++    void grant(const Choice &ch, Type type) {
++        const Piece *target = b.find(ch.recipient), *caller = b.find(ch.caller);
++        if (!caller || !target || caller->type != Type::quarterly || caller == target ||
++            target->side != caller->side || caller->side != b.actor) throw Unsupported{};
++        auto &p = piece(target->at);
++        if (!p.granted(type)) {
++            if (p.grant_count == p.grants.size()) throw Unsupported{};
++            p.grants[p.grant_count++] = type;
++        }
++        if (events) {
++            event("choice_resolved", {{"kind", "movement_type_grant"}, {"piece_id", Name{caller->id}},
++                {"target_piece_id", Name{p.id}}, {"option", type}});
++            event("movement_type_granted", {{"piece_id", Name{p.id}}, {"movement_type", type}});
++        }
++        schedule(piece(caller->at));
++    }
++
+     void ability(Action a) {
+         const Type type = piece(a.from).type;
+         const bool cannon = type == Type::cannon;
+@@ -405,17 +430,27 @@
+         if (events) {
+             const Piece *victim = b.at(a.to);
+             event("ability_committed", {{"piece_id", Name{a.id}},
+-                {"ability_id", cannon ? "arc_mortar" : (spike ? "spike_burst" : "summon_bone_pawn")},
++                {"ability_id", type == Type::quarterly ? "stakeholder_pandering" :
++                    cannon ? "arc_mortar" : (spike ? "spike_burst" : "summon_bone_pawn")},
+                 {"target", Point{a.to}}, {"target_piece_id", Name{victim ? victim->id : Id{}}}});
++        }
++        if (type == Type::quarterly) {
++            if (b.turn % 4) damage(a.from, 1);
++            if (b.defeats) return; // Paid the last hit point. No choice or cooldown.
++            auto &ch = b.choice;
++            ch.kind = Prompt::grant;
++            ch.actor = ch.owner = a.side;
++            ch.caller = a.id;
++            ch.recipient = piece(a.to).id;
++            if (events) event("choice_requested", {{"kind", "movement_type_grant"}, {"piece_id", Name{a.id}},
++                {"target_piece_id", Name{ch.recipient}}, {"options", GrantOptions{}}});
++            return;
+         }
+         if (cannon) launch(piece(a.from), a.to);
+         else if (spike) damage(a.to, 1);
+         else summon(a.side, a.to, 0);
+         // A casualty may have shifted the caster to a different piece slot.
+-        auto &p = piece(a.from);
+-        p.cooldown = 0;
+-        p.reset_pending = !b.cooldowns_disabled;
+-        if (events) event(p.reset_pending ? "cooldown_scheduled" : "cooldown_ready", {{"piece_id", Name{a.id}}});
++        schedule(piece(a.from));
+     }
+ 
+     void apply(const Command &cmd) {
+@@ -426,7 +461,8 @@
+         if (cmd.answer != Prompt::none) {
+             const Choice ch = b.choice;
+             b.choice = {};
+-            if (ch.kind == Prompt::promotion) promote(ch, cmd.promotion);
++            if (ch.kind == Prompt::promotion) promote(ch, cmd.selection);
++            else if (ch.kind == Prompt::grant) grant(ch, cmd.selection);
+             else raise(ch, cmd.target);
+         } else {
+             if (events) event("action_started", {{"color", actor}});
+--- a/resolve.hpp
++++ b/resolve.hpp
+@@ -14,7 +14,7 @@
+ struct Command {
+     Action action{};
+     Prompt answer{};
+-    Type promotion{};
++    Type selection{}; // promotion or movement type
+     Square target = absent;
+ };
+ 
+@@ -29,7 +29,8 @@
+ struct Point { Square sq; };
+ struct Targets { std::array<Square, 9> data; Byte count; };
+ struct PromotionOptions {};
+-using Value = std::variant<int, std::uint32_t, bool, const char *, Side, Type, Name, Point, Targets, PromotionOptions>;
++struct GrantOptions {};
++using Value = std::variant<int, std::uint32_t, bool, const char *, Side, Type, Name, Point, Targets, PromotionOptions, GrantOptions>;
+ struct Field { const char *key; Value value; };
+ struct Event { const char *kind; std::vector<Field> data; };
+ using Events = std::vector<Event>;
+--- a/search.cpp
++++ b/search.cpp
+@@ -56,7 +56,7 @@
+     Step answer(const Board &b) {
+         const Choice &c = b.choice;
+         const bool raise = c.kind == Prompt::raise_dead;
+-        if (!raise || c.count > 1) ++out.assumed[static_cast<int>(c.owner)][raise];
++        if (!raise || c.count > 1) ++out.assumed[static_cast<int>(c.owner)][c.kind == Prompt::grant ? 2 : int(raise)];
+         Step next = apply(b,policy(b));
+         ++out.policy_choices;
+         return next;
+--- a/search.hpp
++++ b/search.hpp
+@@ -53,7 +53,7 @@
+     Counts counts;
+     Extension extension;
+     Total prompts{}, choices{}, pruned{}, policy_choices{};
+-    Total assumed[2][2]{}; // by owner, then promotion or Raise Dead
++    Total assumed[2][3]{}; // owner, then promotion, Raise Dead or grant
+     std::vector<Iteration> iterations;
+     std::vector<std::vector<Row>> tables;
+     std::vector<Plan> started;
+--- a/search_checks.cpp
++++ b/search_checks.cpp
+@@ -40,7 +40,10 @@
+         add(answer,number(col(cmd.target)));
+         for (int i = 0; i < b.choice.count; ++i)
+             add(values,number(std::lround(100*raise_score(b,b.choice.targets[i]))));
+-    } else answer = cmd.answer == Prompt::promotion && cmd.promotion == Type::queen ?
++    } else if (cmd.answer == Prompt::grant) {
++        answer = text(cmd.selection == Type::pawn ? "pawn" : cmd.selection == Type::knight ? "knight" :
++                      cmd.selection == Type::bishop ? "bishop" : "rook");
++    } else answer = cmd.answer == Prompt::promotion && cmd.selection == Type::queen ?
+                         text("queen") : cJSON_CreateNull();
+     return Document(record({{"id",cJSON_Duplicate(field(item,"id"),true)},{"scores",scores},
+         {"attacks",squares},{"ranked",ranked},{"screen",cJSON_CreateBool(k != nullptr)},
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -107,10 +107,10 @@
+         auto assumptions = cJSON_AddObjectToObject(dst,"assumptions");
+         auto decisions = cJSON_AddObjectToObject(assumptions,"choices");
+         cJSON_AddObjectToObject(assumptions,"samples");
+-        for (int side : {0,1}) for (int kind : {0,1}) {
++        for (int side : {0,1}) for (int kind : {0,1,2}) {
+             if (!r.assumed[side][kind]) continue;
+             std::string key = side ? "black/" : "white/";
+-            key += kind ? "raise_dead" : "promotion";
++            key += kind == 2 ? "movement_type_grant" : kind ? "raise_dead" : "promotion";
+             cJSON_AddNumberToObject(decisions,key.c_str(),r.assumed[side][kind]);
+         }
+         cJSON_AddNumberToObject(dst,"policy_choices",r.policy_choices);

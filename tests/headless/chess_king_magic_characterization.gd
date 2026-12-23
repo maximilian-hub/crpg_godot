@@ -188,7 +188,8 @@ func _ready() -> void:
 	game.screen_shake.cancel_all()
 
 	var death_piece := preload("res://scenes/piece.tscn").instantiate() as PieceView
-	death_piece.set_model(ClassicKing.new("black", Vector2i.ZERO))
+	var death_model := ClassicKing.new("black", Vector2i.ZERO)
+	death_piece.set_model(death_model)
 	death_piece.position = Vector2(400, 260)
 	view.add_child(death_piece)
 	var death_profile := preload("res://scripts/view/chess_king_death_profile.gd").new()
@@ -219,16 +220,27 @@ func _ready() -> void:
 	_check(death_piece.sprite.material is ShaderMaterial and (death_piece.sprite.material as ShaderMaterial).shader.resource_path == "res://effects/chess_king_death_flash.gdshader", "King death red-on interval uses the dedicated visible flash material")
 	_check(game.screen_shake.request_serial == shake_requests_before, "fatal-hit blinking does not trigger the death-burst screen shake early")
 	_check(death_beat_observation.count == 0, "fatal-hit blinking does not publish the death beat early")
-	await get_tree().create_timer(0.085).timeout
+	# Blink and hold timers can each round up to the next frame. Observe the
+	# burst after the beat callback has returned and created its effects.
+	var burst_deadline := Time.get_ticks_msec() + 1000
+	while death_beat_observation.count == 0 and Time.get_ticks_msec() < burst_deadline:
+		await get_tree().process_frame
 	_check(game.screen_shake.request_serial == shake_requests_before + 1, "death sound, circles, discharge, and one screen-shake request begin on the same death burst")
 	_check(death_beat_observation.count == 1, "King death publishes exactly one beat alongside the death burst")
 	_check(death_effect.rift_circles.size() == 8, "King death emits exactly eight radial rift circles")
+	if death_effect.rift_circles.is_empty():
+		printerr("Missing King death burst ", failures)
+		get_tree().quit(1)
+		return
 	_check((death_effect.rift_circles[0].material as ShaderMaterial).shader.resource_path == "res://effects/chess_lightning_rift.gdshader", "King death circles reveal the stationary chessboard-rift pattern")
 	_check(death_effect.spawned_discharge_count >= 1 and not death_effect.discharge_markers.is_empty() and not (death_effect.discharge_markers[0].marker as ChessLightning2D).impact_paths.is_empty(), "King death begins successive activation-style hit markers over the King at the death beat")
 	_check(ChessKingDeathEffect.discharge_rate(0.5, 20.0, 4.0) < ChessKingDeathEffect.discharge_rate(0.5, 20.0, 1.0) and is_zero_approx(ChessKingDeathEffect.discharge_rate(1.0, 20.0, 2.0)), "discharge falloff exponent controls how aggressively marker frequency trails to zero")
-	var first_circle_scale: Vector2 = death_effect.rift_circles[0].scale
-	await get_tree().create_timer(0.025).timeout
-	_check(death_effect.rift_circles[0].scale != first_circle_scale, "King death rift circles cycle through three expanding animation frames")
+	var circle_scales := {}
+	var sample_until := Time.get_ticks_msec() + 180
+	while circle_scales.size() < 3 and Time.get_ticks_msec() < sample_until:
+		await get_tree().process_frame
+		circle_scales[death_effect.rift_circles[0].scale] = true
+	_check(circle_scales.size() == 3, "King death rift circles cycle through three expanding animation frames")
 	var endpoints_offscreen := true
 	for index in range(8):
 		var direction := Vector2.RIGHT.rotated(TAU * float(index) / 8.0)
@@ -242,8 +254,13 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check(is_instance_valid(death_piece) and death_piece.sprite.material is ShaderMaterial and (death_piece.sprite.material as ShaderMaterial).shader.resource_path == "res://effects/chess_stone_piece.gdshader" and death_piece.sprite.self_modulate.a > 0.99, "Defeated King remains visibly on the board as inert stone")
 
+	# The earlier lethal hit releases its result before its discharge ends.
+	for effect in view.find_children("*", "ChessKingDeathEffect", true, false):
+		if is_instance_valid(effect) and not effect.finished:
+			await effect.completed
 	viewport.queue_free()
 	await get_tree().process_frame
+	death_model.free()
 	if failures.is_empty():
 		print("CHESS KING MAGIC CHARACTERIZATION: PASS (%d checks)" % checks)
 	else:

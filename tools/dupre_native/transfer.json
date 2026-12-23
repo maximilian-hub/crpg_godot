@@ -1,0 +1,104 @@
+{
+  "build": {
+    "godot": "4.5.2.stable.official.6ce3de25a",
+    "compiler": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+    "host": "macOS-12.6.5-x86_64-i386-64bit",
+    "machine": "x86_64",
+    "flags": [
+      "-std=c++17",
+      "-O3",
+      "-Wall",
+      "-Wextra",
+      "-Werror"
+    ],
+    "archs": [
+      "x86_64",
+      "arm64"
+    ],
+    "library": "d4adbcde2f6ed0f4c8f5f063b06be0bd745b3e2087c2622b3920fd6421b87580",
+    "sources": {
+      "run_dupre_native_transfer.py": "1d0b620347b321ef3374238ae19e51e055e03a2f4b43125f35dec3a3e739131f",
+      "bridge.cpp": "9d5dd47b640e68ad26c670abf99085dc6a169603b539e4605271d49619591241",
+      "transfer.gd": "642716d782f7b0a086fe145c78a2f871e257b99a2b585e78416860869fb74eb7",
+      "gdextension_interface.h": "a40ac4fca0f526910bd0e6afc6da6c169f50801c84d4e29c4ce2891cadc7b550",
+      "extension_api.json": "481ed7dc8efc79e951081187cd5d651d6b34e2365a463f4f12adeab2f63475c8"
+    },
+    "ios_sdk": "16.2",
+    "ios_object": "4d543151709898412e1c38f7729a3e31c3fbddead07209554e446197360ced30"
+  },
+  "results": "b083ec009f18f7dba2909ac1c87dbb9698e1435e87084baa18154a506d62f2e5",
+  "cases": {
+    "cannon158": {
+      "bytes": 5261,
+      "repeats": 100,
+      "snapshot": "c666b4371ef68ceae9483c4802b18a98b7d4a6da0195676e16b235611d5df41b",
+      "median_us": {
+        "serialize": 240.5,
+        "native": 24.0,
+        "parse": 326.0,
+        "total": 612.5
+      },
+      "p95_us": 1520
+    },
+    "italian": {
+      "bytes": 10339,
+      "repeats": 100,
+      "snapshot": "1227224c067ddc072529f88e34158596da4ea59735e09c0c041af42e7aa7dcae",
+      "median_us": {
+        "serialize": 423.0,
+        "native": 38.0,
+        "parse": 597.5,
+        "total": 1074.5
+      },
+      "p95_us": 2315
+    },
+    "net_1_black": {
+      "bytes": 2082,
+      "repeats": 100,
+      "snapshot": "c607ce39f57583d3551fc332ab4d3bdae8c6557c632dc9d684827c3c9d91d328",
+      "median_us": {
+        "serialize": 143.0,
+        "native": 19.0,
+        "parse": 208.5,
+        "total": 376.5
+      },
+      "p95_us": 769
+    },
+    "net_1_white": {
+      "bytes": 2082,
+      "repeats": 100,
+      "snapshot": "d8f51f6e22376a21c21be4f426dce5144a49387e6d41e7f7d114e2aa148611a4",
+      "median_us": {
+        "serialize": 95.5,
+        "native": 12.0,
+        "parse": 130.5,
+        "total": 241.5
+      },
+      "p95_us": 462
+    },
+    "net_2_black": {
+      "bytes": 2082,
+      "repeats": 100,
+      "snapshot": "14262c418ee9454b9f09773553ca37965fecb5464b349181493459792f05c9fb",
+      "median_us": {
+        "serialize": 98.5,
+        "native": 14.0,
+        "parse": 147.5,
+        "total": 271.0
+      },
+      "p95_us": 604
+    },
+    "net_2_white": {
+      "bytes": 2082,
+      "repeats": 100,
+      "snapshot": "ccd2072350fbee83734b357ad3802a31a0249ab9cca1fc6a177c33741d179401",
+      "median_us": {
+        "serialize": 109.0,
+        "native": 14.0,
+        "parse": 161.5,
+        "total": 301.0
+      },
+      "p95_us": 497
+    }
+  }
+}

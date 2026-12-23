@@ -124,10 +124,21 @@ var pending_action: Dictionary = {}
 var pending_ai: Dictionary = {}
 var pending_selections: Array[Dictionary] = []
 var record_provenance: Dictionary = {}
+var record_button: Button
 var record_panel: PanelContainer
 var record_status_label: Label
 var record_frame_label: Label
 var record_note_edit: TextEdit
+var comment_button: Button
+var review_flags: OptionButton
+var report_exports: HBoxContainer
+var keep_comment_button: Button
+var remove_comment_button: Button
+var editing_record
+var editing_frame := -1
+var editing_position: ChessPosition
+var confirm_removal := false
+var replay_controls: VBoxContainer
 var replay_previous_button: Button
 var replay_next_button: Button
 var replay_flag_button: Button
@@ -198,7 +209,7 @@ func _roll_starting_kings(board_model: ChessBoardModel) -> void:
 
 func _ready() -> void:
 	mobile_layout = force_mobile_layout_for_testing or OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
-	record_exchange = RecordExchange.new()
+	if record_exchange == null: record_exchange = RecordExchange.new()
 	_connect_record_exchange()
 	PieceView.standard_skin = PieceView.StandardSkin.CLASSIC
 	PieceView.standard_skin_scale = 1.0
@@ -245,7 +256,7 @@ func _build_panel() -> void:
 func _build_desktop_panel() -> void:
 	mode_button = _add_button("", func(): _set_mode(Mode.PLAY if mode == Mode.EDIT else Mode.EDIT))
 	view_side_button = _add_button("", _toggle_viewing_side)
-	_add_button("Record / Replay", _toggle_record_panel)
+	record_button = _add_button("Record / Replay", _toggle_record_panel)
 	var history_row := HBoxContainer.new()
 	panel.add_child(history_row)
 	undo_button = _add_button_to(history_row, "Undo [←]", undo)
@@ -472,37 +483,50 @@ func _build_record_panel() -> void:
 	record_frame_label = Label.new()
 	record_frame_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(record_frame_label)
+	replay_controls = VBoxContainer.new()
+	column.add_child(replay_controls)
 	var nav := HBoxContainer.new()
-	column.add_child(nav)
+	replay_controls.add_child(nav)
 	replay_previous_button = _add_button_to(nav, "◀ Previous Turn", _replay_previous_turn)
 	replay_next_button = _add_button_to(nav, "Next Turn ▶", _replay_next_turn)
 	var playback := HBoxContainer.new()
-	column.add_child(playback)
+	replay_controls.add_child(playback)
 	replay_watch_button = _add_button_to(playback, "Watch from Start", _watch_replay_from_start)
 	replay_play_button = _add_button_to(playback, "Play", _toggle_replay_playback)
+	var replay_actions := HBoxContainer.new()
+	replay_controls.add_child(replay_actions)
+	replay_fork_button = _add_button_to(replay_actions, "Fork Here", fork_replay_here)
+	replay_analyze_button = _add_button_to(replay_actions, "Analyze Again", analyze_replay_again)
+	var comments := HBoxContainer.new()
+	column.add_child(comments)
+	replay_flag_button = _add_button_to(comments, "Flag Frame", _flag_replay_frame)
+	comment_button = _add_button_to(comments, "Add Comment", _open_report_panel)
+	review_flags = OptionButton.new()
+	review_flags.fit_to_longest_item = false
+	review_flags.item_selected.connect(_review_flag)
+	column.add_child(review_flags)
+	record_note_edit = TextEdit.new()
+	record_note_edit.custom_minimum_size.y = 72.0
+	record_note_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	record_note_edit.placeholder_text = "No comment on this frame."
+	record_note_edit.editable = false
+	column.add_child(record_note_edit)
+	var help := Label.new()
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.text = "Save Report includes the whole game and all comments. "
+	help.text += "Save Game and Share Game omit them." if record_exchange.is_available() else "Save Game omits them."
+	column.add_child(help)
+	report_exports = HBoxContainer.new()
+	column.add_child(report_exports)
+	record_file_buttons.append(_add_button_to(report_exports, "Save Report", _export_report))
+	if record_exchange.is_available():
+		record_file_buttons.append(_add_button_to(report_exports, "Share Report", _export_report.bind(true)))
 	var actions := HBoxContainer.new()
 	column.add_child(actions)
 	record_file_buttons.append(_add_button_to(actions, "Save Game", _save_clean_game_record))
 	if record_exchange.is_available():
 		record_file_buttons.append(_add_button_to(actions, "Share Game", _share_clean_game_record))
-	_add_button_to(actions, "Report Issue", _open_report_panel)
-	var import_actions := HBoxContainer.new()
-	column.add_child(import_actions)
-	record_file_buttons.append(_add_button_to(import_actions, "Open Game", _open_game_record))
-	var replay_actions := HBoxContainer.new()
-	column.add_child(replay_actions)
-	replay_flag_button = _add_button_to(replay_actions, "Flag Frame", _flag_replay_frame)
-	replay_fork_button = _add_button_to(replay_actions, "Fork Here", fork_replay_here)
-	replay_analyze_button = _add_button_to(replay_actions, "Analyze Again", analyze_replay_again)
-	var note_label := Label.new()
-	note_label.text = "Imported report note"
-	column.add_child(note_label)
-	record_note_edit = TextEdit.new()
-	record_note_edit.custom_minimum_size.y = 92.0
-	record_note_edit.placeholder_text = "What looked wrong at the flagged frame?"
-	record_note_edit.editable = false
-	record_note_edit.text_changed.connect(_on_record_note_changed)
-	column.add_child(record_note_edit)
+	record_file_buttons.append(_add_button_to(actions, "Open Game", _open_game_record))
 	record_status_label = Label.new()
 	record_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	record_status_label.custom_minimum_size.y = 58.0
@@ -555,7 +579,7 @@ func _build_report_panel() -> void:
 	column.add_theme_constant_override("separation", 8)
 	scroll.add_child(column)
 	var title := Label.new()
-	title.text = "Report an Interesting Turn"
+	title.text = "Comment on a Turn"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	report_context_label = Label.new()
@@ -577,12 +601,21 @@ func _build_report_panel() -> void:
 	_add_report_field(column, "Why was it interesting?", report_reasoning_edit)
 	report_notes_edit = _make_report_text_edit("Anything else that may help reproduce or understand it.", 70.0)
 	_add_report_field(column, "Additional notes", report_notes_edit)
+	var hint := Label.new()
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.text = "Keep comments in this recording as you play. Save Report once before resetting or leaving."
+	column.add_child(hint)
+	keep_comment_button = _add_button_to(column, "Keep & Continue", _keep_comment)
+	_style_button(keep_comment_button, true, COLOR_EDIT)
 	var actions := HBoxContainer.new()
 	column.add_child(actions)
 	record_file_buttons.append(_add_button_to(actions, "Save Report", _save_issue_report))
 	if record_exchange.is_available():
 		record_file_buttons.append(_add_button_to(actions, "Share Report", _share_issue_report))
-	_add_button_to(actions, "Cancel", _close_report_panel)
+	var other := HBoxContainer.new()
+	column.add_child(other)
+	remove_comment_button = _add_button_to(other, "Remove Flag", _remove_comment)
+	_add_button_to(other, "Cancel", _close_report_panel)
 
 func _build_mobile_watch_controls() -> void:
 	mobile_watch_controls = VBoxContainer.new()
@@ -631,12 +664,14 @@ func _open_mobile_option_picker(option: OptionButton) -> void:
 	for index in range(option.item_count):
 		var button := Button.new()
 		button.text = option.get_item_text(index)
+		button.clip_text = true
 		button.disabled = option.is_item_disabled(index) or option.is_item_separator(index)
 		button.custom_minimum_size = Vector2(280.0, 58.0)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_select_mobile_option.bind(index))
 		_style_button(button, index == option.selected, COLOR_EDIT)
 		mobile_option_list.add_child(button)
+	(mobile_option_list.get_parent() as ScrollContainer).scroll_vertical = 0
 	mobile_option_overlay.visible = true
 	_layout_mobile_controls()
 
@@ -680,27 +715,72 @@ func _make_report_text_edit(placeholder: String, height: float) -> TextEdit:
 	edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	return edit
 
-func _open_report_panel() -> void:
-	var record = replay_record if replay_mode else _record_from_history()
-	if record == null:
-		return
-	if record.flagged_frame < 0:
-		record_status_label.text = "Flag the interesting turn before creating a report."
-		return
-	var report: Dictionary = record.issue_report
+func _comment_position(record, index: int) -> ChessPosition:
+	if record == null or index < 0: return null
+	if replay_mode and record == replay_record and index < record.frames.size():
+		return record.frames[index].position
+	if not replay_mode and record == active_record and index < history.entries.size():
+		return history.entries[index]
+	return null
+
+func _open_report_panel(index := -1) -> void:
+	if replay_playing or replay_analysis_running: return
+	if index < 0: index = replay_cursor if replay_mode else history.cursor
+	var record = replay_record if replay_mode else active_record
+	var position := _comment_position(record, index)
+	if position == null: return
+	# A CPU reply can settle while the user is writing. Keep the original
+	# position reference so a replacement at the same index is detected too.
+	editing_record = record
+	editing_frame = index
+	editing_position = position
+	var entry: Dictionary = record.frame_reports.get(index, {})
+	var report: Dictionary = entry.get("details", {})
+	var note: String = entry.get("note", "")
 	_select_option_text(report_category_option, String(report.get("category", "Tactical mistake")))
 	_select_option_text(report_urgency_option, String(report.get("urgency", "Immediate / tactical")))
-	report_observed_edit.text = String(report.get("observed", record.issue_note))
+	report_observed_edit.text = String(report.get("observed", ""))
+	if report_observed_edit.text.is_empty(): report_observed_edit.text = note
 	report_expected_edit.text = String(report.get("expected", ""))
 	report_reasoning_edit.text = String(report.get("reasoning", ""))
-	report_notes_edit.text = record.issue_note if not record.issue_note.is_empty() and record.issue_note != report_observed_edit.text else ""
-	report_context_label.text = _report_context(record, record.flagged_frame)
-	report_panel.visible = true
+	report_notes_edit.text = note if note != report_observed_edit.text else ""
+	report_context_label.text = _report_context(record, index)
+	confirm_removal = false
+	remove_comment_button.visible = not entry.is_empty()
+	remove_comment_button.text = "Remove Flag" if report.is_empty() and note.is_empty() else "Remove Comment"
+	keep_comment_button.text = "Keep & Return" if replay_mode else "Keep & Continue"
 	record_panel.visible = false
+	report_panel.visible = true
+	(report_panel.get_child(0) as ScrollContainer).scroll_vertical = 0
 
 func _close_report_panel() -> void:
+	_release_gui_focus()
+	editing_record = null
+	editing_frame = -1
+	editing_position = null
 	report_panel.visible = false
 	record_panel.visible = true
+	_refresh_record_panel()
+
+func _comment_target_valid() -> bool:
+	if editing_position != null and _comment_position(editing_record, editing_frame) == editing_position:
+		return true
+	report_context_label.text = "This frame was replaced. Cancel and choose another frame."
+	return false
+
+func _keep_comment() -> void:
+	if not _store_issue_report(): return
+	_close_report_panel()
+	if not replay_mode: _toggle_record_panel()
+
+func _remove_comment() -> void:
+	if not _comment_target_valid(): return
+	if not confirm_removal:
+		confirm_removal = true
+		remove_comment_button.text = "Confirm removal"
+		return
+	editing_record.frame_reports.erase(editing_frame)
+	_close_report_panel()
 
 func _select_option_text(option: OptionButton, value: String) -> void:
 	for index in range(option.item_count):
@@ -710,30 +790,26 @@ func _select_option_text(option: OptionButton, value: String) -> void:
 	option.select(0)
 
 func _store_issue_report() -> bool:
-	var record = replay_record if replay_mode else _record_from_history()
-	if record == null or record.flagged_frame < 0:
-		report_context_label.text = "Flag an interesting turn before exporting a report."
-		return false
+	if not _comment_target_valid(): return false
 	var observed := report_observed_edit.text.strip_edges()
 	if observed.is_empty():
 		report_context_label.text = "Please briefly describe what happened."
 		report_observed_edit.grab_focus()
 		return false
-	record.issue_report = {
+	var details := {
 		"category": report_category_option.get_item_text(report_category_option.selected),
 		"urgency": report_urgency_option.get_item_text(report_urgency_option.selected),
 		"observed": observed,
 		"expected": report_expected_edit.text.strip_edges(),
 		"reasoning": report_reasoning_edit.text.strip_edges(),
 	}
-	record.issue_note = report_notes_edit.text.strip_edges()
-	if record.issue_note.is_empty():
-		record.issue_note = observed
+	var note := report_notes_edit.text.strip_edges()
+	editing_record.set_frame_report(editing_frame, details, note if not note.is_empty() else observed)
 	return true
 
 func _save_clean_game_record() -> void:
-	var record = _clean_export_record()
 	if record_exchange.is_available():
+		var record = _clean_export_record()
 		_begin_native_record_operation("Saving game…")
 		record_exchange.save_document(RecordExchange.suggested_filename(false), GameRecordCodec.to_json(record))
 		return
@@ -748,22 +824,28 @@ func _share_clean_game_record() -> void:
 
 func _save_issue_report() -> void:
 	if not _store_issue_report(): return
-	var record = replay_record if replay_mode else _record_from_history()
-	_close_report_after_export()
+	_close_report_panel()
+	_export_report()
+
+func _share_issue_report() -> void:
+	if not _store_issue_report(): return
+	_close_report_panel()
+	_export_report(true)
+
+func _export_report(share := false) -> void:
 	if record_exchange.is_available():
-		_begin_native_record_operation("Saving report…")
-		record_exchange.save_document(RecordExchange.suggested_filename(true), GameRecordCodec.to_json(record))
+		var record = replay_record if replay_mode else _record_from_history()
+		var filename := RecordExchange.suggested_filename(true)
+		if share:
+			_begin_native_record_operation("Opening share sheet…")
+			record_exchange.share_document(filename, GameRecordCodec.to_json(record))
+		else:
+			_begin_native_record_operation("Saving report…")
+			record_exchange.save_document(filename, GameRecordCodec.to_json(record))
 		return
 	record_save_clean = false
 	record_save_dialog.current_file = RecordExchange.suggested_filename(true)
 	record_save_dialog.popup_centered_ratio(0.7)
-
-func _share_issue_report() -> void:
-	if not _store_issue_report(): return
-	var record = replay_record if replay_mode else _record_from_history()
-	_close_report_after_export()
-	_begin_native_record_operation("Opening share sheet…")
-	record_exchange.share_document(RecordExchange.suggested_filename(true), GameRecordCodec.to_json(record))
 
 func _open_game_record() -> void:
 	if record_exchange.is_available():
@@ -771,10 +853,6 @@ func _open_game_record() -> void:
 		record_exchange.open_document()
 		return
 	record_open_dialog.popup_centered_ratio(0.7)
-
-func _close_report_after_export() -> void:
-	report_panel.visible = false
-	record_panel.visible = true
 
 func _clean_export_record():
 	var source = replay_record if replay_mode else _record_from_history()
@@ -818,9 +896,9 @@ func _finish_native_record_operation(message: String) -> void:
 	record_status_label.text = message
 
 func _report_context(record, frame_index: int) -> String:
-	if frame_index < 0 or frame_index >= record.frames.size(): return "Unknown turn"
-	var frame: Dictionary = record.frames[frame_index]
-	var position: ChessPosition = record.frames[maxi(0, frame_index - 1)].get("position")
+	var frame: Dictionary = record.frames[frame_index] if replay_mode else history.metadata[frame_index]
+	var label: String = frame.get("label", "Recorded turn") if replay_mode else history.labels[frame_index]
+	var position := _comment_position(record, maxi(0, frame_index - 1))
 	var round_number := maxi(1, int(ceili(float(position.global_turn_number) / 2.0))) if position != null else 0
 	var action: Dictionary = frame.get("action", {})
 	var color := String(action.get("color", "Unknown")).capitalize()
@@ -828,7 +906,7 @@ func _report_context(record, frame_index: int) -> String:
 	var cpu: Dictionary = context.get(String(action.get("color", "")), {})
 	var brain := String(cpu.get("brain", frame.get("ai", {}).get("brain_id", "Unknown")))
 	var matchup := "%s vs %s" % [_king_label(position, "white"), _king_label(position, "black")]
-	return "Frame %d · Round %d · %s · %s · Seed %s\n%s · %s" % [frame_index + 1, round_number, color, brain, context.get("seed", "?"), matchup, String(frame.get("label", "Recorded turn"))]
+	return "Frame %d · Round %d · %s · %s · Seed %s\n%s · %s" % [frame_index + 1, round_number, color, brain, context.get("seed", "?"), matchup, label]
 
 func _king_label(position: ChessPosition, color: String) -> String:
 	if position == null: return color.capitalize()
@@ -864,7 +942,7 @@ func _layout_desktop_dupre_settings() -> void:
 	dupre_settings_panel.offset_bottom = top + minf(350.0, available_height)
 
 func _toggle_record_panel() -> void:
-	if record_panel == null: return
+	if record_panel == null or report_panel.visible: return
 	record_panel.visible = not record_panel.visible
 	if record_panel.visible:
 		if mobile_ai_panel != null: mobile_ai_panel.visible = false
@@ -878,7 +956,7 @@ func _refresh_record_panel() -> void:
 	var count: int = replay_record.frames.size() if replay_mode and replay_record != null else history.entries.size()
 	var cursor: int = replay_cursor if replay_mode else history.cursor
 	record_frame_label.text = "%s — Frame %d / %d" % ["Replay" if replay_mode else "Live Recording", cursor + 1, count]
-	replay_previous_button.disabled = not replay_mode or replay_cursor <= 0
+	replay_controls.visible = replay_mode
 	replay_next_button.disabled = not replay_mode or replay_record == null or replay_playing or _next_replay_turn_index(replay_cursor) < 0
 	replay_previous_button.disabled = not replay_mode or replay_playing or _previous_replay_turn_index(replay_cursor) < 0
 	if replay_play_button != null:
@@ -892,15 +970,23 @@ func _refresh_record_panel() -> void:
 	for button in record_file_buttons:
 		button.disabled = record_exchange.operation_pending or (mobile_layout and not record_exchange.is_available())
 	_refresh_mobile_watch_controls()
-	# Panel labels need only the live annotations. Building export frames here
-	# copies the whole match on every settled turn, even with the panel closed.
+	# Keep the live path independent of export, even as the history grows.
 	var record = replay_record if replay_mode else active_record
-	if not replay_mode and record.flagged_frame >= count:
-		record.flagged_frame = -1
-	var note: String = record.issue_note if record != null else ""
-	if record_note_edit.text != note:
-		record_note_edit.set_text(note)
-	replay_flag_button.text = "Flagged ✓" if record != null and record.flagged_frame == cursor else "Flag Frame"
+	var entry: Dictionary = record.frame_reports.get(cursor, {})
+	var preview := _comment_preview(entry)
+	comment_button.text = "Add Comment" if preview.is_empty() else "Edit Comment"
+	if preview.is_empty() and record.has_game_report():
+		preview = "Game note — " + _comment_preview(record.game_report)
+	if record_note_edit.text != preview: record_note_edit.text = preview
+	replay_flag_button.text = "Flag Frame" if entry.is_empty() else "Flagged ✓"
+	comment_button.disabled = replay_flag_button.disabled or replay_analysis_running
+	var title := "Record" if mobile_layout else "Record / Replay"
+	record_button.text = title if record.frame_reports.is_empty() else "%s (%d)" % [title, record.frame_reports.size()]
+	review_flags.visible = not record.frame_reports.is_empty()
+	report_exports.visible = review_flags.visible or record.has_game_report()
+	review_flags.disabled = comment_button.disabled
+	if record_panel.visible and review_flags.visible:
+		_populate_flag_menu(record)
 	if replay_mode and replay_record != null:
 		var frame: Dictionary = replay_record.frames[replay_cursor]
 		var details := String(frame.get("label", ""))
@@ -963,7 +1049,7 @@ func _build_mobile_panel() -> void:
 	clear_button = _add_button_to(toolbar, "Clear", func(): editor.clear_board())
 	mobile_palette_button = _add_button_to(toolbar, "Pieces", _toggle_mobile_palette)
 	mobile_ai_button = _add_button_to(toolbar, "AI", _toggle_mobile_ai_panel)
-	_add_button_to(toolbar, "Replay", _toggle_record_panel)
+	record_button = _add_button_to(toolbar, "Record", _toggle_record_panel)
 
 	mobile_ai_panel = PanelContainer.new()
 	mobile_ai_panel.name = "AISettings"
@@ -1052,7 +1138,7 @@ func _layout_mobile_controls() -> void:
 		mobile_toolbar_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		mobile_toolbar_panel.offset_left = left
 		mobile_toolbar_panel.offset_top = top
-		mobile_toolbar_panel.offset_right = left + 224.0
+		mobile_toolbar_panel.offset_right = left + 336.0
 		mobile_toolbar_panel.offset_bottom = top + 54.0
 	else:
 		mobile_toolbar_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -1063,7 +1149,7 @@ func _layout_mobile_controls() -> void:
 	mobile_ai_panel.offset_left = -(right + 270.0)
 	mobile_ai_panel.offset_top = top + 62.0
 	mobile_ai_panel.offset_right = -right
-	mobile_ai_panel.offset_bottom = top + 330.0
+	mobile_ai_panel.offset_bottom = -bottom
 	piece_palette.offset_left = left
 	piece_palette.offset_top = -(bottom + 96.0)
 	piece_palette.offset_right = -right
@@ -1151,7 +1237,7 @@ func _route_mobile_ui_touch(event: InputEvent) -> bool:
 			if mobile_option_overlay != null and mobile_option_overlay.visible:
 				mobile_ui_touch_target = _mobile_option_button_at(touch.position)
 				if mobile_ui_touch_target == null:
-					mobile_ui_touch_target = mobile_option_overlay
+					mobile_ui_touch_target = mobile_option_list.get_parent() if mobile_option_panel.get_global_rect().has_point(touch.position) else mobile_option_overlay
 				mobile_ui_pointer = touch.index
 				mobile_ui_touch_start = touch.position
 				mobile_ui_touch_last = touch.position
@@ -1159,7 +1245,10 @@ func _route_mobile_ui_touch(event: InputEvent) -> bool:
 				return true
 			mobile_ui_touch_target = null
 			var touch_is_in_king_picker: bool = piece_palette != null and piece_palette.king_picker != null and piece_palette.king_picker.visible and piece_palette.king_picker.get_global_rect().has_point(touch.position)
-			if touch_is_in_king_picker and piece_palette.handle_mobile_touch_pressed(touch.position, touch.index):
+			var front_panel := report_panel if report_panel.visible else record_panel
+			if front_panel.visible and front_panel.get_global_rect().has_point(touch.position):
+				mobile_ui_touch_target = _record_panel_touch_target(front_panel, touch.position)
+			elif touch_is_in_king_picker and piece_palette.handle_mobile_touch_pressed(touch.position, touch.index):
 				mobile_ui_touch_target = piece_palette
 			else:
 				var mobile_button := _mobile_button_at(touch.position)
@@ -1213,11 +1302,11 @@ func _route_mobile_ui_touch(event: InputEvent) -> bool:
 		var drag := event as InputEventScreenDrag
 		if drag.index != mobile_ui_pointer:
 			return false
-		if _mobile_touch_should_scroll_ai(drag.position):
-			mobile_ui_touch_target = mobile_ai_scroll
-		if mobile_ui_touch_target == mobile_ai_scroll:
+		var scroll := _mobile_scroll_target(drag.position)
+		if scroll != null:
+			mobile_ui_touch_target = scroll
 			var scroll_delta := drag.position.y - mobile_ui_touch_last.y
-			mobile_ai_scroll.scroll_vertical = maxi(0, mobile_ai_scroll.scroll_vertical - int(round(scroll_delta)))
+			scroll.scroll_vertical = maxi(0, scroll.scroll_vertical - int(round(scroll_delta)))
 		elif mobile_ui_touch_target == piece_palette:
 			piece_palette.handle_mobile_touch_drag(drag.position, drag.index)
 			if interaction.drag_source != BoardEditorInteraction.DragSource.NONE:
@@ -1238,13 +1327,27 @@ func _activate_mobile_button(button: Button) -> void:
 		button.button_pressed = not button.button_pressed
 	button.pressed.emit()
 
-func _mobile_touch_should_scroll_ai(position: Vector2) -> bool:
-	if mobile_ai_scroll == null or mobile_ui_touch_target == null or mobile_ui_touch_target == mobile_ai_scroll:
-		return false
-	if not mobile_ui_touch_target is Node or not mobile_ai_scroll.is_ancestor_of(mobile_ui_touch_target as Node):
-		return false
+func _record_panel_touch_target(front_panel: PanelContainer, position: Vector2) -> Control:
+	for child in front_panel.find_children("*", "Button", true, false):
+		var button := child as Button
+		if button.is_visible_in_tree() and not button.disabled and button.get_global_rect().has_point(position):
+			return button
+	for child in front_panel.find_children("*", "TextEdit", true, false):
+		var edit := child as TextEdit
+		if edit.is_visible_in_tree() and edit.editable and edit.get_global_rect().has_point(position):
+			edit.grab_focus()
+			return edit
+	return front_panel.get_child(0) as ScrollContainer
+
+func _mobile_scroll_target(position: Vector2) -> ScrollContainer:
+	if mobile_ui_touch_target is ScrollContainer: return mobile_ui_touch_target
+	if not mobile_ui_touch_target is Control: return null
 	var offset := position - mobile_ui_touch_start
-	return absf(offset.y) >= MOBILE_SCROLL_DRAG_THRESHOLD and absf(offset.y) > absf(offset.x)
+	if absf(offset.y) < MOBILE_SCROLL_DRAG_THRESHOLD or absf(offset.y) <= absf(offset.x):
+		return null
+	for scroll: ScrollContainer in [mobile_ai_scroll, record_panel.get_child(0), report_panel.get_child(0), mobile_option_list.get_parent()]:
+		if scroll.is_ancestor_of(mobile_ui_touch_target): return scroll
+	return null
 
 func _mobile_ai_panel_contains(position: Vector2) -> bool:
 	return mobile_ai_panel != null and mobile_ai_panel.is_visible_in_tree() and mobile_ai_panel.get_global_rect().has_point(position)
@@ -1258,19 +1361,15 @@ func _set_mobile_slider_value(slider: HSlider, position: Vector2) -> void:
 
 func _mobile_button_at(position: Vector2) -> Button:
 	for candidate: Button in mobile_button_callbacks:
+		if record_panel.is_ancestor_of(candidate) or report_panel.is_ancestor_of(candidate): continue
 		if candidate.is_visible_in_tree() and candidate.get_global_rect().has_point(position):
 			return candidate
-	var report_panel_node := report_panel if report_panel != null else get_node_or_null("SandboxLayer/GameIssueReportPanel")
-	if report_panel_node != null and report_panel_node.visible:
-		for child in report_panel_node.find_children("*", "Button", true, false):
-			var candidate := child as Button
-			if candidate.is_visible_in_tree() and not candidate.disabled and candidate.get_global_rect().has_point(position):
-				return candidate
 	if mobile_layout:
 		for candidate in $SandboxLayer.find_children("*", "Button", true, false):
 			var button := candidate as Button
 			if piece_palette != null and piece_palette.is_ancestor_of(button):
 				continue
+			if record_panel.is_ancestor_of(button) or report_panel.is_ancestor_of(button): continue
 			if button.is_visible_in_tree() and not button.disabled and button.get_global_rect().has_point(position):
 				return button
 	var grant_panel := game.get_node_or_null("LunacyLayer/LunacyUI/MovementGrantPanel")
@@ -1290,10 +1389,6 @@ func _mobile_button_at(position: Vector2) -> Button:
 func _mobile_text_input_at(position: Vector2) -> Control:
 	if not mobile_layout:
 		return null
-	for candidate in $SandboxLayer.find_children("*", "TextEdit", true, false):
-		var edit := candidate as TextEdit
-		if edit.is_visible_in_tree() and edit.get_global_rect().has_point(position):
-			return edit
 	for candidate in $SandboxLayer.find_children("*", "LineEdit", true, false):
 		var edit := candidate as LineEdit
 		if edit.is_visible_in_tree() and edit.editable and edit.get_global_rect().has_point(position):
@@ -1310,7 +1405,7 @@ func _mobile_slider_at(position: Vector2) -> HSlider:
 	return null
 
 func _mobile_option_button_at(position: Vector2) -> Button:
-	if mobile_option_list == null:
+	if mobile_option_list == null or not mobile_option_panel.get_global_rect().has_point(position):
 		return null
 	for child in mobile_option_list.get_children():
 		var button := child as Button
@@ -1367,7 +1462,7 @@ func _is_text_input(control: Control) -> bool:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey:
+	if not event is InputEventKey or (report_panel != null and report_panel.visible):
 		return
 	var key_event := event as InputEventKey
 	if not key_event.pressed or key_event.echo:
@@ -1555,7 +1650,7 @@ func _apply_mobile_mode_visibility() -> void:
 	var toolbar := mobile_toolbar_panel.get_child(0) as HBoxContainer
 	for child in toolbar.get_children():
 		if child is Control:
-			(child as Control).visible = child == mode_button or child == mobile_ai_button or mode == Mode.EDIT
+			(child as Control).visible = child in [mode_button, mobile_ai_button, record_button] or mode == Mode.EDIT
 	if piece_palette != null:
 		piece_palette.visible = mode == Mode.EDIT
 		if piece_palette.king_picker != null and mode == Mode.PLAY:
@@ -1607,8 +1702,8 @@ func _on_authoritative_selection_committed(kind: StringName, option: Variant) ->
 	pending_selections.append({"kind": String(kind), "option": _encode_record_value(option)})
 
 func _invalidate_flag_on_history_branch() -> void:
-	if active_record != null and active_record.flagged_frame > history.cursor:
-		active_record.flagged_frame = -1
+	if history.can_redo():
+		active_record.discard_reports_after(history.cursor)
 
 func _on_ai_thought_changed(thought) -> void:
 	if thought == null or replay_mode or replay_analysis_running: return
@@ -1632,6 +1727,7 @@ func redo() -> void:
 func _restore_history_frame(position: ChessPosition) -> void:
 	if _restore(position) and history.metadata[history.cursor].has("last_move_highlights"):
 		board_presentation.restore_last_move_highlights(history.metadata[history.cursor].last_move_highlights)
+	_refresh_record_panel()
 
 func reset() -> void:
 	if not _can_navigate_live_history(): return
@@ -1646,15 +1742,16 @@ func reset() -> void:
 	if not _restore(opening): return
 	if preset_option != null:
 		preset_option.select(0)
-	active_record = GameRecordScript.new()
-	record_provenance.clear()
 	_establish_baseline(model.capture_position(), "Normal Start")
-	_refresh_record_panel()
 
-func _establish_baseline(position: ChessPosition, label: String) -> void:
+func _establish_baseline(position: ChessPosition, label: String, provenance := {}) -> void:
+	active_record = GameRecordScript.new()
+	record_provenance = provenance
+	record_status_label.text = ""
 	if random_seed_check.button_pressed:
 		_roll_ai_seed()
 	history.establish_baseline(position, label, {"kind": &"baseline", "context": _capture_record_context()})
+	_refresh_record_panel()
 
 func _restore(position: ChessPosition) -> bool:
 	if position == null or not _can_navigate_live_history():
@@ -1969,12 +2066,11 @@ func _compact_record_ai(source: Dictionary, include_diagnostics: bool) -> Dictio
 
 func _record_from_history():
 	active_record.frames.clear()
-	if active_record.flagged_frame >= history.entries.size():
-		active_record.flagged_frame = -1
+	active_record.discard_reports_after(history.entries.size() - 1)
 	active_record.provenance = record_provenance.duplicate(true)
 	for index in range(history.entries.size()):
 		var meta: Dictionary = history.metadata[index] if index < history.metadata.size() else {}
-		var keep_diagnostics: bool = active_record.flagged_frame >= 0 and absi(index - active_record.flagged_frame) <= 1
+		var keep_diagnostics: bool = active_record.needs_diagnostics(index)
 		active_record.frames.append({
 			"position": history.entries[index].copy(), "label": history.labels[index],
 			"kind": meta.get("kind", &"gameplay"), "action": meta.get("action", {}).duplicate(true),
@@ -2015,7 +2111,6 @@ func _enter_replay(record, warnings: Array) -> void:
 	editor.set_enabled(false)
 	if piece_palette != null: piece_palette.set_palette_enabled(false)
 	_load_replay_frame(replay_cursor)
-	record_note_edit.set_text(record.issue_note)
 	record_status_label.text = "\n".join(warnings) if not warnings.is_empty() else "Replay loaded."
 	_refresh_record_panel()
 
@@ -2361,17 +2456,48 @@ func _on_replay_reaction_requested(_piece: ModelPiece, _action_type: String, tar
 	var option: Variant = _take_replay_selection(kind, targets)
 	if option != null: model.call_deferred(&"submit_reaction_selection", option)
 
+func _comment_preview(entry: Dictionary) -> String:
+	var observed: String = entry.get("details", {}).get("observed", "")
+	var note: String = entry.get("note", "")
+	if observed.is_empty(): return note
+	return observed if note.is_empty() or note == observed else observed + "\n" + note
+
+func _populate_flag_menu(record) -> void:
+	review_flags.clear()
+	var indices: Array = record.flagged_frames()
+	var action := "Jump to flagged frame" if replay_mode else "Edit flagged frame"
+	review_flags.add_item("%s (%d)" % [action, indices.size()])
+	for index in indices:
+		var excerpt := _comment_preview(record.frame_reports[index]).get_slice("\n", 0)
+		if excerpt.is_empty():
+			excerpt = record.frames[index].label if replay_mode else history.labels[index]
+		if excerpt.length() > 32: excerpt = excerpt.left(31) + "…"
+		review_flags.add_item("Frame %d · %s" % [index + 1, excerpt])
+		review_flags.set_item_metadata(review_flags.item_count - 1, index)
+	review_flags.select(0)
+
+func _review_flag(option: int) -> void:
+	if option <= 0 or option >= review_flags.item_count or replay_playing or replay_analysis_running: return
+	var index: int = review_flags.get_item_metadata(option)
+	review_flags.select(0)
+	if replay_mode:
+		_load_replay_frame(index)
+	else:
+		_open_report_panel(index)
+
 func _flag_replay_frame() -> void:
 	var record = replay_record if replay_mode else active_record
-	if record == null: return
 	var cursor: int = replay_cursor if replay_mode else history.cursor
-	if cursor < 0: return
-	record.flagged_frame = -1 if record.flagged_frame == cursor else cursor
+	if replay_playing or replay_analysis_running or _comment_position(record, cursor) == null: return
+	if not record.frame_reports.has(cursor):
+		record.set_frame_report(cursor)
+	else:
+		var entry: Dictionary = record.frame_reports[cursor]
+		if not entry.note.is_empty() or not entry.details.is_empty():
+			_open_report_panel(cursor)
+			return
+		record.frame_reports.erase(cursor)
 	_refresh_record_panel()
-
-func _on_record_note_changed() -> void:
-	var record = replay_record if replay_mode else active_record
-	if record != null: record.issue_note = record_note_edit.text
 
 func fork_replay_here() -> void:
 	if replay_record == null: return
@@ -2381,22 +2507,20 @@ func fork_replay_here() -> void:
 	replay_mode = false
 	replay_record = null
 	replay_warnings.clear()
-	record_provenance = {"parent_record_id": parent_id, "parent_frame": parent_frame}
-	_start_live_from_position(position, "Forked replay frame %d" % (parent_frame + 1))
+	var provenance := {"parent_record_id": parent_id, "parent_frame": parent_frame}
+	_start_live_from_position(position, "Forked replay frame %d" % (parent_frame + 1), provenance)
 	record_status_label.text = "Forked frame %d into a new live recording." % (parent_frame + 1)
 
-func _start_live_from_position(position: ChessPosition, label: String) -> void:
+func _start_live_from_position(position: ChessPosition, label: String, provenance := {}) -> void:
 	replay_mode = false
 	replay_warnings.clear()
 	restoring_history = true
 	model.load_position(position.copy())
 	restoring_history = false
-	_establish_baseline(model.capture_position(), label)
-	active_record = GameRecordScript.new()
+	_establish_baseline(model.capture_position(), label, provenance)
 	_apply_ai_configuration()
 	editor.set_enabled(true)
 	if piece_palette != null: piece_palette.set_palette_enabled(true)
-	_refresh_record_panel()
 
 func analyze_replay_again() -> void:
 	if replay_record == null or replay_cursor <= 0: return
@@ -2443,10 +2567,7 @@ func analyze_replay_again() -> void:
 
 func _save_game_record_file(path: String) -> void:
 	var final_path: String = path if path.ends_with(".crpggame") else path + ".crpggame"
-	var record = replay_record if replay_mode else _record_from_history()
-	if record_save_clean:
-		record = record.copy()
-		record.clear_issue_report()
+	var record = _clean_export_record() if record_save_clean else (replay_record if replay_mode else _record_from_history())
 	var error: Error = GameRecordCodec.save_file(record, final_path)
 	record_status_label.text = "Saved: %s" % final_path if error == OK else "Save failed (%s)." % error
 

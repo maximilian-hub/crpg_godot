@@ -1,0 +1,16 @@
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -146,6 +146,13 @@
+         const int value = king(p.type) ? 50*p.hp - 10*attacked(b,p) : 10*material(p.type);
+         total += p.side == perspective ? value : -value;
+     }
++    // Engulf changes occupancy, not ownership. A stored piece contributes
++    // material only. It has no attacks or legal actions while off the board.
++    for (const auto &cargo : b.stored) {
++        if (!cargo.piece.id) continue;
++        const int value = 10*material(cargo.piece.type);
++        total += cargo.piece.side == perspective ? value : -value;
++    }
+     return total;
+ }
+ 

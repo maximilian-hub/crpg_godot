@@ -1,0 +1,38 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -134,6 +134,24 @@
+         return best;
+     }
+ 
++    // After two plies we can compare exact alternatives on interruption.
++    // If it left a one-HP king beside its pursuer, try the king's moves
++    // next, preserving their order and the penalty for lethal contact.
++    void compare_escape(std::vector<Ranked> &ordered) const {
++        const Wraith *shot = order_hints(root).contact;
++        const Action prior = out.selected.moves[0].action;
++        if (!shot || shot->target == prior.id) return;
++        const Square at = root.find(shot->target)->at;
++        if (std::abs(row(shot->at)-row(at)) > 1 || std::abs(col(shot->at)-col(at)) > 1) return;
++        const auto it = std::find_if(ordered.begin(),ordered.end(),
++            [&](const Ranked &r) { return r.action == prior; });
++        if (it == ordered.end()) throw Stop::unsupported;
++        std::rotate(ordered.begin(),it,it+1);
++        std::stable_partition(ordered.begin()+1,ordered.end(),[&](const Ranked &r) {
++            return r.action.id == shot->target && r.action.kind == Kind::move && r.priority >= 0;
++        });
++    }
++
+     Line visit(const Board &b, int left, int ply, Window w, Plan first) {
+         w.maximize = b.actor == root.actor;
+         const bool witness = limits.witness && ply >= 3 && left == 0 && b.result == Result::ongoing;
+@@ -150,7 +168,9 @@
+         generate(b,actions);
+         if (actions.empty()) throw Stop::unsupported;
+         Line best;
+-        for (const Ranked &r : rank(b,actions)) {
++        auto ordered = rank(b,actions);
++        if (!ply && out.iterations.size() >= 2 && b.pursuit.count) compare_escape(ordered);
++        for (const Ranked &r : ordered) {
+             poll();
+             if (!ply && (limits.work < 0 || out.counts.resolutions < limits.work))
+                 out.started.push_back({r.action,{}});

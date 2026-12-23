@@ -63,6 +63,11 @@ func audit(position: ChessPosition, choices: Array = [], quality_witnesses := fa
 			"target":[root.target.x,root.target.y],"path":path,"win":after.state.battle_result==side,
 			"loss":after.state.battle_over and after.state.battle_result not in [side,"draw"],
 			"terminal":after.state.battle_over,"unsettled":0,"reply_count":0,"after":_facts(after.state,side)}
+		# Turn entry can consume the other side's turn. A retained continuation
+		# belongs to the original player, even when a shot or pass intervened.
+		row.next_actor = "" if row.terminal else after.state.current_turn
+		var enemy_wins := 0
+		# These minima describe all continuations, including optional bad moves.
 		var worst: Array = row.after.duplicate()
 		var material_reply_state: ChessCoreState
 		if reply_facts:
@@ -82,7 +87,8 @@ func audit(position: ChessPosition, choices: Array = [], quality_witnesses := fa
 				row.unsettled += 1
 				continue
 			row.reply_count += 1
-			if outcome.state.battle_over and outcome.state.battle_result == reply.color: row.loss = true
+			if outcome.state.battle_over and outcome.state.battle_result == enemy:
+				enemy_wins += 1
 			var facts := _facts(outcome.state,side)
 			if quality_witnesses:
 				var witness := {"piece_id":reply.piece_id,"kind":reply.kind,"from":[reply.from.x,reply.from.y],
@@ -103,6 +109,13 @@ func audit(position: ChessPosition, choices: Array = [], quality_witnesses := fa
 					row.material_reply = {"piece_id":reply.piece_id,"kind":reply.kind,
 						"from":[reply.from.x,reply.from.y], "target":[reply.target.x,reply.target.y], "path":reply_path}
 			for j in range(facts.size()): worst[j] = mini(worst[j], facts[j])
+		if row.next_actor == enemy:
+			row.loss = enemy_wins > 0
+		elif row.next_actor == side:
+			# A loss is forced here only if every option settled and lost.
+			row.loss = row.unsettled == 0 and row.reply_count > 0 and enemy_wins == row.reply_count
+			if quality_witnesses and not row.loss:
+				row.losing_reply = {}
 		row["floor"] = worst
 		# One concrete exchange line, NOT another search ply for the player:
 		# a one-reply floor can count a rook that can immediately be recaptured.

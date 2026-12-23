@@ -1,0 +1,27 @@
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -3,6 +3,12 @@
+ #include "search.hpp"
+ #include <cmath>
+ 
++namespace ordinary::wire {
++std::string think(const std::string &, bool, dupre::Clock::time_point,
++                  const std::atomic<bool> *, std::atomic<bool> *) noexcept;
++}
++
++
+ namespace dupre::wire {
+ namespace {
+ int limit(const cJSON *input, const char *key, int low, int high) {
+@@ -148,6 +154,11 @@
+     const int ms = limit(v,"ms",-1,3600000);
+     if (ms >= 0) limits.deadline = start + std::chrono::milliseconds(ms);
+     auto s = decode(field(v,"position"),false);
++    // Select once per validated root. Presence includes a Wraith King
++    // with no current shot. Only the immutable public bytes, original
++    // submission time and cancellation flags cross the engine boundary.
++    if (!s.board.pursuit.present())
++        return ordinary::wire::think(bytes,tables,start,cancel,searched);
+     const auto ids = reserve_ids(s,8*(max_depth+1));
+     const auto r = search(s.board,ids,limits);
+     if (r.stop == Stop::unsupported || r.stop == Stop::cancelled || !r.selected.count ||

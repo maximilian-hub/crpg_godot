@@ -7,6 +7,7 @@ var checks := 0
 func _ready() -> void:
 	await _test_capture_square_marks()
 	await _test_summon_and_autonomous_lifecycle()
+	await _test_summon_order_after_reload()
 	await _test_projectile_curse_marks_and_boosts()
 	await _test_projectile_routes()
 	await _test_target_lands_on_wraith()
@@ -181,6 +182,16 @@ func _test_target_lands_on_wraith() -> void:
 	hit = ClassicChessCore.resolve_action(state, _find(state, ChessCoreAction.Kind.MOVE, pawn.piece_id, square))
 	_expect(hit.status == ChessCoreStepResult.Status.COMPLETED and hit.state.pending_choice == null and hit.state.occupant(square) == null, "a pawn killed on landing cannot promote")
 	_expect(hit.state.autonomous_entities.is_empty() and hit.state.has_effect(&"cursed_mark", square, king.piece_id), "lethal landing contact leaves the Wraith King's mark on the impact square")
+
+	# If the pawn survives its landing, the same pursuit must survive the ID change.
+	state.autonomous_entities[0].coordinate = Vector2i(2, 3)
+	var pending := ClassicChessCore.resolve_action(state, _find(state, ChessCoreAction.Kind.MOVE, pawn.piece_id, square))
+	for option in [&"queen", &"rook", &"bishop", &"knight"]:
+		var promoted := ClassicChessCore.resolve_choice(pending.state, option).state
+		var chase := promoted.autonomous_entities[0]
+		var new_piece := promoted.occupant(square)
+		_expect(new_piece.type_id == option and new_piece.piece_id != pawn.piece_id and chase.target_piece_id == new_piece.piece_id, "Wraith follows promoted %s" % option)
+		_expect(ClassicChessCore.import_position(ChessPositionCodec.from_json(_json(promoted)).position).ok, "promotion preserves a reloadable pursuit")
 	model.free(); await get_tree().process_frame
 
 
@@ -256,6 +267,28 @@ func _test_summon_and_autonomous_lifecycle() -> void:
 	var imported := ClassicChessCore.import_position(orphan_position)
 	_expect(not imported.ok, "the pure core rejects an orphaned Wraith")
 	model.free(); await get_tree().process_frame
+
+
+func _test_summon_order_after_reload() -> void:
+	var king := WraithKing.new("white", Vector2i(7, 4))
+	king.initial_cooldown_turn_pending = false
+	var first := Rook.new("black", Vector2i(0, 0))
+	var second := Knight.new("black", Vector2i(0, 1))
+	var rival := ClassicKing.new("black", Vector2i(0, 4))
+	var model := _model([king, first, second, rival])
+	var state: ChessCoreState = ClassicChessCore.import_position(model.capture_position()).state
+	state.next_state_id = 9
+	for target in [first, second]:
+		_add_core_wraith(state, king.piece_id, target.piece_id, king.coordinate, "white")
+	var saved := ChessPositionCodec.to_json(ClassicChessCore.export_position(state))
+	var loaded: ChessCoreState = ClassicChessCore.import_position(ChessPositionCodec.from_json(saved).position).state
+	_expect(loaded.autonomous_entities[0].entity_id == "entity_9", "save preserves summon order across a change in ID width")
+	_expect(_core_action_keys(ClassicChessCore.legal_actions(state, "white")) == _core_action_keys(ClassicChessCore.legal_actions(loaded, "white")), "reload preserves the replaceable target")
+	var summon := _find(loaded, ChessCoreAction.Kind.ACTIVE_ABILITY, king.piece_id, rival.coordinate)
+	var result := ClassicChessCore.resolve_action(loaded, summon)
+	_expect(result.state.autonomous_entities[0].target_piece_id == second.piece_id, "third summon still replaces the first Wraith")
+	model.free()
+	await get_tree().process_frame
 
 
 func _test_target_destruction_cleanup() -> void:

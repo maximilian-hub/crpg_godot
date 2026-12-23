@@ -1,0 +1,28 @@
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -103,6 +103,8 @@
+ int category(const Board &b, Action a) {
+     const Piece &p = *b.at(a.from);
+     const Piece *target = b.at(a.to);
++    // Summoning does not attack the target on this action.
++    if (a.kind == Kind::ability && p.type == Type::wraith) return 0;
+     const bool summon = a.kind == Kind::ability && p.type == Type::necromancer;
+     if (a.kind == Kind::ability && p.type == Type::quarterly) {
+         const int bonus = b.turn % 4 == 0 ? 48 : -24;
+@@ -150,6 +152,16 @@
+ }
+ 
+ int priority(const Board &b, Action a) {
++    if (a.kind == Kind::ability && b.at(a.from)->type == Type::wraith) {
++        // The zero-work fallback uses this same priority. Postpone
++        // replacing a due shot at the king, even when re-targeting it.
++        const auto *old = b.pursuit.replacement(a.side);
++        if (old && old->due <= b.turn) {
++            const auto *p = b.find(old->target);
++            if (p && king(p->type)) return -1;
++        }
++        return 500;
++    }
+     const Piece *target = b.at(a.to);
+     if (target && target->side != a.side)
+         return king(target->type) ? 10000 : 1000 + material(target->type);

@@ -1,0 +1,126 @@
+{
+  "protocol": {
+    "godot": "4.5.2.stable.official.6ce3de25a",
+    "host": "macOS-12.6.5-x86_64-i386-64bit",
+    "runtime": "b10f37942a4d9f1a715e598c743b358c81d59b9c40b7ba66101b68f768549774",
+    "seed": 3120621,
+    "probes": "54632ba5a499d00c9efbc28c9efe98bc09dd0a2f3350b87b1c69a3120f543792",
+    "sources": {
+      "tools/dupre_native/moves.cpp": "1c994e3a04f74da49e357d1540b77ad328c76a400e62028d5540cd2092bb0cf4",
+      "tools/dupre_native/codec.cpp": "d81219ab5a2eaa2e375acd5a1278143a57b607823a9f6ca3bd7f9c0e47f79bad",
+      "tools/dupre_native/generator.cpp": "c0caca1a1286ace318262d7a8180f56f9a1be2baa17c67c0ba2ecfce8c345f29",
+      "tools/dupre_native/board.hpp": "8a2bd9d819f37f5aa53fc68216b33c9b9d3a81b18ff7b03600460e2832862a8e",
+      "tools/dupre_native/codec.hpp": "76932412bd5b17ed6c36d296b191617dc13c0ed43cd3d0dca3422507cf693aee",
+      "tools/dupre_native/generator_oracle.gd": "7be2fbee633259cd14b6d2f856b2788da21d4db24373a744e4cfb2334232d2e9",
+      "tools/dupre_native/rules.gd": "2c3efe18256835a4a2d9ca278baf64e37fbc075ddd5cc1f6721c5f9eb1125ec0",
+      "tools/dupre_native_controls.py": "6197bb9fef33b7c5a866ff28fb411b12f38566158a0abeaa2a8e17eb741540b5",
+      "tools/check_dupre_native.py": "d0f3c385c2436e90a63aa7589422e00b90b290fca9246aaa99d3a98c542a3118",
+      "tools/run_dupre_native_generator.py": "56dfcab19c8366615ae32a122f57909799e3d627df059714f6768d8ed0772975",
+      "tools/dupre_native/conformance.json": "6eebb85d94c475efa8c9689475b4979a75660b1ce00aee11c81ae0588a238ae1"
+    }
+  },
+  "builds": {
+    "release": {
+      "compiler": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+      "flags": [
+        "-std=c++17",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O3"
+      ],
+      "cjson": "1.7.15",
+      "binary": "e76b8f06a1c6f3df3aa10e6681513997e9281dbe86cf02a523afd22ad16fa8e5"
+    },
+    "sanitized": {
+      "compiler": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+      "flags": [
+        "-std=c++17",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=all",
+        "-fno-omit-frame-pointer"
+      ],
+      "cjson": "1.7.15",
+      "binary": "3ddfd579526d1eceda39ac62a09fb3387e701bf6dec3cf6d139d04a95921953f"
+    }
+  },
+  "checks": {
+    "sizes": {
+      "board_bytes": 1232,
+      "action_bytes": 6
+    },
+    "frozen": {
+      "states": 149,
+      "actions": 4075,
+      "abilities": 897,
+      "inputs": "de3746cdf55cd6496452aad3a8485b6fd1292bbd76f18b4a6a83df0e23bf2563",
+      "ordered_actions": "0a20ee89b7b4366dcc1c660ea972c61c6f9242771020cc1639adf1685b68119f"
+    },
+    "public_roots": {
+      "states": 8,
+      "actions": 92,
+      "abilities": 0,
+      "inputs": "a7d1772da0cc9dcd5e3bbd927c9d854f42c840a3da1e83b2ecdcedc5a88e1af1",
+      "ordered_actions": "030bf7f24ef91ab4bd0370065c2a259fdfe5bbe782a3e9d4af6a7689a2d0eb1e"
+    },
+    "targeted": {
+      "states": 30,
+      "actions": 737,
+      "abilities": 469,
+      "inputs": "c2519d4b5a0eebae9e09760be4db227dca083a68fd969be120a22604ce5c1c1e",
+      "ordered_actions": "c85d2705af2b7f28cd1efa39fd0a115d07140e06e7ae7a39127fa6dccc78b09f"
+    },
+    "synthetic": {
+      "states": 256,
+      "actions": 8381,
+      "abilities": 2277,
+      "inputs": "1f70ec4baf712d336c0cc886ed5327cbc79430092718275be94ec71dadd80478",
+      "ordered_actions": "671ef07f1a1461bfc04bd18df2769c233a8d742c73e11beed6f808c9bab6eebb"
+    },
+    "rejected_states": {
+      "type": "unsupported piece",
+      "id": "empty ID",
+      "color": "invalid color",
+      "coordinate": "invalid integer",
+      "max_hp": "invalid integer",
+      "current_hp": "invalid integer",
+      "attack_power": "invalid integer",
+      "stunned": "expected boolean",
+      "stun_timer": "invalid integer",
+      "current_cooldown": "non-king cooldown",
+      "custom": "unsupported object fields",
+      "granted_movement_types": "unsupported grant",
+      "duplicate_id": "duplicate piece ID",
+      "overlap": "overlap or repeated order ID",
+      "order": "unknown order ID",
+      "order_repeat": "overlap or repeated order ID",
+      "fool": "unsupported object fields",
+      "queue": "unsupported transient state",
+      "board": "unsupported board",
+      "id_counter": "stale next ID",
+      "schema": "unsupported version",
+      "tiles": "unsupported tile effects",
+      "chance": "unsupported lunacy",
+      "stream_type": "expected string",
+      "stream_range": "invalid RNG",
+      "effect": "unsupported entity",
+      "anchor": "invalid mortar anchor",
+      "excess": "too many mortars",
+      "owner": "wrong prompt owner",
+      "options": "invalid option count",
+      "prompt": "unsupported reaction",
+      "history": "inconsistent history"
+    },
+    "submitted": {
+      "accepted": 165,
+      "rejected": 1654,
+      "inputs": "ecc2aef01d2b8efcabb2961bbe14c2ba6c3a1082fab447227bbbed040e06c347",
+      "answers": "c0395a66341961141ad8a17f60c5f56c7659e18411db5141ba49e6a49e35777c"
+    }
+  }
+}

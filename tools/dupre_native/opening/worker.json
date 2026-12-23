@@ -1,0 +1,319 @@
+{
+  "protocol": {
+    "sources": {
+      "tools/dupre_native/quarterly/checks.json": "ca410eb82040b6834d456669a84bb0747d223fe16cc5a3ee7925ed0b7bd7f0c6",
+      "tools/dupre_native/quarterly/mirror.json": "3259ee42daaaf2a1a77b33b7a09dd2619d10b0aa25a3ec6d3dd08eeeec85b640",
+      "tools/dupre_native_worker.py": "f6b59f8cd42207e8335ceec65b0b387ee96f0d0a630864406c2206e6b0764977",
+      "tools/run_dupre_native_worker.py": "8116f4bad8ced791351a7a74ce2de0e269c3c6c870cc550f720e4a05af9a67a3",
+      "tools/time_dupre_native_quarterly.py": "3cccbc556bd85bb98ff4d139345aa27c0fff5e414c0217985f2234fed2913935",
+      "tools/probe_dupre_native_mirror.py": "0f521ec3d9effbaaa4f44aebb83d68741b78c03afa038142cd8c2970cdee8ca0",
+      "tools/dupre_native_extension.py": "9fb40ae959957ebf16f48ccb498e747c017b04f141dbd044c83d4f76316e88a7",
+      "tools/dupre_native/worker/cpu.gd": "8f2488c5ba10f597953c9415fc1c4aa81e722662944e8e232d3f5bb12575b593",
+      "tools/dupre_native/worker/engine.patch": "61e8978f001a43f2d8c2d0d8c4de242d3347096565a1b796df75a91331fdc628",
+      "tools/dupre_native/worker/lifecycle.gd": "2ec6a75cf190296c163d8349c9da0e719ce11a8676db5bef5563a89cfd5e1d77",
+      "tools/dupre_native/worker/mirror.gd": "edc84e43aaf02d6868609001c4061d87b98ba3c3ad2f82371be24ab098d41a69",
+      "tools/dupre_native/worker/player.gd": "eadf8ea4976569e0fc94952310a624dad2a7ac87cb841f8986ce96aca65b8a85",
+      "tools/dupre_native/worker/stress.cpp": "dac6607500e3e24bd515103b2b6db2096b9251af5b13da3826d329199c15740d",
+      "tools/dupre_native/worker/ticket.gd": "ff9c54d3c16e4efdb8c31c62d12514dc02f4babc9d0b929b542cf2a941984c2e",
+      "tools/dupre_native/worker/worker.cpp": "461098a8cbeefd15d582b53bd0ba9fca2d386dd861cea2d34f229b7879e717c5",
+      "tools/dupre_native/worker/worker.hpp": "1e6d2ad0c9d3a838b74b3d235efbb0e4f18f90707a62433c516f9e1cc7900cb1"
+    },
+    "batch": "f65133a833d89d1f932a2f9269155b0d3df18adcde5c37fd5d1a8bfaec431886",
+    "interruptions": "a5a51ef4a05f9966a733c8315d5ed1bdf7cd1cecb3726b22a741eeaffef244a0",
+    "order": [
+      "sync",
+      "worker",
+      "worker",
+      "sync"
+    ],
+    "ms": 7000,
+    "seed": 90210,
+    "book": false
+  },
+  "repair": {
+    "patch": "0ee3a17ee14cbfd2ea5811322cc1229a66de87ba48bc657a5c883d4ef549231f",
+    "rules": {
+      "positions": 26,
+      "sampled": 26,
+      "empty": 0,
+      "by_ply": {
+        "0": 26
+      },
+      "commands": 26,
+      "transitions": 1258,
+      "events": 8702,
+      "choices": 1232,
+      "dual_prompts": 66,
+      "rejections": 290,
+      "inputs": "5ea6e002b69a52a3955d34ec32ffbc19230b911698999925b1d1acad5dc3e96d",
+      "outputs": "8319795e6f3b6d8436659cdf9983e64d2a946025f9d017425977cb38e31c7c43",
+      "nested": "ba6493aab803897619dc2c229a757d0b49a412ab0cb157a74dec119f4cbc7a1e"
+    },
+    "prompts": "e0d187f6bc7b3ea51413c595aabc6ba7e3109dfe1650649266d0ac4943efc510"
+  },
+  "worker": {
+    "godot": "4.5.2.stable.official.6ce3de25a",
+    "abi": "a40ac4fca0f526910bd0e6afc6da6c169f50801c84d4e29c4ce2891cadc7b550",
+    "cjson": "1.7.15",
+    "archive": "41e5927ff59a9ab1b011acb7c02f21dbcd1f6d2cc5b22f3a7666640cb04f3ffd",
+    "compiler": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+    "flags": [
+      "-std=c++17",
+      "-O3",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-dynamiclib",
+      "-Wl,-exported_symbol,_dupre_init",
+      "-Wl,-install_name,@rpath/libdupre_worker.dylib"
+    ],
+    "host": "macOS-12.6.5-x86_64-i386-64bit",
+    "library": "ebac838b8e3d5d3e7d0a2873e70c590b8a61f568f1b65861a8bf2f01d345534f",
+    "config": "b0077ba50792198f74fa8689aa08773fbf1800953af171244cf5167b89a6eaae",
+    "deps": [
+      "/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1300.36.0)",
+      "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.0.0)"
+    ],
+    "archs": [
+      "x86_64"
+    ]
+  },
+  "stress": [
+    {
+      "flags": [
+        "-std=c++17",
+        "-O1",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-omit-frame-pointer",
+        "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=all"
+      ],
+      "result": "100 replacements, shutdown, deadline and invalid input passed"
+    },
+    {
+      "flags": [
+        "-std=c++17",
+        "-O1",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-omit-frame-pointer",
+        "-fsanitize=thread",
+        "-fno-sanitize-recover=all"
+      ],
+      "result": "100 replacements, shutdown, deadline and invalid input passed"
+    }
+  ],
+  "reference": "61287e56fe87cf4544535ae9c582301518c20583536a6f36cc4bb5668af22c60",
+  "trials": [
+    {
+      "arm": "sync",
+      "peak_bytes": 196812800,
+      "decisions": "c253d18e60d584ea6b2661d23b760449d0f405b7d9bd0f3e98bc46bc5c8ea7aa",
+      "clock": {
+        "roots": 17,
+        "retained": 6,
+        "five": 16,
+        "wins": 1,
+        "work": 1566738,
+        "ticks": 0,
+        "over_16ms": 9,
+        "over_33ms": 6,
+        "over_50ms": 6,
+        "max_gap_us": 1436396,
+        "median_us": 6789,
+        "max_us": 1436835,
+        "total_us": 2940409,
+        "over_budget": 0
+      },
+      "capped": {
+        "roots": 17,
+        "retained": 6,
+        "five": 1,
+        "wins": 1,
+        "work": 13311,
+        "ticks": 0,
+        "over_16ms": 0,
+        "over_33ms": 0,
+        "over_50ms": 0,
+        "max_gap_us": 10178,
+        "median_us": 3843,
+        "max_us": 10484,
+        "total_us": 113367,
+        "over_budget": 0
+      }
+    },
+    {
+      "arm": "worker",
+      "peak_bytes": 200257536,
+      "decisions": "c253d18e60d584ea6b2661d23b760449d0f405b7d9bd0f3e98bc46bc5c8ea7aa",
+      "clock": {
+        "roots": 17,
+        "retained": 6,
+        "five": 16,
+        "wins": 1,
+        "work": 1566738,
+        "ticks": 415,
+        "over_16ms": 0,
+        "over_33ms": 0,
+        "over_50ms": 0,
+        "max_gap_us": 10065,
+        "median_us": 12583,
+        "max_us": 1206504,
+        "total_us": 2754197,
+        "over_budget": 0
+      },
+      "capped": {
+        "roots": 17,
+        "retained": 6,
+        "five": 1,
+        "wins": 1,
+        "work": 13311,
+        "ticks": 61,
+        "over_16ms": 0,
+        "over_33ms": 0,
+        "over_50ms": 0,
+        "max_gap_us": 9149,
+        "median_us": 12340,
+        "max_us": 19541,
+        "total_us": 307542,
+        "over_budget": 0
+      }
+    },
+    {
+      "arm": "worker",
+      "peak_bytes": 199225344,
+      "decisions": "c253d18e60d584ea6b2661d23b760449d0f405b7d9bd0f3e98bc46bc5c8ea7aa",
+      "clock": {
+        "roots": 17,
+        "retained": 6,
+        "five": 16,
+        "wins": 1,
+        "work": 1566738,
+        "ticks": 438,
+        "over_16ms": 0,
+        "over_33ms": 0,
+        "over_50ms": 0,
+        "max_gap_us": 10193,
+        "median_us": 12803,
+        "max_us": 1270487,
+        "total_us": 2890652,
+        "over_budget": 0
+      },
+      "capped": {
+        "roots": 17,
+        "retained": 6,
+        "five": 1,
+        "wins": 1,
+        "work": 13311,
+        "ticks": 51,
+        "over_16ms": 0,
+        "over_33ms": 0,
+        "over_50ms": 0,
+        "max_gap_us": 8679,
+        "median_us": 10445,
+        "max_us": 21009,
+        "total_us": 234594,
+        "over_budget": 0
+      }
+    },
+    {
+      "arm": "sync",
+      "peak_bytes": 199086080,
+      "decisions": "c253d18e60d584ea6b2661d23b760449d0f405b7d9bd0f3e98bc46bc5c8ea7aa",
+      "clock": {
+        "roots": 17,
+        "retained": 6,
+        "five": 16,
+        "wins": 1,
+        "work": 1566738,
+        "ticks": 0,
+        "over_16ms": 9,
+        "over_33ms": 6,
+        "over_50ms": 6,
+        "max_gap_us": 1013247,
+        "median_us": 6792,
+        "max_us": 1013579,
+        "total_us": 2265678,
+        "over_budget": 0
+      },
+      "capped": {
+        "roots": 17,
+        "retained": 6,
+        "five": 1,
+        "wins": 1,
+        "work": 13311,
+        "ticks": 0,
+        "over_16ms": 0,
+        "over_33ms": 0,
+        "over_50ms": 0,
+        "max_gap_us": 11924,
+        "median_us": 3417,
+        "max_us": 12126,
+        "total_us": 104904,
+        "over_budget": 0
+      }
+    }
+  ],
+  "mirrors": {
+    "classic_king": "9d9cc4da62b2d25cfa29295bd2e4679d80a7a81ee7b59b06fd6d1bedcfa010e4",
+    "quarterly_initiative_king": "fc3e44440f383633fcb690d5f2ce2d09bbfe2c5d6ca580e8ae98720eecc6875e"
+  },
+  "interruptions": [
+    30,
+    30
+  ],
+  "recovery_us": {
+    "1.76": 354808,
+    "1.78": 211168,
+    "1.80": 218214,
+    "2.78": 420164,
+    "2.80": 356534,
+    "2.90": 861166,
+    "2.92": 551752,
+    "2.94": 448984,
+    "2.98": 334648,
+    "2.110": 288547,
+    "2.112": 161815,
+    "2.114": 142658,
+    "2.118": 62107,
+    "5.114": 354609
+  },
+  "desktop": {
+    "build": "31f29f1bbac663944c7aee4e732a8f94e6c084ff14626a3b3cecc9db3d929d3e",
+    "rendered": false,
+    "observations": 15,
+    "resets": 12,
+    "results": "677434338d7cd3da9efe6d5f5e372a493dc1ffa5be6dabb22a507127708fbe05",
+    "files": {
+      "Play Experimental Dupre.command": "18fe1c88e3e6f70782c4e1a7181aedb81eaa324512c7fbd22205e4794e6ddd98",
+      "tools/install_dupre_preview.py": "28d217a3af27111d14bd53295b47ddb462ecc3dfd911cc3b412a2d9e84dfb9a8",
+      "tools/test_dupre_preview.py": "3fb98e341befcfd9d6fc3106f2de4782166c9d65a2c8fb462a8acbef9582ac88",
+      "tools/dupre_native/worker/checks.json": "8d6dc8040a0b2e2c9fe78812395ac13a963dcefbb91461eb0be293116d8f1a85",
+      "tools/dupre_preview/preview.tscn": "e5efdee1a6e1a8f8594e1d649e6c3f70204668fdbdfcabccf5eef219dcdc9b4a",
+      "tools/dupre_preview/check.gd": "b454f859b1415f80fbaec17fe8f26255cf25cd1d09617161e1acf9bb7433af15",
+      "tools/dupre_preview/preview.gd": "e96d089fe50dd37921f70c8305fe64c86027df174dec96c8568c1d558ce4f584",
+      "tools/dupre_preview/reset_check.gd": "75cd98f284e4e5be468988638d919c8273f003caf9cfd78106ad4c27f75cd0ae",
+      "tools/dupre_preview/runtime.gd": "e29e4360065f580a2e98189b60fa61faf00c15de1dbd9d48a73be309e5d9e3a6"
+    }
+  },
+  "recovery_repeat_us": {
+    "1.76": 305766,
+    "1.78": 191494,
+    "1.80": 191403,
+    "2.78": 452288,
+    "2.80": 358076,
+    "2.90": 1020960,
+    "2.92": 523561,
+    "2.94": 349211,
+    "2.98": 225644,
+    "2.110": 157981,
+    "2.112": 106768,
+    "2.114": 116904,
+    "2.118": 60837,
+    "5.114": 300906
+  },
+  "recovery_results": "90b1e2ddf6f684a0e39f3b5c4624e4922809c3272424cecb27b42a2823aa9fa6"
+}

@@ -111,6 +111,9 @@ func _ready() -> void:
 	_check(playback.replay_cursor == 1 and ChessPositionCodec.to_json(playback.model.capture_position()) == played_destination, "Next Turn authoritatively replays and settles one animated turn", failures)
 	playback._replay_previous_turn()
 	_check(playback.replay_cursor == 0, "Previous Turn jumps to the preceding settled position", failures)
+	playback.queue_free()
+	await get_tree().process_frame
+	await _check_frame_comments(failures)
 	if failures.is_empty():
 		print("GAME RECORD CHARACTERIZATION: PASS")
 		get_tree().quit(0)
@@ -118,6 +121,126 @@ func _ready() -> void:
 		printerr("GAME RECORD CHARACTERIZATION: FAIL")
 		for failure in failures: printerr(" - ", failure)
 		get_tree().quit(1)
+
+
+func _check_frame_comments(failures: Array[String]) -> void:
+	var game = SANDBOX.instantiate()
+	game.next_armies = {"white": &"classic_king", "black": &"classic_king"}
+	add_child(game)
+	await get_tree().process_frame
+	game._configure_ai(ChessCpuPlayer.ExecutionMode.DISABLED)
+	game._set_speed(game.PresentationPolicy.Speed.INSTANT)
+	game._set_mode(game.Mode.PLAY)
+	await game.model.submit_move(game.model.board[6][0], Vector2i(4, 0))
+	game._toggle_record_panel()
+	game.comment_button.pressed.emit()
+	game.report_observed_edit.text = "Discard me"
+	game._close_report_panel()
+	_check(game.active_record.frame_reports.is_empty(), "canceling a new comment leaves no flag", failures)
+	game.comment_button.pressed.emit()
+	game.keep_comment_button.pressed.emit()
+	_check(game.report_panel.visible and game.active_record.frame_reports.is_empty(), "empty observation keeps the editor open", failures)
+	game._select_option_text(game.report_category_option, "Good play")
+	game.report_observed_edit.text = "First move"
+	game.report_expected_edit.text = "Alternative"
+	game.report_reasoning_edit.text = "Made space"
+	game.report_notes_edit.text = "Extra note"
+	game.keep_comment_button.pressed.emit()
+	_check(game.mode == game.Mode.PLAY and not game.report_panel.visible and not game.record_panel.visible
+		and game.active_record.flagged_frames() == [1], "keep attaches a comment and returns directly to play", failures)
+	await game.model.submit_move(game.model.board[1][0], Vector2i(3, 0))
+	await game.model.submit_move(game.model.board[6][1], Vector2i(4, 1))
+	await game.model.submit_move(game.model.board[1][1], Vector2i(3, 1))
+	await game.model.submit_move(game.model.board[6][2], Vector2i(4, 2))
+	game._toggle_record_panel()
+	game.replay_flag_button.pressed.emit()
+	_check(game.active_record.flagged_frames() == [1, 5] and game.record_note_edit.text.is_empty(), "a bookmark keeps earlier flags separate", failures)
+	game.comment_button.pressed.emit()
+	_check(game.report_observed_edit.text.is_empty() and game.report_expected_edit.text.is_empty()
+		and game.report_reasoning_edit.text.is_empty() and game.report_notes_edit.text.is_empty()
+		and game.report_category_option.selected == 0, "a new frame starts with fresh fields", failures)
+	game.report_observed_edit.text = "Second comment"
+	# Simulate a reply settling before the form is committed.
+	await game.model.submit_move(game.model.board[1][2], Vector2i(3, 2))
+	game.keep_comment_button.pressed.emit()
+	game._toggle_record_panel()
+	_check(game.history.cursor == 6 and game.active_record.flagged_frames() == [1, 5] and game.record_note_edit.text.is_empty()
+		and game.report_exports.visible and game.review_flags.item_count == 3, "the form stays pinned and the unmarked last frame can export both comments", failures)
+	game.review_flags.item_selected.emit(1)
+	_check(game.editing_frame == 1 and game.report_notes_edit.text == "Extra note" and game.report_context_label.text.contains("Frame 2"), "live review opens the selected move and its own details", failures)
+	game.report_observed_edit.text = "Changed first move"
+	game.keep_comment_button.pressed.emit()
+	_check(game.history.cursor == 6 and game.active_record.frames.is_empty(), "review preserves the live cursor without assembling an export", failures)
+	for metadata in game.history.metadata:
+		metadata.ai = {"search_profile": {"thinking_usec": 1000}, "candidates": [{"score": 2.0}]}
+	var path := "/private/tmp/game_comments_%s.crpggame" % OS.get_process_id()
+	game._toggle_record_panel()
+	game.record_save_clean = true
+	game.report_exports.get_child(0).pressed.emit()
+	_check(game.record_save_dialog.visible and not game.record_save_clean, "Save Report opens the annotated file dialog from an unmarked frame", failures)
+	game.record_save_dialog.hide()
+	game.record_save_dialog.file_selected.emit(path)
+	var text := FileAccess.get_file_as_string(path)
+	var data: Dictionary = JSON.parse_string(text)
+	_check_comment_encoding(data, failures)
+	game.record_save_clean = true
+	game._save_game_record_file(path)
+	var clean = RecordCodec.load_file(path).record
+	_check(clean.frame_reports.is_empty() and clean.issue_note.is_empty() and not clean.frames[1].ai.has("candidates")
+		and not clean.frames[5].ai.has("search_profile") and game.active_record.flagged_frames() == [1, 5], "clean desktop export strips every annotation and diagnostic without altering the live game", failures)
+	DirAccess.remove_absolute(path)
+
+	game._set_mode(game.Mode.EDIT)
+	game.undo()
+	game.undo()
+	game.redo()
+	_check(game.history.cursor == 5 and game.record_note_edit.text == "Second comment", "undo and redo retain the comment for that position", failures)
+	game.comment_button.pressed.emit()
+	game.undo()
+	game.editor.select_palette_piece(&"pawn", "white")
+	game.editor.place_selected(Vector2i(4, 4))
+	_check(game.history.cursor == 5 and game.active_record.flagged_frames() == [1] and not game._store_issue_report(), "a replacement move discards only future comments and rejects a stale editor", failures)
+	game._close_report_panel()
+	game._on_preset_selected(0)
+	_check(game.active_record.frame_reports.is_empty() and not game.report_exports.visible, "new baselines start with no comments", failures)
+
+	_check(game.import_record_text(text) and game.replay_cursor == 1 and game.record_note_edit.text == "Changed first move\nExtra note", "the combined file opens at the first comment", failures)
+	game.review_flags.item_selected.emit(2)
+	_check(game.replay_cursor == 5 and game.record_note_edit.text == "Second comment", "review jumps directly to the second comment", failures)
+	game.comment_button.pressed.emit()
+	game.report_observed_edit.text = "Replay revision"
+	game.keep_comment_button.pressed.emit()
+	_check(game.record_panel.visible and game.record_note_edit.text == "Replay revision" and game.replay_record.frame_reports.size() == 2, "replay editing updates an entry in place", failures)
+	game.replay_flag_button.pressed.emit()
+	game.remove_comment_button.pressed.emit()
+	_check(game.replay_record.frame_reports.size() == 2, "a single tap cannot discard a written comment", failures)
+	game.remove_comment_button.pressed.emit()
+	_check(game.replay_record.flagged_frames() == [1] and game.record_note_edit.text.is_empty(), "removing a comment preserves all other flags", failures)
+	game.queue_free()
+
+
+func _check_comment_encoding(data: Dictionary, failures: Array[String]) -> void:
+	_check(data.frames.size() == 7 and data.reports.size() == 2 and data.report == data.reports[0]
+		and data.report.flagged_frame == 1 and data.report.observed == "Changed first move" and data.report.note == "Extra note"
+		and data.report.category == "Good play" and data.report.expected == "Alternative" and data.report.reasoning == "Made space"
+		and data.reports[1].flagged_frame == 5 and data.reports[1].observed == "Second comment", "one file carries the whole game, ordered reports and first-report compatibility", failures)
+	for index in range(data.frames.size()):
+		var ai: Dictionary = data.frames[index].ai
+		_check(ai.has("candidates") == (index != 3) and ai.has("search_profile") == (index != 3), "detailed diagnostics kept around both flags at index %d" % index, failures)
+	for version in [1, 2]:
+		var legacy := data.duplicate(true)
+		legacy.erase("reports")
+		legacy.version = version
+		var migrated = RecordCodec.from_dictionary(legacy).record
+		_check(migrated != null and migrated.flagged_frames() == [1] and migrated.issue_note == "Extra note", "single-report v%d games open as one comment" % version, failures)
+	var with_game_note := data.duplicate(true)
+	with_game_note.report = {"flagged_frame": -1, "note": "Overall game impression"}
+	var restored = RecordCodec.from_json(RecordCodec.to_json(RecordCodec.from_dictionary(with_game_note).record)).record
+	_check(restored.game_report.note == "Overall game impression" and restored.flagged_frames() == [1, 5], "a legacy game-level note survives adding per-frame comments", failures)
+	for invalid in [[data.report, data.report], [{"flagged_frame": 7}], [{"flagged_frame": 0.5}], [{}], [{"flagged_frame": 0, "note": []}]]:
+		var broken := data.duplicate(true)
+		broken.reports = invalid
+		_check(RecordCodec.from_dictionary(broken).record == null, "malformed or duplicate frame reports are rejected", failures)
 
 
 func _check(condition: bool, message: String, failures: Array[String]) -> void:

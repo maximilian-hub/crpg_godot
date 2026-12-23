@@ -1,0 +1,5 @@
+{
+  "mode": 5,
+  "trigger": "After the wide search alone saved two sparse four-ply decisions, isolate its forced defense component. If the king is threatened or a shell lands on the next turn change, try every legal action for up to two extra decisions. Otherwise keep the existing win check.",
+  "decision": "Exploratory only. Recheck all previously observed saves and losses. Compare fixed and timed play with the baseline and targeted recapture. No adoption from reused examples."
+}

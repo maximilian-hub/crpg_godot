@@ -5,6 +5,8 @@ const ROUTER := preload("res://scripts/launch_router.gd")
 
 
 func _ready() -> void:
+	# The headless display defaults to 64 x 64, too small for panel hit tests.
+	get_window().size = Vector2i(960, 540)
 	var failures: Array[String] = []
 	var sandbox = SANDBOX.instantiate()
 	sandbox.force_mobile_layout_for_testing = true
@@ -42,7 +44,24 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check(sandbox.mode == sandbox.Mode.PLAY, "native touch activates top toolbar buttons", failures)
 	var mobile_toolbar := sandbox.mobile_toolbar_panel.get_child(0) as HBoxContainer
-	_check(not sandbox.piece_palette.visible and not sandbox.mobile_ai_panel.visible and sandbox.mobile_ai_button.visible and mobile_toolbar.get_children().all(func(child): return child == sandbox.mode_button or child == sandbox.mobile_ai_button or not child.visible), "Play Mode hides mobile editor chrome while retaining Edit and AI controls", failures)
+	_check(not sandbox.piece_palette.visible and not sandbox.mobile_ai_panel.visible and sandbox.mobile_ai_button.visible and sandbox.record_button.visible and mobile_toolbar.get_children().all(func(child): return child in [sandbox.mode_button, sandbox.mobile_ai_button, sandbox.record_button] or not child.visible), "Play Mode keeps Edit, AI and Record available", failures)
+	_route_touch_button(sandbox, sandbox.record_button, 31)
+	await get_tree().process_frame
+	_route_touch_button(sandbox, sandbox.comment_button, 32)
+	await get_tree().process_frame
+	_check(sandbox.report_panel.visible and sandbox.editing_frame == 0, "a live mobile player can comment without switching modes", failures)
+	_route_touch_button(sandbox, sandbox.report_observed_edit, 33)
+	_check(sandbox.get_viewport().gui_get_focus_owner() == sandbox.report_observed_edit, "mobile touch focuses report text fields", failures)
+	sandbox.report_observed_edit.text = "Opening idea"
+	var form_scroll := sandbox.report_panel.get_child(0) as ScrollContainer
+	await get_tree().process_frame
+	_drag_mobile_panel(sandbox, sandbox.report_category_option, 34)
+	_check(form_scroll.scroll_vertical > 0 and not sandbox.mobile_option_overlay.visible, "a drag in the comment form scrolls instead of selecting an option", failures)
+	form_scroll.ensure_control_visible(sandbox.keep_comment_button)
+	await get_tree().process_frame
+	_route_touch_button(sandbox, sandbox.keep_comment_button, 35)
+	await get_tree().process_frame
+	_check(sandbox.mode == sandbox.Mode.PLAY and not sandbox.report_panel.visible and not sandbox.record_panel.visible and sandbox.active_record.issue_note == "Opening idea", "Keep returns to play with the comment attached", failures)
 	_route_touch_button(sandbox, sandbox.mode_button, 11)
 	await get_tree().process_frame
 	_check(sandbox.piece_palette.visible and mobile_toolbar.get_children().all(func(child): return child.visible), "returning to Edit Mode restores the mobile editor controls", failures)
@@ -152,7 +171,7 @@ func _ready() -> void:
 	_check(model.board[4][4] == null and sandbox.interaction.drag_source == BoardEditorInteraction.DragSource.NONE, "off-board touch release cancels palette placement", failures)
 
 	sandbox._set_mode(sandbox.Mode.EDIT)
-	sandbox.mobile_ai_panel.visible = true
+	sandbox._toggle_mobile_ai_panel()
 	await get_tree().process_frame
 	_route_touch_button(sandbox, sandbox.ai_brain_options.white, 17)
 	_check(sandbox.mobile_option_overlay.visible and sandbox.mobile_option_list.get_child_count() == 3, "mobile touch opens the in-scene AI brain picker", failures)
@@ -161,7 +180,7 @@ func _ready() -> void:
 	_check(not sandbox.mobile_option_overlay.visible and sandbox.ai_brain_options.white.selected == 0, "mobile touch selects and closes in-scene dropdown options", failures)
 	_route_touch_button(sandbox, sandbox.ai_brain_options.white, 21)
 	var board_count_before_picker_dismiss: int = model.capture_position().pieces.size()
-	_route_touch_position(sandbox, view.to_global(view.projection.get_cell_center(Vector2i(4, 4))), 22)
+	_route_touch_position(sandbox, Vector2(10, 10), 22)
 	_check(not sandbox.mobile_option_overlay.visible and model.capture_position().pieces.size() == board_count_before_picker_dismiss, "mobile dropdown overlay consumes outside taps instead of editing the board", failures)
 	var black_slider := sandbox.dupre_controls.black.slider as HSlider
 	sandbox.mobile_ai_scroll.ensure_control_visible(black_slider)
@@ -187,21 +206,17 @@ func _ready() -> void:
 	_route_touch_button(sandbox, dice, 29)
 	_check(not dice.button_pressed, "mobile touch switches the seed to fixed", failures)
 	var seed_edit := sandbox.seed_spin.get_line_edit() as LineEdit
+	sandbox.mobile_ai_scroll.ensure_control_visible(seed_edit)
+	await get_tree().process_frame
 	_route_touch_button(sandbox, seed_edit, 30)
 	_check(sandbox.get_viewport().gui_get_focus_owner() == seed_edit, "mobile touch focuses the AI seed field", failures)
 	sandbox.get_viewport().gui_release_focus()
-	sandbox.mobile_ai_scroll.scroll_vertical = 0
+	sandbox.mobile_ai_scroll.ensure_control_visible(sandbox.ai_brain_options.black)
 	await get_tree().process_frame
-	_drag_mobile_ai_panel(sandbox, sandbox.ai_brain_options.black, 28)
-	_check(sandbox.mobile_ai_scroll.scroll_vertical > 0 and not sandbox.mobile_option_overlay.visible, "vertical touch drags scroll the AI panel without opening a selector", failures)
+	var initial_scroll: int = sandbox.mobile_ai_scroll.scroll_vertical
+	_drag_mobile_panel(sandbox, sandbox.ai_brain_options.black, 28)
+	_check(sandbox.mobile_ai_scroll.scroll_vertical > initial_scroll and not sandbox.mobile_option_overlay.visible, "vertical touch drags scroll the AI panel without opening a selector", failures)
 	sandbox.mobile_ai_panel.visible = false
-	sandbox.report_panel.visible = true
-	sandbox.record_panel.visible = false
-	await get_tree().process_frame
-	var report_edit: TextEdit = sandbox.report_observed_edit
-	_route_touch_button(sandbox, report_edit, 18)
-	_check(sandbox.get_viewport().gui_get_focus_owner() == report_edit, "mobile touch focuses report text fields", failures)
-	sandbox.report_panel.visible = false
 	if failures.is_empty():
 		print("MOBILE BOARD SANDBOX CHARACTERIZATION: PASS")
 		get_tree().quit(0)
@@ -273,7 +288,7 @@ func _drag_king_picker(sandbox, pointer_index: int) -> void:
 	sandbox._input(release)
 
 
-func _drag_mobile_ai_panel(sandbox, control: Control, pointer_index: int) -> void:
+func _drag_mobile_panel(sandbox, control: Control, pointer_index: int) -> void:
 	var start := control.get_global_rect().get_center()
 	var press := InputEventScreenTouch.new()
 	press.index = pointer_index

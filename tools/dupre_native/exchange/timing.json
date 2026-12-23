@@ -1,0 +1,6560 @@
+{
+  "protocol": {
+    "sources": {
+      "tools/time_dupre_native_exchange.py": "3bf94c2c95148de1dd46976ce203290be557241a75f8f4e3e8cbba19a7a19c0d",
+      "tools/dupre_m4_protocol.json": "30e7aa4004c39c854641315d7aa0ca90c978e2a9dee294e31a62b00e0bba8f4f",
+      "tools/grade_dupre_m4.py": "b2a52ecf3c100f4cceae5c6ea2072b93e1ef63ed2c49813216231fda7645d9d1",
+      "tools/dupre_m4_branch.gd": "0db852f97a1c94fc9d1db0786afb58f8838fe0db4424d61399e12fb03bea25c2",
+      "tools/dupre_exam_challenges.gd": "997dc8588a68e11bce4ef51b49c0befbbb5b74a5e25be4542dfa88206c2c2866"
+    },
+    "checks": "f245977f183dd72570c5f853b182bd58aaab419d475f8283b78232abac9469c8",
+    "config": "0f0518ed2be5984a34e04e1f1b56ac1f2abeb968c971d2a32b4e317bb66df676",
+    "build": {
+      "godot": "4.5.2.stable.official.6ce3de25a",
+      "compiler": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+      "flags": [
+        "-std=c++17",
+        "-O3",
+        "-Wall",
+        "-Wextra",
+        "-Werror"
+      ],
+      "host": "macOS-12.6.5-x86_64-i386-64bit",
+      "cjson": "1.7.15",
+      "archs": [
+        "x86_64"
+      ],
+      "library": "80aaf516e73078aecdf1cf5e1bf129c81f7c09ad980abe12ffdd38e002657ba4",
+      "adapter": "920f6b686a307086c30af50ce7e76140a31c35ce8a7521b031cd1c8de8842e29",
+      "abi": "a40ac4fca0f526910bd0e6afc6da6c169f50801c84d4e29c4ce2891cadc7b550"
+    },
+    "batch": "511dd42676d4b086701372949ccc790e99a30b84e58ef9024643f44864aef64e",
+    "arms": [
+      0,
+      4,
+      5
+    ],
+    "trials": [
+      [
+        "work",
+        840,
+        -1
+      ],
+      [
+        "work",
+        840,
+        -1
+      ],
+      [
+        "seven",
+        -1,
+        7000
+      ],
+      [
+        "seven",
+        -1,
+        7000
+      ],
+      [
+        "seven",
+        -1,
+        7000
+      ],
+      [
+        "full",
+        -1,
+        -1
+      ]
+    ],
+    "goals": "a2fcd96e12c051f29a9d8d6360622d927e9f1a87c4a04f4398ed0833688ccd16"
+  },
+  "outputs": "6bc23b921721b9fd2ea97bb1b4f53bbcdd15028d3ebb44a9aa14b19b83f69ea8",
+  "cases": {
+    "bones24": {
+      "0": {
+        "3": {
+          "line": [
+            "d8a5",
+            "a4c6",
+            "b8c6"
+          ],
+          "score": 50.0,
+          "work": 3557,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "@g7e8",
+          "cap_pass": true,
+          "moves": [
+            "d8a5",
+            "d8a5",
+            "d8a5"
+          ],
+          "times_us": [
+            14515,
+            15512,
+            21367
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b7b5",
+            "a4b5",
+            "c6b5",
+            "b3c4"
+          ],
+          "score": 40.0,
+          "work": 20908,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "@g7e8",
+          "cap_pass": true,
+          "moves": [
+            "b7b5",
+            "b7b5",
+            "b7b5"
+          ],
+          "times_us": [
+            41136,
+            42796,
+            44488
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "d8a5",
+            "b3b4",
+            "a5b4",
+            "a4c6",
+            "b8c6"
+          ],
+          "score": 60.0,
+          "work": 146999,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "@g7e8",
+          "cap_pass": true,
+          "moves": [
+            "d8a5",
+            "d8a5",
+            "d8a5"
+          ],
+          "times_us": [
+            251262,
+            251079,
+            264158
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "b7b5",
+            "a4b5",
+            "c6b5"
+          ],
+          "score": 50.0,
+          "work": 4139,
+          "extra": 114,
+          "cap_depth": 2,
+          "cap_move": "@g7e8",
+          "cap_pass": true,
+          "moves": [
+            "b7b5",
+            "b7b5",
+            "b7b5"
+          ],
+          "times_us": [
+            11919,
+            12113,
+            14495
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b7b5",
+            "a4b5",
+            "c6b5",
+            "b3c4"
+          ],
+          "score": 40.0,
+          "work": 22403,
+          "extra": 1808,
+          "cap_depth": 2,
+          "cap_move": "@g7e8",
+          "cap_pass": true,
+          "moves": [
+            "b7b5",
+            "b7b5",
+            "b7b5"
+          ],
+          "times_us": [
+            46144,
+            49821,
+            47439
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b7b5",
+            "a4b5",
+            "c6b5",
+            "b3c4",
+            "@g7f5"
+          ],
+          "score": 60.0,
+          "work": 198104,
+          "extra": 18019,
+          "cap_depth": 2,
+          "cap_move": "@g7e8",
+          "cap_pass": true,
+          "moves": [
+            "b7b5",
+            "b7b5",
+            "b7b5"
+          ],
+          "times_us": [
+            357748,
+            368290,
+            363720
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "d8a5",
+            "a4c6",
+            "b8c6"
+          ],
+          "score": 50.0,
+          "work": 7849,
+          "extra": 4333,
+          "cap_depth": 2,
+          "cap_move": "@g7e8",
+          "cap_pass": true,
+          "moves": [
+            "d8a5",
+            "d8a5",
+            "d8a5"
+          ],
+          "times_us": [
+            15786,
+            15561,
+            22567
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b7b5",
+            "a4b5",
+            "c6b5",
+            "b3c4"
+          ],
+          "score": 40.0,
+          "work": 29722,
+          "extra": 8831,
+          "cap_depth": 2,
+          "cap_move": "@g7e8",
+          "cap_pass": true,
+          "moves": [
+            "b7b5",
+            "b7b5",
+            "b7b5"
+          ],
+          "times_us": [
+            54410,
+            51906,
+            58104
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "d8a5",
+            "b3b4",
+            "a5b4",
+            "a4c6",
+            "b8c6"
+          ],
+          "score": 60.0,
+          "work": 295921,
+          "extra": 151275,
+          "cap_depth": 2,
+          "cap_move": "@g7e8",
+          "cap_pass": true,
+          "moves": [
+            "d8a5",
+            "d8a5",
+            "d8a5"
+          ],
+          "times_us": [
+            417708,
+            412075,
+            429448
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "mortar119": {
+      "0": {
+        "3": {
+          "line": [
+            "@e3d4",
+            "e5e4",
+            "e3e4"
+          ],
+          "score": 200.0,
+          "work": 5597,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "@e3a2",
+          "cap_pass": true,
+          "moves": [
+            "@e3d4",
+            "@e3d4",
+            "@e3d4"
+          ],
+          "times_us": [
+            14527,
+            20817,
+            18345
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "@e3d4",
+            "e5b5",
+            "b8b5",
+            "c4b5"
+          ],
+          "score": 130.0,
+          "work": 64376,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "@e3a2",
+          "cap_pass": true,
+          "moves": [
+            "@e3d4",
+            "@e3d4",
+            "@e3d4"
+          ],
+          "times_us": [
+            116131,
+            113487,
+            120328
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "@e3d4",
+            "e5b5",
+            "b8b5",
+            "c4b5",
+            "h3e6"
+          ],
+          "score": 140.0,
+          "work": 758160,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "@e3a2",
+          "cap_pass": true,
+          "moves": [
+            "@e3d4",
+            "@e3d4",
+            "@e3d4"
+          ],
+          "times_us": [
+            1020601,
+            977651,
+            980640
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "@e3d4",
+            "e5e4",
+            "e3e4"
+          ],
+          "score": 200.0,
+          "work": 5601,
+          "extra": 4,
+          "cap_depth": 2,
+          "cap_move": "@e3a2",
+          "cap_pass": true,
+          "moves": [
+            "@e3d4",
+            "@e3d4",
+            "@e3d4"
+          ],
+          "times_us": [
+            14761,
+            16580,
+            21875
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "@e3d4",
+            "e5b5",
+            "b8b5",
+            "c4b5"
+          ],
+          "score": 130.0,
+          "work": 291520,
+          "extra": 213976,
+          "cap_depth": 2,
+          "cap_move": "@e3a2",
+          "cap_pass": true,
+          "moves": [
+            "@e3d4",
+            "@e3d4",
+            "@e3d4"
+          ],
+          "times_us": [
+            340323,
+            326235,
+            335887
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "@e3d4",
+            "e5b5",
+            "b8b5",
+            "c4b5",
+            "h3e6"
+          ],
+          "score": 140.0,
+          "work": 991416,
+          "extra": 222695,
+          "cap_depth": 2,
+          "cap_move": "@e3a2",
+          "cap_pass": true,
+          "moves": [
+            "@e3d4",
+            "@e3d4",
+            "@e3d4"
+          ],
+          "times_us": [
+            1207864,
+            1286810,
+            1207003
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "@e3d4",
+            "e5e4",
+            "e3e4"
+          ],
+          "score": 200.0,
+          "work": 6206,
+          "extra": 609,
+          "cap_depth": 2,
+          "cap_move": "@e3a2",
+          "cap_pass": true,
+          "moves": [
+            "@e3d4",
+            "@e3d4",
+            "@e3d4"
+          ],
+          "times_us": [
+            15392,
+            15018,
+            15375
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "@e3d4",
+            "e5b5",
+            "b8b5",
+            "c4b5"
+          ],
+          "score": 130.0,
+          "work": 241976,
+          "extra": 174363,
+          "cap_depth": 2,
+          "cap_move": "@e3a2",
+          "cap_pass": true,
+          "moves": [
+            "@e3d4",
+            "@e3d4",
+            "@e3d4"
+          ],
+          "times_us": [
+            270254,
+            272929,
+            270508
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "@e3d4",
+            "e5b5",
+            "b8b5",
+            "c4b5",
+            "h3e6"
+          ],
+          "score": 140.0,
+          "work": 1302093,
+          "extra": 586201,
+          "cap_depth": 2,
+          "cap_move": "@e3a2",
+          "cap_pass": true,
+          "moves": [
+            "@e3d4",
+            "@e3d4",
+            "@e3d4"
+          ],
+          "times_us": [
+            1528064,
+            1526577,
+            1578051
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "italian": {
+      "0": {
+        "3": {
+          "line": [
+            "c1g5",
+            "a7f2",
+            "g1f2"
+          ],
+          "score": 20.0,
+          "work": 2591,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "d3d4",
+          "cap_pass": true,
+          "moves": [
+            "c1g5",
+            "c1g5",
+            "c1g5"
+          ],
+          "times_us": [
+            10148,
+            9550,
+            10749
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "c1g5",
+            "a7f2",
+            "g1f2",
+            "f6e4"
+          ],
+          "score": 0.0,
+          "work": 15783,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "d3d4",
+          "cap_pass": true,
+          "moves": [
+            "c1g5",
+            "c1g5",
+            "c1g5"
+          ],
+          "times_us": [
+            35400,
+            33973,
+            30838
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "f3g5",
+            "c8e6",
+            "g5e6",
+            "f7e6",
+            "b3e6"
+          ],
+          "score": 20.0,
+          "work": 78480,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "d3d4",
+          "cap_pass": true,
+          "moves": [
+            "f3g5",
+            "f3g5",
+            "f3g5"
+          ],
+          "times_us": [
+            129817,
+            119759,
+            126446
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "c1g5",
+            "a7f2",
+            "g1f2"
+          ],
+          "score": 20.0,
+          "work": 3002,
+          "extra": 715,
+          "cap_depth": 2,
+          "cap_move": "d3d4",
+          "cap_pass": true,
+          "moves": [
+            "c1g5",
+            "c1g5",
+            "c1g5"
+          ],
+          "times_us": [
+            15235,
+            14541,
+            15648
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b3a4",
+            "a8b8",
+            "a4c6",
+            "b7c6"
+          ],
+          "score": 0.0,
+          "work": 33720,
+          "extra": 22922,
+          "cap_depth": 2,
+          "cap_move": "d3d4",
+          "cap_pass": true,
+          "moves": [
+            "b3a4",
+            "b3a4",
+            "b3a4"
+          ],
+          "times_us": [
+            50653,
+            48690,
+            52725
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "d3d4",
+            "e5d4",
+            "c1g5",
+            "d4c3",
+            "g5f6"
+          ],
+          "score": 10.0,
+          "work": 177223,
+          "extra": 62714,
+          "cap_depth": 2,
+          "cap_move": "d3d4",
+          "cap_pass": true,
+          "moves": [
+            "d3d4",
+            "d3d4",
+            "d3d4"
+          ],
+          "times_us": [
+            258908,
+            261337,
+            256967
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "c1g5",
+            "a7f2",
+            "g1f2"
+          ],
+          "score": 20.0,
+          "work": 2680,
+          "extra": 441,
+          "cap_depth": 2,
+          "cap_move": "d3d4",
+          "cap_pass": true,
+          "moves": [
+            "c1g5",
+            "c1g5",
+            "c1g5"
+          ],
+          "times_us": [
+            11338,
+            11106,
+            12194
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "c1g5",
+            "a8b8",
+            "g5f6",
+            "d8f6"
+          ],
+          "score": 0.0,
+          "work": 34661,
+          "extra": 22973,
+          "cap_depth": 2,
+          "cap_move": "d3d4",
+          "cap_pass": true,
+          "moves": [
+            "c1g5",
+            "c1g5",
+            "c1g5"
+          ],
+          "times_us": [
+            55365,
+            54952,
+            51216
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b3a4",
+            "c8g4",
+            "a4c6",
+            "b7c6",
+            "f3e5"
+          ],
+          "score": 10.0,
+          "work": 183776,
+          "extra": 61008,
+          "cap_depth": 2,
+          "cap_move": "d3d4",
+          "cap_pass": true,
+          "moves": [
+            "b3a4",
+            "b3a4",
+            "b3a4"
+          ],
+          "times_us": [
+            276027,
+            277811,
+            274136
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "gambit": {
+      "0": {
+        "3": {
+          "line": [
+            "d8a5",
+            "g5f6",
+            "a5c3"
+          ],
+          "score": 10.0,
+          "work": 1237,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "d8a5",
+          "cap_pass": true,
+          "moves": [
+            "d8a5",
+            "d8a5",
+            "d8a5"
+          ],
+          "times_us": [
+            9460,
+            7145,
+            12169
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "e7b4",
+            "g5f6",
+            "d8f6",
+            "c4e6"
+          ],
+          "score": -10.0,
+          "work": 14944,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "d8a5",
+          "cap_pass": true,
+          "moves": [
+            "e7b4",
+            "e7b4",
+            "e7b4"
+          ],
+          "times_us": [
+            34691,
+            29451,
+            26754
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b7b5",
+            "g5f6",
+            "d7f6",
+            "c4d3",
+            "d8d4"
+          ],
+          "score": 10.0,
+          "work": 110571,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "d8a5",
+          "cap_pass": true,
+          "moves": [
+            "b7b5",
+            "b7b5",
+            "b7b5"
+          ],
+          "times_us": [
+            182616,
+            179968,
+            168478
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "e7b4",
+            "g5f6",
+            "b4c3"
+          ],
+          "score": 10.0,
+          "work": 1328,
+          "extra": 58,
+          "cap_depth": 2,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "e7b4",
+            "e7b4",
+            "e7b4"
+          ],
+          "times_us": [
+            7506,
+            13745,
+            8428
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "e7b4",
+            "c4e6",
+            "f7e6",
+            "g5f6"
+          ],
+          "score": -10.0,
+          "work": 17347,
+          "extra": 618,
+          "cap_depth": 2,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "e7b4",
+            "e7b4",
+            "e7b4"
+          ],
+          "times_us": [
+            36422,
+            44854,
+            32994
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a8b8",
+            "g5f6",
+            "d7f6",
+            "c4d3",
+            "b8a8"
+          ],
+          "score": 0.0,
+          "work": 61440,
+          "extra": 5659,
+          "cap_depth": 2,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "a8b8",
+            "a8b8",
+            "a8b8"
+          ],
+          "times_us": [
+            100645,
+            93900,
+            104280
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "a8b8",
+            "g5f6",
+            "d7f6"
+          ],
+          "score": 0.0,
+          "work": 1318,
+          "extra": 173,
+          "cap_depth": 2,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "a8b8",
+            "a8b8",
+            "a8b8"
+          ],
+          "times_us": [
+            7461,
+            7167,
+            7469
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "g8h8",
+            "g5f6",
+            "d7f6",
+            "c4e6"
+          ],
+          "score": -10.0,
+          "work": 13092,
+          "extra": 894,
+          "cap_depth": 2,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "g8h8",
+            "g8h8",
+            "g8h8"
+          ],
+          "times_us": [
+            31447,
+            30625,
+            26619
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "f6g4",
+            "g5e7",
+            "d8e7",
+            "c4d3",
+            "g4h2"
+          ],
+          "score": 10.0,
+          "work": 102903,
+          "extra": 28425,
+          "cap_depth": 2,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "f6g4",
+            "f6g4",
+            "f6g4"
+          ],
+          "times_us": [
+            158928,
+            203551,
+            161603
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "knight_white": {
+      "0": {
+        "3": {
+          "line": [
+            "b7b8=knight",
+            "b8a6"
+          ],
+          "score": 999998.0,
+          "work": 347,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=knight",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=knight",
+            "b7b8=knight",
+            "b7b8=knight"
+          ],
+          "times_us": [
+            3932,
+            2229,
+            2036
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b7b8=knight",
+            "b8a6"
+          ],
+          "score": 999998.0,
+          "work": 2044,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=knight",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=knight",
+            "b7b8=knight",
+            "b7b8=knight"
+          ],
+          "times_us": [
+            3044,
+            3052,
+            3050
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b7b8=knight",
+            "b8a6"
+          ],
+          "score": 999998.0,
+          "work": 6191,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=knight",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=knight",
+            "b7b8=knight",
+            "b7b8=knight"
+          ],
+          "times_us": [
+            6725,
+            6715,
+            6716
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "b7b8=knight",
+            "b8a6"
+          ],
+          "score": 999998.0,
+          "work": 347,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=knight",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=knight",
+            "b7b8=knight",
+            "b7b8=knight"
+          ],
+          "times_us": [
+            2231,
+            1851,
+            2225
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b7b8=knight",
+            "b8a6"
+          ],
+          "score": 999998.0,
+          "work": 2044,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=knight",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=knight",
+            "b7b8=knight",
+            "b7b8=knight"
+          ],
+          "times_us": [
+            4514,
+            3354,
+            3043
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b7b8=knight",
+            "b8a6"
+          ],
+          "score": 999998.0,
+          "work": 6191,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=knight",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=knight",
+            "b7b8=knight",
+            "b7b8=knight"
+          ],
+          "times_us": [
+            11438,
+            7877,
+            9587
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "b7b8=knight",
+            "b8a6"
+          ],
+          "score": 999998.0,
+          "work": 347,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=knight",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=knight",
+            "b7b8=knight",
+            "b7b8=knight"
+          ],
+          "times_us": [
+            1842,
+            1934,
+            2363
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b7b8=knight",
+            "b8a6"
+          ],
+          "score": 999998.0,
+          "work": 2624,
+          "extra": 580,
+          "cap_depth": 3,
+          "cap_move": "b7b8=knight",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=knight",
+            "b7b8=knight",
+            "b7b8=knight"
+          ],
+          "times_us": [
+            4012,
+            6543,
+            3846
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b7b8=knight",
+            "b8a6"
+          ],
+          "score": 999998.0,
+          "work": 6771,
+          "extra": 580,
+          "cap_depth": 3,
+          "cap_move": "b7b8=knight",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=knight",
+            "b7b8=knight",
+            "b7b8=knight"
+          ],
+          "times_us": [
+            10899,
+            7383,
+            7571
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "queen_white": {
+      "0": {
+        "3": {
+          "line": [
+            "b7b8=queen",
+            "b8b6"
+          ],
+          "score": 999998.0,
+          "work": 276,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=queen",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=queen",
+            "b7b8=queen",
+            "b7b8=queen"
+          ],
+          "times_us": [
+            1934,
+            1946,
+            5237
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b7b8=queen",
+            "b8b6"
+          ],
+          "score": 999998.0,
+          "work": 1454,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=queen",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=queen",
+            "b7b8=queen",
+            "b7b8=queen"
+          ],
+          "times_us": [
+            3377,
+            2726,
+            2694
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b7b8=queen",
+            "b8b6"
+          ],
+          "score": 999998.0,
+          "work": 3864,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=queen",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=queen",
+            "b7b8=queen",
+            "b7b8=queen"
+          ],
+          "times_us": [
+            5012,
+            4839,
+            5199
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "b7b8=queen",
+            "b8b6"
+          ],
+          "score": 999998.0,
+          "work": 276,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=queen",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=queen",
+            "b7b8=queen",
+            "b7b8=queen"
+          ],
+          "times_us": [
+            1918,
+            1848,
+            1862
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b7b8=queen",
+            "b8b6"
+          ],
+          "score": 999998.0,
+          "work": 1454,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=queen",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=queen",
+            "b7b8=queen",
+            "b7b8=queen"
+          ],
+          "times_us": [
+            2703,
+            2574,
+            4832
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b7b8=queen",
+            "b8b6"
+          ],
+          "score": 999998.0,
+          "work": 3864,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=queen",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=queen",
+            "b7b8=queen",
+            "b7b8=queen"
+          ],
+          "times_us": [
+            5112,
+            5560,
+            4870
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "b7b8=queen",
+            "b8b6"
+          ],
+          "score": 999998.0,
+          "work": 276,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b7b8=queen",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=queen",
+            "b7b8=queen",
+            "b7b8=queen"
+          ],
+          "times_us": [
+            1828,
+            1874,
+            1788
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b7b8=queen",
+            "b8b6"
+          ],
+          "score": 999998.0,
+          "work": 1766,
+          "extra": 312,
+          "cap_depth": 3,
+          "cap_move": "b7b8=queen",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=queen",
+            "b7b8=queen",
+            "b7b8=queen"
+          ],
+          "times_us": [
+            3099,
+            6235,
+            3199
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b7b8=queen",
+            "b8b6"
+          ],
+          "score": 999998.0,
+          "work": 4176,
+          "extra": 312,
+          "cap_depth": 3,
+          "cap_move": "b7b8=queen",
+          "cap_pass": true,
+          "moves": [
+            "b7b8=queen",
+            "b7b8=queen",
+            "b7b8=queen"
+          ],
+          "times_us": [
+            5944,
+            5630,
+            7952
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "escape_white": {
+      "0": {
+        "3": {
+          "line": [
+            "h1g2",
+            "a6b7",
+            "g2f3"
+          ],
+          "score": -50.0,
+          "work": 165,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "h1g2",
+          "cap_pass": true,
+          "moves": [
+            "h1g2",
+            "h1g2",
+            "h1g2"
+          ],
+          "times_us": [
+            2032,
+            2181,
+            2164
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "h1g2",
+            "a6b7",
+            "g2f3",
+            "a1a3"
+          ],
+          "score": -60.0,
+          "work": 774,
+          "extra": 0,
+          "cap_depth": 4,
+          "cap_move": "h1g2",
+          "cap_pass": true,
+          "moves": [
+            "h1g2",
+            "h1g2",
+            "h1g2"
+          ],
+          "times_us": [
+            2792,
+            2941,
+            4020
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "h1g2",
+            "a6b7",
+            "g2f3",
+            "b7a8",
+            "f3e4"
+          ],
+          "score": -50.0,
+          "work": 1980,
+          "extra": 0,
+          "cap_depth": 4,
+          "cap_move": "h1g2",
+          "cap_pass": true,
+          "moves": [
+            "h1g2",
+            "h1g2",
+            "h1g2"
+          ],
+          "times_us": [
+            4469,
+            5281,
+            4181
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "h1g2",
+            "a6b7",
+            "g2f3"
+          ],
+          "score": -50.0,
+          "work": 165,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "h1g2",
+          "cap_pass": true,
+          "moves": [
+            "h1g2",
+            "h1g2",
+            "h1g2"
+          ],
+          "times_us": [
+            3940,
+            2086,
+            2126
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "h1g2",
+            "a6b7",
+            "g2f3",
+            "a1a3"
+          ],
+          "score": -60.0,
+          "work": 774,
+          "extra": 0,
+          "cap_depth": 4,
+          "cap_move": "h1g2",
+          "cap_pass": true,
+          "moves": [
+            "h1g2",
+            "h1g2",
+            "h1g2"
+          ],
+          "times_us": [
+            2689,
+            4772,
+            3668
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "h1g2",
+            "a6b7",
+            "g2f3",
+            "b7a8",
+            "f3e4"
+          ],
+          "score": -50.0,
+          "work": 2080,
+          "extra": 100,
+          "cap_depth": 4,
+          "cap_move": "h1g2",
+          "cap_pass": true,
+          "moves": [
+            "h1g2",
+            "h1g2",
+            "h1g2"
+          ],
+          "times_us": [
+            6373,
+            4349,
+            7239
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "h1g2",
+            "a6b7",
+            "g2f3"
+          ],
+          "score": -50.0,
+          "work": 267,
+          "extra": 104,
+          "cap_depth": 3,
+          "cap_move": "h1g2",
+          "cap_pass": true,
+          "moves": [
+            "h1g2",
+            "h1g2",
+            "h1g2"
+          ],
+          "times_us": [
+            2128,
+            2130,
+            2595
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "h1g2",
+            "a6b7",
+            "g2f3",
+            "b7a8"
+          ],
+          "score": -50.0,
+          "work": 1405,
+          "extra": 693,
+          "cap_depth": 3,
+          "cap_move": "h1g2",
+          "cap_pass": true,
+          "moves": [
+            "h1g2",
+            "h1g2",
+            "h1g2"
+          ],
+          "times_us": [
+            3406,
+            3404,
+            4264
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "h1g2",
+            "a6b7",
+            "g2f3",
+            "b7a8",
+            "f3e4"
+          ],
+          "score": -50.0,
+          "work": 3677,
+          "extra": 1782,
+          "cap_depth": 3,
+          "cap_move": "h1g2",
+          "cap_pass": true,
+          "moves": [
+            "h1g2",
+            "h1g2",
+            "h1g2"
+          ],
+          "times_us": [
+            11457,
+            6601,
+            5433
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "knight_black": {
+      "0": {
+        "3": {
+          "line": [
+            "b2b1=knight",
+            "b1a3"
+          ],
+          "score": 999998.0,
+          "work": 351,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=knight",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=knight",
+            "b2b1=knight",
+            "b2b1=knight"
+          ],
+          "times_us": [
+            2095,
+            1822,
+            2128
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b2b1=knight",
+            "b1a3"
+          ],
+          "score": 999998.0,
+          "work": 2163,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=knight",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=knight",
+            "b2b1=knight",
+            "b2b1=knight"
+          ],
+          "times_us": [
+            5542,
+            4933,
+            3213
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b2b1=knight",
+            "b1a3"
+          ],
+          "score": 999998.0,
+          "work": 6389,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=knight",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=knight",
+            "b2b1=knight",
+            "b2b1=knight"
+          ],
+          "times_us": [
+            7029,
+            6955,
+            9631
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "b2b1=knight",
+            "b1a3"
+          ],
+          "score": 999998.0,
+          "work": 351,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=knight",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=knight",
+            "b2b1=knight",
+            "b2b1=knight"
+          ],
+          "times_us": [
+            1832,
+            2147,
+            9507
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b2b1=knight",
+            "b1a3"
+          ],
+          "score": 999998.0,
+          "work": 2163,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=knight",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=knight",
+            "b2b1=knight",
+            "b2b1=knight"
+          ],
+          "times_us": [
+            3272,
+            3106,
+            3130
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b2b1=knight",
+            "b1a3"
+          ],
+          "score": 999998.0,
+          "work": 6389,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=knight",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=knight",
+            "b2b1=knight",
+            "b2b1=knight"
+          ],
+          "times_us": [
+            9938,
+            11948,
+            7074
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "b2b1=knight",
+            "b1a3"
+          ],
+          "score": 999998.0,
+          "work": 351,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=knight",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=knight",
+            "b2b1=knight",
+            "b2b1=knight"
+          ],
+          "times_us": [
+            2092,
+            1911,
+            2315
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b2b1=knight",
+            "b1a3"
+          ],
+          "score": 999998.0,
+          "work": 2785,
+          "extra": 622,
+          "cap_depth": 3,
+          "cap_move": "b2b1=knight",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=knight",
+            "b2b1=knight",
+            "b2b1=knight"
+          ],
+          "times_us": [
+            4007,
+            3925,
+            4453
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b2b1=knight",
+            "b1a3"
+          ],
+          "score": 999998.0,
+          "work": 7011,
+          "extra": 622,
+          "cap_depth": 3,
+          "cap_move": "b2b1=knight",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=knight",
+            "b2b1=knight",
+            "b2b1=knight"
+          ],
+          "times_us": [
+            10609,
+            9425,
+            9019
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "queen_black": {
+      "0": {
+        "3": {
+          "line": [
+            "b2b1=queen",
+            "b1b3"
+          ],
+          "score": 999998.0,
+          "work": 297,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=queen",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=queen",
+            "b2b1=queen",
+            "b2b1=queen"
+          ],
+          "times_us": [
+            4908,
+            3807,
+            1906
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b2b1=queen",
+            "b1b3"
+          ],
+          "score": 999998.0,
+          "work": 1607,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=queen",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=queen",
+            "b2b1=queen",
+            "b2b1=queen"
+          ],
+          "times_us": [
+            4184,
+            2737,
+            2703
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b2b1=queen",
+            "b1b3"
+          ],
+          "score": 999998.0,
+          "work": 4250,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=queen",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=queen",
+            "b2b1=queen",
+            "b2b1=queen"
+          ],
+          "times_us": [
+            10774,
+            5309,
+            5378
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "b2b1=queen",
+            "b1b3"
+          ],
+          "score": 999998.0,
+          "work": 297,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=queen",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=queen",
+            "b2b1=queen",
+            "b2b1=queen"
+          ],
+          "times_us": [
+            1817,
+            1914,
+            1847
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b2b1=queen",
+            "b1b3"
+          ],
+          "score": 999998.0,
+          "work": 1607,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=queen",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=queen",
+            "b2b1=queen",
+            "b2b1=queen"
+          ],
+          "times_us": [
+            2729,
+            3905,
+            2713
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b2b1=queen",
+            "b1b3"
+          ],
+          "score": 999998.0,
+          "work": 4250,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=queen",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=queen",
+            "b2b1=queen",
+            "b2b1=queen"
+          ],
+          "times_us": [
+            6553,
+            5280,
+            6758
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "b2b1=queen",
+            "b1b3"
+          ],
+          "score": 999998.0,
+          "work": 297,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b2b1=queen",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=queen",
+            "b2b1=queen",
+            "b2b1=queen"
+          ],
+          "times_us": [
+            1923,
+            1880,
+            4494
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b2b1=queen",
+            "b1b3"
+          ],
+          "score": 999998.0,
+          "work": 1909,
+          "extra": 318,
+          "cap_depth": 3,
+          "cap_move": "b2b1=queen",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=queen",
+            "b2b1=queen",
+            "b2b1=queen"
+          ],
+          "times_us": [
+            3271,
+            3585,
+            3185
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b2b1=queen",
+            "b1b3"
+          ],
+          "score": 999998.0,
+          "work": 4552,
+          "extra": 318,
+          "cap_depth": 3,
+          "cap_move": "b2b1=queen",
+          "cap_pass": true,
+          "moves": [
+            "b2b1=queen",
+            "b2b1=queen",
+            "b2b1=queen"
+          ],
+          "times_us": [
+            7955,
+            9579,
+            5734
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "escape_black": {
+      "0": {
+        "3": {
+          "line": [
+            "h8g7",
+            "a3b2",
+            "g7f7"
+          ],
+          "score": -50.0,
+          "work": 194,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "h8g7",
+          "cap_pass": true,
+          "moves": [
+            "h8g7",
+            "h8g7",
+            "h8g7"
+          ],
+          "times_us": [
+            2237,
+            2131,
+            2246
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "h8g7",
+            "a3b2",
+            "g7f7",
+            "a8a7"
+          ],
+          "score": -60.0,
+          "work": 961,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "h8g7",
+          "cap_pass": true,
+          "moves": [
+            "h8g7",
+            "h8g7",
+            "h8g7"
+          ],
+          "times_us": [
+            2953,
+            2808,
+            2739
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "h8g7",
+            "a3b2",
+            "g7f7",
+            "a8a7",
+            "f7e8"
+          ],
+          "score": -50.0,
+          "work": 3022,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "h8g7",
+          "cap_pass": true,
+          "moves": [
+            "h8g7",
+            "h8g7",
+            "h8g7"
+          ],
+          "times_us": [
+            4715,
+            4771,
+            4740
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "h8g7",
+            "a3b2",
+            "g7f7"
+          ],
+          "score": -50.0,
+          "work": 194,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "h8g7",
+          "cap_pass": true,
+          "moves": [
+            "h8g7",
+            "h8g7",
+            "h8g7"
+          ],
+          "times_us": [
+            2209,
+            2027,
+            2386
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "h8g7",
+            "a3b2",
+            "g7f7",
+            "a8a7"
+          ],
+          "score": -60.0,
+          "work": 961,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "h8g7",
+          "cap_pass": true,
+          "moves": [
+            "h8g7",
+            "h8g7",
+            "h8g7"
+          ],
+          "times_us": [
+            4020,
+            3493,
+            2646
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "h8g7",
+            "a3b2",
+            "g7f7",
+            "a8a7",
+            "f7e8"
+          ],
+          "score": -50.0,
+          "work": 3022,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "h8g7",
+          "cap_pass": true,
+          "moves": [
+            "h8g7",
+            "h8g7",
+            "h8g7"
+          ],
+          "times_us": [
+            5081,
+            4841,
+            5435
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "h8g7",
+            "a3b2",
+            "g7f7"
+          ],
+          "score": -50.0,
+          "work": 194,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "h8g7",
+          "cap_pass": true,
+          "moves": [
+            "h8g7",
+            "h8g7",
+            "h8g7"
+          ],
+          "times_us": [
+            2158,
+            2140,
+            2167
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "h8g7",
+            "a3b2",
+            "g7f7",
+            "a8a7",
+            "f7e8"
+          ],
+          "score": -50.0,
+          "work": 1382,
+          "extra": 426,
+          "cap_depth": 3,
+          "cap_move": "h8g7",
+          "cap_pass": true,
+          "moves": [
+            "h8g7",
+            "h8g7",
+            "h8g7"
+          ],
+          "times_us": [
+            4702,
+            4514,
+            3398
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "h8g7",
+            "a3b2",
+            "g7f7",
+            "a8a7",
+            "f7e8"
+          ],
+          "score": -50.0,
+          "work": 3458,
+          "extra": 441,
+          "cap_depth": 3,
+          "cap_move": "h8g7",
+          "cap_pass": true,
+          "moves": [
+            "h8g7",
+            "h8g7",
+            "h8g7"
+          ],
+          "times_us": [
+            6361,
+            7751,
+            5577
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "cannon158": {
+      "0": {
+        "3": {
+          "line": [
+            "d3a6",
+            "b6a6",
+            "@e8d6"
+          ],
+          "score": -190.0,
+          "work": 2804,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "d3e4",
+          "cap_pass": false,
+          "moves": [
+            "d3a6",
+            "d3a6",
+            "d3a6"
+          ],
+          "times_us": [
+            7393,
+            7993,
+            6890
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "d3a6",
+            "b6a6",
+            "@e8d6",
+            "@d6d7"
+          ],
+          "score": -210.0,
+          "work": 21710,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "d3e4",
+          "cap_pass": false,
+          "moves": [
+            "d3a6",
+            "d3a6",
+            "d3a6"
+          ],
+          "times_us": [
+            29327,
+            27199,
+            32440
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "d3a6",
+            "b6a6",
+            "@e8d6",
+            "a6a8",
+            "e8d8",
+            "a8d8"
+          ],
+          "score": -999994.0,
+          "work": 192801,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "d3e4",
+          "cap_pass": false,
+          "moves": [
+            "d3a6",
+            "d3a6",
+            "d3a6"
+          ],
+          "times_us": [
+            358743,
+            226962,
+            222355
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "d3a6",
+            "b6a6",
+            "@e8d6"
+          ],
+          "score": -190.0,
+          "work": 3522,
+          "extra": 473,
+          "cap_depth": 2,
+          "cap_move": "d3e4",
+          "cap_pass": false,
+          "moves": [
+            "d3a6",
+            "d3a6",
+            "d3a6"
+          ],
+          "times_us": [
+            8607,
+            8480,
+            9106
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "d3a6",
+            "b6b8",
+            "a6c8",
+            "b8c8",
+            "e8d8",
+            "c8d8"
+          ],
+          "score": -999994.0,
+          "work": 22536,
+          "extra": 569,
+          "cap_depth": 2,
+          "cap_move": "d3e4",
+          "cap_pass": false,
+          "moves": [
+            "d3a6",
+            "d3a6",
+            "d3a6"
+          ],
+          "times_us": [
+            31344,
+            27441,
+            30597
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "d3a6",
+            "b6a6",
+            "@e8d6",
+            "a6a8",
+            "e8d8",
+            "a8d8"
+          ],
+          "score": -999994.0,
+          "work": 228299,
+          "extra": 36189,
+          "cap_depth": 2,
+          "cap_move": "d3e4",
+          "cap_pass": false,
+          "moves": [
+            "d3a6",
+            "d3a6",
+            "d3a6"
+          ],
+          "times_us": [
+            399182,
+            265421,
+            261410
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "d3a6",
+            "b6a6",
+            "@e8d6"
+          ],
+          "score": -190.0,
+          "work": 2825,
+          "extra": 43,
+          "cap_depth": 2,
+          "cap_move": "d3e4",
+          "cap_pass": false,
+          "moves": [
+            "d3a6",
+            "d3a6",
+            "d3a6"
+          ],
+          "times_us": [
+            7240,
+            8310,
+            7083
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "d3a6",
+            "b6a6",
+            "@e8d6",
+            "a6a8",
+            "e8d8",
+            "a8d8"
+          ],
+          "score": -999994.0,
+          "work": 127038,
+          "extra": 96281,
+          "cap_depth": 2,
+          "cap_move": "d3e4",
+          "cap_pass": false,
+          "moves": [
+            "d3a6",
+            "d3a6",
+            "d3a6"
+          ],
+          "times_us": [
+            133665,
+            128677,
+            126257
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "d3a6",
+            "b6a6",
+            "@e8d6",
+            "a6a8",
+            "e8d8",
+            "a8d8"
+          ],
+          "score": -999994.0,
+          "work": 304691,
+          "extra": 107692,
+          "cap_depth": 2,
+          "cap_move": "d3e4",
+          "cap_pass": false,
+          "moves": [
+            "d3a6",
+            "d3a6",
+            "d3a6"
+          ],
+          "times_us": [
+            499633,
+            331903,
+            335108
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "cannon34": {
+      "0": {
+        "3": {
+          "line": [
+            "d5e4",
+            "d1d8",
+            "e8d8"
+          ],
+          "score": 80.0,
+          "work": 4501,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "a6e2",
+          "cap_pass": true,
+          "moves": [
+            "d5e4",
+            "d5e4",
+            "d5e4"
+          ],
+          "times_us": [
+            13294,
+            14449,
+            13694
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "d8d6",
+            "g5f6",
+            "g7f6",
+            "@e1d7"
+          ],
+          "score": 50.0,
+          "work": 24056,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "a6e2",
+          "cap_pass": true,
+          "moves": [
+            "d8d6",
+            "d8d6",
+            "d8d6"
+          ],
+          "times_us": [
+            98531,
+            66355,
+            76506
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "d8d6",
+            "g5f6",
+            "g7f6",
+            "e4d5",
+            "e8e7"
+          ],
+          "score": 70.0,
+          "work": 194367,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "a6e2",
+          "cap_pass": true,
+          "moves": [
+            "d8d6",
+            "d8d6",
+            "d8d6"
+          ],
+          "times_us": [
+            395929,
+            287963,
+            297344
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "d5e4",
+            "d1d8",
+            "e8d8"
+          ],
+          "score": 80.0,
+          "work": 4787,
+          "extra": 268,
+          "cap_depth": 2,
+          "cap_move": "a6e2",
+          "cap_pass": true,
+          "moves": [
+            "d5e4",
+            "d5e4",
+            "d5e4"
+          ],
+          "times_us": [
+            14062,
+            14682,
+            15345
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "d8d6",
+            "g5f6",
+            "g7f6",
+            "@e1d7"
+          ],
+          "score": 50.0,
+          "work": 24487,
+          "extra": 395,
+          "cap_depth": 2,
+          "cap_move": "a6e2",
+          "cap_pass": true,
+          "moves": [
+            "d8d6",
+            "d8d6",
+            "d8d6"
+          ],
+          "times_us": [
+            91342,
+            65583,
+            65194
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "d8d6",
+            "g5f6",
+            "g7f6",
+            "e4d5",
+            "e8e7"
+          ],
+          "score": 70.0,
+          "work": 218748,
+          "extra": 23012,
+          "cap_depth": 2,
+          "cap_move": "a6e2",
+          "cap_pass": true,
+          "moves": [
+            "d8d6",
+            "d8d6",
+            "d8d6"
+          ],
+          "times_us": [
+            624882,
+            341000,
+            350181
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "d5e4",
+            "d1d8",
+            "e8d8"
+          ],
+          "score": 80.0,
+          "work": 4562,
+          "extra": 61,
+          "cap_depth": 2,
+          "cap_move": "a6e2",
+          "cap_pass": true,
+          "moves": [
+            "d5e4",
+            "d5e4",
+            "d5e4"
+          ],
+          "times_us": [
+            14276,
+            17348,
+            16895
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "d8d6",
+            "g5f6",
+            "g7f6",
+            "@e1d7"
+          ],
+          "score": 50.0,
+          "work": 24117,
+          "extra": 61,
+          "cap_depth": 2,
+          "cap_move": "a6e2",
+          "cap_pass": true,
+          "moves": [
+            "d8d6",
+            "d8d6",
+            "d8d6"
+          ],
+          "times_us": [
+            96931,
+            75089,
+            72447
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "d8d6",
+            "g5f6",
+            "g7f6",
+            "e4d5",
+            "e8e7"
+          ],
+          "score": 70.0,
+          "work": 238811,
+          "extra": 44618,
+          "cap_depth": 2,
+          "cap_move": "a6e2",
+          "cap_pass": true,
+          "moves": [
+            "d8d6",
+            "d8d6",
+            "d8d6"
+          ],
+          "times_us": [
+            436225,
+            391711,
+            434379
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "promotion": {
+      "0": {
+        "3": {
+          "line": [
+            "c6c7",
+            "h8g7",
+            "c7c8=queen"
+          ],
+          "score": 80.0,
+          "work": 67,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "c6c7",
+          "cap_pass": true,
+          "moves": [
+            "c6c7",
+            "c6c7",
+            "c6c7"
+          ],
+          "times_us": [
+            1750,
+            3305,
+            3000
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "c6c7",
+            "h8g8",
+            "c7c8=queen",
+            "g8f7"
+          ],
+          "score": 80.0,
+          "work": 179,
+          "extra": 0,
+          "cap_depth": 4,
+          "cap_move": "c6c7",
+          "cap_pass": true,
+          "moves": [
+            "c6c7",
+            "c6c7",
+            "c6c7"
+          ],
+          "times_us": [
+            3810,
+            3558,
+            2253
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "c6c7",
+            "h8g8",
+            "c7c8=queen",
+            "g8f7",
+            "c8c7"
+          ],
+          "score": 90.0,
+          "work": 599,
+          "extra": 0,
+          "cap_depth": 5,
+          "cap_move": "c6c7",
+          "cap_pass": true,
+          "moves": [
+            "c6c7",
+            "c6c7",
+            "c6c7"
+          ],
+          "times_us": [
+            2459,
+            4660,
+            2540
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "c6c7",
+            "h8g7",
+            "c7c8=queen"
+          ],
+          "score": 80.0,
+          "work": 67,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "c6c7",
+          "cap_pass": true,
+          "moves": [
+            "c6c7",
+            "c6c7",
+            "c6c7"
+          ],
+          "times_us": [
+            1709,
+            3019,
+            1749
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "c6c7",
+            "h8g8",
+            "c7c8=queen",
+            "g8f7"
+          ],
+          "score": 80.0,
+          "work": 179,
+          "extra": 0,
+          "cap_depth": 4,
+          "cap_move": "c6c7",
+          "cap_pass": true,
+          "moves": [
+            "c6c7",
+            "c6c7",
+            "c6c7"
+          ],
+          "times_us": [
+            1922,
+            3963,
+            2508
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "c6c7",
+            "h8g8",
+            "c7c8=queen",
+            "g8f7",
+            "c8c7"
+          ],
+          "score": 90.0,
+          "work": 599,
+          "extra": 0,
+          "cap_depth": 5,
+          "cap_move": "c6c7",
+          "cap_pass": true,
+          "moves": [
+            "c6c7",
+            "c6c7",
+            "c6c7"
+          ],
+          "times_us": [
+            4827,
+            2707,
+            2634
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "c6c7",
+            "h8g8",
+            "c7c8=queen",
+            "g8f7"
+          ],
+          "score": 80.0,
+          "work": 86,
+          "extra": 25,
+          "cap_depth": 3,
+          "cap_move": "c6c7",
+          "cap_pass": true,
+          "moves": [
+            "c6c7",
+            "c6c7",
+            "c6c7"
+          ],
+          "times_us": [
+            2123,
+            3719,
+            1908
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "c6c7",
+            "h8g8",
+            "c7c8=queen",
+            "g8f7"
+          ],
+          "score": 80.0,
+          "work": 198,
+          "extra": 27,
+          "cap_depth": 4,
+          "cap_move": "c6c7",
+          "cap_pass": true,
+          "moves": [
+            "c6c7",
+            "c6c7",
+            "c6c7"
+          ],
+          "times_us": [
+            2024,
+            4333,
+            2076
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "c6c7",
+            "h8g8",
+            "c7c8=queen",
+            "g8f7",
+            "c8c7",
+            "f7e8"
+          ],
+          "score": 80.0,
+          "work": 833,
+          "extra": 247,
+          "cap_depth": 5,
+          "cap_move": "c6c7",
+          "cap_pass": true,
+          "moves": [
+            "c6c7",
+            "c6c7",
+            "c6c7"
+          ],
+          "times_us": [
+            2854,
+            3913,
+            2777
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "race": {
+      "0": {
+        "3": {
+          "line": [
+            "c6b7"
+          ],
+          "score": 999999.0,
+          "work": 16,
+          "extra": 0,
+          "cap_depth": 1,
+          "cap_move": "c6b7",
+          "cap_pass": true,
+          "moves": [
+            "c6b7",
+            "c6b7",
+            "c6b7"
+          ],
+          "times_us": [
+            2155,
+            3183,
+            2071
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 0,
+          "early": 3,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "c6b7"
+          ],
+          "score": 999999.0,
+          "work": 16,
+          "extra": 0,
+          "cap_depth": 1,
+          "cap_move": "c6b7",
+          "cap_pass": true,
+          "moves": [
+            "c6b7",
+            "c6b7",
+            "c6b7"
+          ],
+          "times_us": [
+            1982,
+            2053,
+            3019
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 0,
+          "early": 3,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "c6b7"
+          ],
+          "score": 999999.0,
+          "work": 16,
+          "extra": 0,
+          "cap_depth": 1,
+          "cap_move": "c6b7",
+          "cap_pass": true,
+          "moves": [
+            "c6b7",
+            "c6b7",
+            "c6b7"
+          ],
+          "times_us": [
+            2569,
+            2407,
+            5268
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 0,
+          "early": 3,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "c6b7"
+          ],
+          "score": 999999.0,
+          "work": 16,
+          "extra": 0,
+          "cap_depth": 1,
+          "cap_move": "c6b7",
+          "cap_pass": true,
+          "moves": [
+            "c6b7",
+            "c6b7",
+            "c6b7"
+          ],
+          "times_us": [
+            6558,
+            4610,
+            2045
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 0,
+          "early": 3,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "c6b7"
+          ],
+          "score": 999999.0,
+          "work": 16,
+          "extra": 0,
+          "cap_depth": 1,
+          "cap_move": "c6b7",
+          "cap_pass": true,
+          "moves": [
+            "c6b7",
+            "c6b7",
+            "c6b7"
+          ],
+          "times_us": [
+            2471,
+            2296,
+            4847
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 0,
+          "early": 3,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "c6b7"
+          ],
+          "score": 999999.0,
+          "work": 16,
+          "extra": 0,
+          "cap_depth": 1,
+          "cap_move": "c6b7",
+          "cap_pass": true,
+          "moves": [
+            "c6b7",
+            "c6b7",
+            "c6b7"
+          ],
+          "times_us": [
+            2163,
+            2258,
+            2084
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 0,
+          "early": 3,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "c6b7"
+          ],
+          "score": 999999.0,
+          "work": 16,
+          "extra": 0,
+          "cap_depth": 1,
+          "cap_move": "c6b7",
+          "cap_pass": true,
+          "moves": [
+            "c6b7",
+            "c6b7",
+            "c6b7"
+          ],
+          "times_us": [
+            1987,
+            2114,
+            2277
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 0,
+          "early": 3,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "c6b7"
+          ],
+          "score": 999999.0,
+          "work": 16,
+          "extra": 0,
+          "cap_depth": 1,
+          "cap_move": "c6b7",
+          "cap_pass": true,
+          "moves": [
+            "c6b7",
+            "c6b7",
+            "c6b7"
+          ],
+          "times_us": [
+            2103,
+            2954,
+            2096
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 0,
+          "early": 3,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "c6b7"
+          ],
+          "score": 999999.0,
+          "work": 16,
+          "extra": 0,
+          "cap_depth": 1,
+          "cap_move": "c6b7",
+          "cap_pass": true,
+          "moves": [
+            "c6b7",
+            "c6b7",
+            "c6b7"
+          ],
+          "times_us": [
+            1992,
+            8962,
+            2156
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 0,
+          "early": 3,
+          "stops": []
+        }
+      }
+    },
+    "net_1_white": {
+      "0": {
+        "3": {
+          "line": [
+            "b5c3",
+            "b3c3",
+            "a1a2"
+          ],
+          "score": -60.0,
+          "work": 319,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b5c3",
+          "cap_pass": true,
+          "moves": [
+            "b5c3",
+            "b5c3",
+            "b5c3"
+          ],
+          "times_us": [
+            2506,
+            2733,
+            3888
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b5c3",
+            "b3c3",
+            "a1a2",
+            "h4h2"
+          ],
+          "score": -70.0,
+          "work": 2067,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b5c3",
+          "cap_pass": true,
+          "moves": [
+            "b5c3",
+            "b5c3",
+            "b5c3"
+          ],
+          "times_us": [
+            4210,
+            6664,
+            3838
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b5c3",
+            "h4h1",
+            "c3d1",
+            "h1d1",
+            "a1a2",
+            "b3a2"
+          ],
+          "score": -999994.0,
+          "work": 8267,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b5c3",
+          "cap_pass": true,
+          "moves": [
+            "b5c3",
+            "b5c3",
+            "b5c3"
+          ],
+          "times_us": [
+            11392,
+            10057,
+            11815
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "b5c3",
+            "b3c3",
+            "a1a2"
+          ],
+          "score": -60.0,
+          "work": 326,
+          "extra": 3,
+          "cap_depth": 3,
+          "cap_move": "b5c3",
+          "cap_pass": true,
+          "moves": [
+            "b5c3",
+            "b5c3",
+            "b5c3"
+          ],
+          "times_us": [
+            2745,
+            4892,
+            2714
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b5c3",
+            "b3c3",
+            "a1a2",
+            "h4h2"
+          ],
+          "score": -70.0,
+          "work": 2108,
+          "extra": 14,
+          "cap_depth": 3,
+          "cap_move": "b5c3",
+          "cap_pass": true,
+          "moves": [
+            "b5c3",
+            "b5c3",
+            "b5c3"
+          ],
+          "times_us": [
+            7216,
+            4484,
+            4089
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b5c3",
+            "h4h1",
+            "c3d1",
+            "h1d1",
+            "a1a2",
+            "b3a2"
+          ],
+          "score": -999994.0,
+          "work": 8491,
+          "extra": 339,
+          "cap_depth": 3,
+          "cap_move": "b5c3",
+          "cap_pass": true,
+          "moves": [
+            "b5c3",
+            "b5c3",
+            "b5c3"
+          ],
+          "times_us": [
+            12808,
+            11784,
+            12772
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "b5c3",
+            "b3c3",
+            "a1a2"
+          ],
+          "score": -60.0,
+          "work": 356,
+          "extra": 47,
+          "cap_depth": 3,
+          "cap_move": "b5c3",
+          "cap_pass": true,
+          "moves": [
+            "b5c3",
+            "b5c3",
+            "b5c3"
+          ],
+          "times_us": [
+            4443,
+            4429,
+            5598
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b5c3",
+            "b3c3",
+            "a1a2",
+            "d6d5"
+          ],
+          "score": -60.0,
+          "work": 3616,
+          "extra": 1519,
+          "cap_depth": 3,
+          "cap_move": "b5c3",
+          "cap_pass": true,
+          "moves": [
+            "b5c3",
+            "b5c3",
+            "b5c3"
+          ],
+          "times_us": [
+            5401,
+            5698,
+            5336
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b5c3",
+            "h4h1",
+            "c3d1",
+            "h1d1",
+            "a1a2",
+            "b3a2"
+          ],
+          "score": -999994.0,
+          "work": 13416,
+          "extra": 5859,
+          "cap_depth": 3,
+          "cap_move": "b5c3",
+          "cap_pass": true,
+          "moves": [
+            "b5c3",
+            "b5c3",
+            "b5c3"
+          ],
+          "times_us": [
+            14252,
+            24605,
+            21381
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "net_1_black": {
+      "0": {
+        "3": {
+          "line": [
+            "b4c6",
+            "b6c6",
+            "a8b8"
+          ],
+          "score": -60.0,
+          "work": 375,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b4c6",
+          "cap_pass": true,
+          "moves": [
+            "b4c6",
+            "b4c6",
+            "b4c6"
+          ],
+          "times_us": [
+            2526,
+            2805,
+            2622
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b4c6",
+            "b6c6",
+            "a8b8",
+            "h5h8"
+          ],
+          "score": -70.0,
+          "work": 2200,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b4c6",
+          "cap_pass": true,
+          "moves": [
+            "b4c6",
+            "b4c6",
+            "b4c6"
+          ],
+          "times_us": [
+            3881,
+            5281,
+            7214
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b4c6",
+            "h5h8",
+            "c6d8",
+            "h8d8",
+            "a8b8",
+            "d8b8"
+          ],
+          "score": -999994.0,
+          "work": 8491,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b4c6",
+          "cap_pass": true,
+          "moves": [
+            "b4c6",
+            "b4c6",
+            "b4c6"
+          ],
+          "times_us": [
+            10755,
+            9952,
+            10191
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "b4c6",
+            "b6c6",
+            "a8b8"
+          ],
+          "score": -60.0,
+          "work": 395,
+          "extra": 21,
+          "cap_depth": 3,
+          "cap_move": "b4c6",
+          "cap_pass": true,
+          "moves": [
+            "b4c6",
+            "b4c6",
+            "b4c6"
+          ],
+          "times_us": [
+            2735,
+            4564,
+            2539
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b4c6",
+            "b6c6",
+            "a8b8",
+            "h5h8"
+          ],
+          "score": -70.0,
+          "work": 2250,
+          "extra": 28,
+          "cap_depth": 3,
+          "cap_move": "b4c6",
+          "cap_pass": true,
+          "moves": [
+            "b4c6",
+            "b4c6",
+            "b4c6"
+          ],
+          "times_us": [
+            4005,
+            4350,
+            4883
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b4c6",
+            "h5h8",
+            "c6d8",
+            "h8d8",
+            "a8b8",
+            "d8b8"
+          ],
+          "score": -999994.0,
+          "work": 8839,
+          "extra": 331,
+          "cap_depth": 3,
+          "cap_move": "b4c6",
+          "cap_pass": true,
+          "moves": [
+            "b4c6",
+            "b4c6",
+            "b4c6"
+          ],
+          "times_us": [
+            13048,
+            17121,
+            10368
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "b4c6",
+            "b6c6",
+            "a8b8"
+          ],
+          "score": -60.0,
+          "work": 436,
+          "extra": 76,
+          "cap_depth": 3,
+          "cap_move": "b4c6",
+          "cap_pass": true,
+          "moves": [
+            "b4c6",
+            "b4c6",
+            "b4c6"
+          ],
+          "times_us": [
+            3427,
+            5093,
+            2589
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b4c6",
+            "b6c6",
+            "a8b8",
+            "c6d7"
+          ],
+          "score": -60.0,
+          "work": 4453,
+          "extra": 1701,
+          "cap_depth": 3,
+          "cap_move": "b4c6",
+          "cap_pass": true,
+          "moves": [
+            "b4c6",
+            "b4c6",
+            "b4c6"
+          ],
+          "times_us": [
+            9740,
+            7421,
+            6927
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b4c6",
+            "h5h8",
+            "c6d8",
+            "h8d8",
+            "a8b8",
+            "d8b8"
+          ],
+          "score": -999994.0,
+          "work": 12206,
+          "extra": 3246,
+          "cap_depth": 3,
+          "cap_move": "b4c6",
+          "cap_pass": true,
+          "moves": [
+            "b4c6",
+            "b4c6",
+            "b4c6"
+          ],
+          "times_us": [
+            13181,
+            13681,
+            14119
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "net_2_white": {
+      "0": {
+        "3": {
+          "line": [
+            "b5d6",
+            "h4h5",
+            "d6e4"
+          ],
+          "score": 30.0,
+          "work": 282,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b5d6",
+          "cap_pass": true,
+          "moves": [
+            "b5d6",
+            "b5d6",
+            "b5d6"
+          ],
+          "times_us": [
+            2357,
+            5081,
+            2335
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b5d6",
+            "h4h2",
+            "d6e4",
+            "h2h1"
+          ],
+          "score": 20.0,
+          "work": 2045,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b5d6",
+          "cap_pass": true,
+          "moves": [
+            "b5d6",
+            "b5d6",
+            "b5d6"
+          ],
+          "times_us": [
+            4960,
+            3812,
+            3879
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b5d6",
+            "h4h5",
+            "d6e4",
+            "h5h1",
+            "e4d2"
+          ],
+          "score": 30.0,
+          "work": 5128,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b5d6",
+          "cap_pass": true,
+          "moves": [
+            "b5d6",
+            "b5d6",
+            "b5d6"
+          ],
+          "times_us": [
+            8432,
+            9659,
+            7005
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "b5d6",
+            "h4h5",
+            "d6e4"
+          ],
+          "score": 30.0,
+          "work": 284,
+          "extra": 2,
+          "cap_depth": 3,
+          "cap_move": "b5d6",
+          "cap_pass": true,
+          "moves": [
+            "b5d6",
+            "b5d6",
+            "b5d6"
+          ],
+          "times_us": [
+            2433,
+            4095,
+            5264
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b5d6",
+            "h4h2",
+            "d6e4",
+            "h2h1"
+          ],
+          "score": 20.0,
+          "work": 2047,
+          "extra": 3,
+          "cap_depth": 3,
+          "cap_move": "b5d6",
+          "cap_pass": true,
+          "moves": [
+            "b5d6",
+            "b5d6",
+            "b5d6"
+          ],
+          "times_us": [
+            3895,
+            7757,
+            4308
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b5d6",
+            "h4h5",
+            "d6e4",
+            "h5h1",
+            "e4d2"
+          ],
+          "score": 30.0,
+          "work": 5196,
+          "extra": 135,
+          "cap_depth": 3,
+          "cap_move": "b5d6",
+          "cap_pass": true,
+          "moves": [
+            "b5d6",
+            "b5d6",
+            "b5d6"
+          ],
+          "times_us": [
+            6824,
+            6857,
+            10510
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "b5d6",
+            "h4h5",
+            "d6e4"
+          ],
+          "score": 30.0,
+          "work": 818,
+          "extra": 535,
+          "cap_depth": 3,
+          "cap_move": "b5d6",
+          "cap_pass": true,
+          "moves": [
+            "b5d6",
+            "b5d6",
+            "b5d6"
+          ],
+          "times_us": [
+            2798,
+            4271,
+            2787
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b5d6",
+            "h4h2",
+            "d6e4",
+            "h2h1"
+          ],
+          "score": 20.0,
+          "work": 2827,
+          "extra": 810,
+          "cap_depth": 3,
+          "cap_move": "b5d6",
+          "cap_pass": true,
+          "moves": [
+            "b5d6",
+            "b5d6",
+            "b5d6"
+          ],
+          "times_us": [
+            4483,
+            4736,
+            4521
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b5d6",
+            "h4h5",
+            "d6e4",
+            "h5h6",
+            "e4f2"
+          ],
+          "score": 30.0,
+          "work": 9944,
+          "extra": 4936,
+          "cap_depth": 3,
+          "cap_move": "b5d6",
+          "cap_pass": true,
+          "moves": [
+            "b5d6",
+            "b5d6",
+            "b5d6"
+          ],
+          "times_us": [
+            10528,
+            10247,
+            10371
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "net_2_black": {
+      "0": {
+        "3": {
+          "line": [
+            "b4d3",
+            "b6c7",
+            "d3f4"
+          ],
+          "score": 30.0,
+          "work": 268,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b4d3",
+          "cap_pass": true,
+          "moves": [
+            "b4d3",
+            "b4d3",
+            "b4d3"
+          ],
+          "times_us": [
+            4017,
+            2320,
+            2462
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b4d3",
+            "b6a5",
+            "d3f4",
+            "h5h8"
+          ],
+          "score": 20.0,
+          "work": 1396,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b4d3",
+          "cap_pass": true,
+          "moves": [
+            "b4d3",
+            "b4d3",
+            "b4d3"
+          ],
+          "times_us": [
+            3670,
+            4263,
+            6046
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b4d3",
+            "b6c7",
+            "d3f4",
+            "h5h8",
+            "a8b8"
+          ],
+          "score": 30.0,
+          "work": 4198,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "b4d3",
+          "cap_pass": true,
+          "moves": [
+            "b4d3",
+            "b4d3",
+            "b4d3"
+          ],
+          "times_us": [
+            6698,
+            7295,
+            5751
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "b4d3",
+            "b6c7",
+            "d3f4"
+          ],
+          "score": 30.0,
+          "work": 272,
+          "extra": 4,
+          "cap_depth": 3,
+          "cap_move": "b4d3",
+          "cap_pass": true,
+          "moves": [
+            "b4d3",
+            "b4d3",
+            "b4d3"
+          ],
+          "times_us": [
+            2494,
+            6455,
+            2361
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b4d3",
+            "b6a5",
+            "d3f4",
+            "h5h8"
+          ],
+          "score": 20.0,
+          "work": 1400,
+          "extra": 4,
+          "cap_depth": 3,
+          "cap_move": "b4d3",
+          "cap_pass": true,
+          "moves": [
+            "b4d3",
+            "b4d3",
+            "b4d3"
+          ],
+          "times_us": [
+            3404,
+            3782,
+            3661
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b4d3",
+            "b6c7",
+            "d3f4",
+            "h5h8",
+            "a8b8"
+          ],
+          "score": 30.0,
+          "work": 4227,
+          "extra": 29,
+          "cap_depth": 3,
+          "cap_move": "b4d3",
+          "cap_pass": true,
+          "moves": [
+            "b4d3",
+            "b4d3",
+            "b4d3"
+          ],
+          "times_us": [
+            6933,
+            5865,
+            7894
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "b4d3",
+            "b6c7",
+            "d3f4"
+          ],
+          "score": 30.0,
+          "work": 473,
+          "extra": 205,
+          "cap_depth": 3,
+          "cap_move": "b4d3",
+          "cap_pass": true,
+          "moves": [
+            "b4d3",
+            "b4d3",
+            "b4d3"
+          ],
+          "times_us": [
+            3191,
+            2537,
+            5016
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "b4d3",
+            "b6a5",
+            "d3f4",
+            "h5h8"
+          ],
+          "score": 20.0,
+          "work": 1627,
+          "extra": 285,
+          "cap_depth": 3,
+          "cap_move": "b4d3",
+          "cap_pass": true,
+          "moves": [
+            "b4d3",
+            "b4d3",
+            "b4d3"
+          ],
+          "times_us": [
+            3870,
+            3649,
+            4134
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "b4d3",
+            "b6c7",
+            "d3f4",
+            "h5h6",
+            "a8b8",
+            "c7d8"
+          ],
+          "score": 30.0,
+          "work": 6899,
+          "extra": 2752,
+          "cap_depth": 3,
+          "cap_move": "b4d3",
+          "cap_pass": true,
+          "moves": [
+            "b4d3",
+            "b4d3",
+            "b4d3"
+          ],
+          "times_us": [
+            8790,
+            8061,
+            10775
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "blast_white": {
+      "0": {
+        "3": {
+          "line": [
+            "d2d3",
+            "h8g8",
+            "d3d4"
+          ],
+          "score": 10.0,
+          "work": 51,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "d2d3",
+          "cap_pass": false,
+          "moves": [
+            "d2d3",
+            "d2d3",
+            "d2d3"
+          ],
+          "times_us": [
+            2221,
+            2007,
+            1805
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a1a2",
+            "h8g8",
+            "a2a3",
+            "g8f8"
+          ],
+          "score": 10.0,
+          "work": 151,
+          "extra": 0,
+          "cap_depth": 4,
+          "cap_move": "a1a2",
+          "cap_pass": true,
+          "moves": [
+            "a1a2",
+            "a1a2",
+            "a1a2"
+          ],
+          "times_us": [
+            2013,
+            1991,
+            2097
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a1a2",
+            "h8g8",
+            "a2a3",
+            "g8f8",
+            "a3a4"
+          ],
+          "score": 10.0,
+          "work": 332,
+          "extra": 0,
+          "cap_depth": 5,
+          "cap_move": "a1a2",
+          "cap_pass": true,
+          "moves": [
+            "a1a2",
+            "a1a2",
+            "a1a2"
+          ],
+          "times_us": [
+            2348,
+            2448,
+            3675
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "d2d3",
+            "h8g8",
+            "d3d4"
+          ],
+          "score": 10.0,
+          "work": 51,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "d2d3",
+          "cap_pass": false,
+          "moves": [
+            "d2d3",
+            "d2d3",
+            "d2d3"
+          ],
+          "times_us": [
+            2659,
+            1699,
+            1835
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a1a2",
+            "h8g8",
+            "a2a3",
+            "g8f8"
+          ],
+          "score": 10.0,
+          "work": 151,
+          "extra": 0,
+          "cap_depth": 4,
+          "cap_move": "a1a2",
+          "cap_pass": true,
+          "moves": [
+            "a1a2",
+            "a1a2",
+            "a1a2"
+          ],
+          "times_us": [
+            2639,
+            1985,
+            2044
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a1a2",
+            "h8g8",
+            "a2a3",
+            "g8f8",
+            "a3a4"
+          ],
+          "score": 10.0,
+          "work": 332,
+          "extra": 0,
+          "cap_depth": 5,
+          "cap_move": "a1a2",
+          "cap_pass": true,
+          "moves": [
+            "a1a2",
+            "a1a2",
+            "a1a2"
+          ],
+          "times_us": [
+            2260,
+            2385,
+            2293
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "a1a2",
+            "h8g8",
+            "a2a3",
+            "g8f8"
+          ],
+          "score": 10.0,
+          "work": 114,
+          "extra": 59,
+          "cap_depth": 3,
+          "cap_move": "a1a2",
+          "cap_pass": true,
+          "moves": [
+            "a1a2",
+            "a1a2",
+            "a1a2"
+          ],
+          "times_us": [
+            2851,
+            1833,
+            2085
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a1a2",
+            "h8g8",
+            "a2a3",
+            "g8f8"
+          ],
+          "score": 10.0,
+          "work": 214,
+          "extra": 59,
+          "cap_depth": 4,
+          "cap_move": "a1a2",
+          "cap_pass": true,
+          "moves": [
+            "a1a2",
+            "a1a2",
+            "a1a2"
+          ],
+          "times_us": [
+            2356,
+            2153,
+            2137
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a1a2",
+            "h8g8",
+            "a2a3",
+            "g8f8",
+            "a3a4"
+          ],
+          "score": 10.0,
+          "work": 395,
+          "extra": 59,
+          "cap_depth": 5,
+          "cap_move": "a1a2",
+          "cap_pass": true,
+          "moves": [
+            "a1a2",
+            "a1a2",
+            "a1a2"
+          ],
+          "times_us": [
+            2371,
+            2739,
+            5093
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "blast_black": {
+      "0": {
+        "3": {
+          "line": [
+            "a8b8",
+            "h1g2",
+            "b8a8"
+          ],
+          "score": 10.0,
+          "work": 51,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "a8b8",
+            "a8b8",
+            "a8b8"
+          ],
+          "times_us": [
+            1742,
+            3029,
+            1757
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a8b8",
+            "h1g2",
+            "b8c8",
+            "g2f3"
+          ],
+          "score": 10.0,
+          "work": 149,
+          "extra": 0,
+          "cap_depth": 4,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "a8b8",
+            "a8b8",
+            "a8b8"
+          ],
+          "times_us": [
+            1943,
+            3037,
+            1937
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a8b8",
+            "h1g2",
+            "b8c8",
+            "g2f3",
+            "c8b8"
+          ],
+          "score": 10.0,
+          "work": 328,
+          "extra": 0,
+          "cap_depth": 5,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "a8b8",
+            "a8b8",
+            "a8b8"
+          ],
+          "times_us": [
+            2251,
+            2801,
+            2448
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "a8b8",
+            "h1g2",
+            "b8a8"
+          ],
+          "score": 10.0,
+          "work": 51,
+          "extra": 0,
+          "cap_depth": 3,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "a8b8",
+            "a8b8",
+            "a8b8"
+          ],
+          "times_us": [
+            1792,
+            1742,
+            1891
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a8b8",
+            "h1g2",
+            "b8c8",
+            "g2f3"
+          ],
+          "score": 10.0,
+          "work": 149,
+          "extra": 0,
+          "cap_depth": 4,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "a8b8",
+            "a8b8",
+            "a8b8"
+          ],
+          "times_us": [
+            2231,
+            1963,
+            1935
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a8b8",
+            "h1g2",
+            "b8c8",
+            "g2f3",
+            "c8b8"
+          ],
+          "score": 10.0,
+          "work": 328,
+          "extra": 0,
+          "cap_depth": 5,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "a8b8",
+            "a8b8",
+            "a8b8"
+          ],
+          "times_us": [
+            2323,
+            3342,
+            4896
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "a8b8",
+            "h1g2",
+            "b8c8",
+            "g2f3"
+          ],
+          "score": 10.0,
+          "work": 112,
+          "extra": 59,
+          "cap_depth": 3,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "a8b8",
+            "a8b8",
+            "a8b8"
+          ],
+          "times_us": [
+            1975,
+            1883,
+            1844
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a8b8",
+            "h1g2",
+            "b8c8",
+            "g2f3"
+          ],
+          "score": 10.0,
+          "work": 210,
+          "extra": 59,
+          "cap_depth": 4,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "a8b8",
+            "a8b8",
+            "a8b8"
+          ],
+          "times_us": [
+            2806,
+            2052,
+            3087
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a8b8",
+            "h1g2",
+            "b8c8",
+            "g2f3",
+            "c8b8"
+          ],
+          "score": 10.0,
+          "work": 389,
+          "extra": 59,
+          "cap_depth": 5,
+          "cap_move": "a8b8",
+          "cap_pass": true,
+          "moves": [
+            "a8b8",
+            "a8b8",
+            "a8b8"
+          ],
+          "times_us": [
+            2363,
+            2379,
+            4497
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "block_2_white": {
+      "0": {
+        "3": {
+          "line": [
+            "f5f3",
+            "b3a4",
+            "f3h1"
+          ],
+          "score": 140.0,
+          "work": 1182,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "f5f3",
+          "cap_pass": false,
+          "moves": [
+            "f5f3",
+            "f5f3",
+            "f5f3"
+          ],
+          "times_us": [
+            8793,
+            4536,
+            8705
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a1b2",
+            "b3a4",
+            "b2a3",
+            "a4a3",
+            "a3a4"
+          ],
+          "score": 999995.0,
+          "work": 4418,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "f5f3",
+          "cap_pass": false,
+          "moves": [
+            "a1b2",
+            "a1b2",
+            "a1b2"
+          ],
+          "times_us": [
+            10475,
+            10914,
+            8207
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a1b2",
+            "b3a4",
+            "b2a3",
+            "a4a3",
+            "a3a4"
+          ],
+          "score": 999995.0,
+          "work": 18200,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "f5f3",
+          "cap_pass": false,
+          "moves": [
+            "a1b2",
+            "a1b2",
+            "a1b2"
+          ],
+          "times_us": [
+            23937,
+            19504,
+            19415
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "f5f3",
+            "b3a4",
+            "f3h1"
+          ],
+          "score": 140.0,
+          "work": 1182,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "f5f3",
+          "cap_pass": false,
+          "moves": [
+            "f5f3",
+            "f5f3",
+            "f5f3"
+          ],
+          "times_us": [
+            4490,
+            4444,
+            5158
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a1b2",
+            "b3a4",
+            "b2a3",
+            "a4a3",
+            "a3a4"
+          ],
+          "score": 999995.0,
+          "work": 4418,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "f5f3",
+          "cap_pass": false,
+          "moves": [
+            "a1b2",
+            "a1b2",
+            "a1b2"
+          ],
+          "times_us": [
+            8264,
+            11772,
+            8894
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a1b2",
+            "b3a4",
+            "b2a3",
+            "a4a3",
+            "a3a4"
+          ],
+          "score": 999995.0,
+          "work": 18206,
+          "extra": 6,
+          "cap_depth": 2,
+          "cap_move": "f5f3",
+          "cap_pass": false,
+          "moves": [
+            "a1b2",
+            "a1b2",
+            "a1b2"
+          ],
+          "times_us": [
+            20644,
+            22879,
+            29775
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "a1b2",
+            "b3a4",
+            "b2a3",
+            "a4a5",
+            "f5a5"
+          ],
+          "score": 999995.0,
+          "work": 2179,
+          "extra": 822,
+          "cap_depth": 2,
+          "cap_move": "f5f3",
+          "cap_pass": false,
+          "moves": [
+            "a1b2",
+            "a1b2",
+            "a1b2"
+          ],
+          "times_us": [
+            5752,
+            9668,
+            5737
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a1b2",
+            "b3a4",
+            "b2a3",
+            "a4a3",
+            "a3a4"
+          ],
+          "score": 999995.0,
+          "work": 9471,
+          "extra": 4961,
+          "cap_depth": 2,
+          "cap_move": "f5f3",
+          "cap_pass": false,
+          "moves": [
+            "a1b2",
+            "a1b2",
+            "a1b2"
+          ],
+          "times_us": [
+            14937,
+            12690,
+            15719
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a1b2",
+            "b3a4",
+            "b2a3",
+            "a4a3",
+            "a3a4"
+          ],
+          "score": 999995.0,
+          "work": 43809,
+          "extra": 20841,
+          "cap_depth": 2,
+          "cap_move": "f5f3",
+          "cap_pass": false,
+          "moves": [
+            "a1b2",
+            "a1b2",
+            "a1b2"
+          ],
+          "times_us": [
+            48748,
+            49249,
+            45358
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "block_2_black": {
+      "0": {
+        "3": {
+          "line": [
+            "f4f6",
+            "b6c7",
+            "f6h8"
+          ],
+          "score": 140.0,
+          "work": 1378,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "f4f6",
+          "cap_pass": false,
+          "moves": [
+            "f4f6",
+            "f4f6",
+            "f4f6"
+          ],
+          "times_us": [
+            6749,
+            4767,
+            4880
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a8b7",
+            "b6a5",
+            "b7a6",
+            "a5a6",
+            "a6a5"
+          ],
+          "score": 999995.0,
+          "work": 5265,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "f4f6",
+          "cap_pass": false,
+          "moves": [
+            "a8b7",
+            "a8b7",
+            "a8b7"
+          ],
+          "times_us": [
+            11678,
+            11407,
+            8934
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a8b7",
+            "b6a5",
+            "b7a6",
+            "a5a6",
+            "a6a5"
+          ],
+          "score": 999995.0,
+          "work": 17382,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "f4f6",
+          "cap_pass": false,
+          "moves": [
+            "a8b7",
+            "a8b7",
+            "a8b7"
+          ],
+          "times_us": [
+            20144,
+            20303,
+            22010
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "f4f6",
+            "b6c7",
+            "f6h8"
+          ],
+          "score": 140.0,
+          "work": 1378,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "f4f6",
+          "cap_pass": false,
+          "moves": [
+            "f4f6",
+            "f4f6",
+            "f4f6"
+          ],
+          "times_us": [
+            4644,
+            5030,
+            8050
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a8b7",
+            "b6a5",
+            "b7a6",
+            "a5a6",
+            "a6a5"
+          ],
+          "score": 999995.0,
+          "work": 5265,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "f4f6",
+          "cap_pass": false,
+          "moves": [
+            "a8b7",
+            "a8b7",
+            "a8b7"
+          ],
+          "times_us": [
+            8934,
+            12412,
+            14060
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a8b7",
+            "b6a5",
+            "b7a6",
+            "a5a6",
+            "a6a5"
+          ],
+          "score": 999995.0,
+          "work": 17439,
+          "extra": 57,
+          "cap_depth": 2,
+          "cap_move": "f4f6",
+          "cap_pass": false,
+          "moves": [
+            "a8b7",
+            "a8b7",
+            "a8b7"
+          ],
+          "times_us": [
+            19959,
+            22383,
+            20168
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "a8b7",
+            "b6a5",
+            "b7a6",
+            "h8h7",
+            "a6a5"
+          ],
+          "score": 999995.0,
+          "work": 3687,
+          "extra": 2245,
+          "cap_depth": 2,
+          "cap_move": "f4f6",
+          "cap_pass": false,
+          "moves": [
+            "a8b7",
+            "a8b7",
+            "a8b7"
+          ],
+          "times_us": [
+            8554,
+            6588,
+            6665
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a8b7",
+            "b6a5",
+            "b7a6",
+            "a5a6",
+            "a6a5"
+          ],
+          "score": 999995.0,
+          "work": 12182,
+          "extra": 6955,
+          "cap_depth": 2,
+          "cap_move": "f4f6",
+          "cap_pass": false,
+          "moves": [
+            "a8b7",
+            "a8b7",
+            "a8b7"
+          ],
+          "times_us": [
+            15750,
+            19390,
+            17245
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a8b7",
+            "b6a5",
+            "b7a6",
+            "a5a6",
+            "a6a5"
+          ],
+          "score": 999995.0,
+          "work": 42967,
+          "extra": 23800,
+          "cap_depth": 2,
+          "cap_move": "f4f6",
+          "cap_pass": false,
+          "moves": [
+            "a8b7",
+            "a8b7",
+            "a8b7"
+          ],
+          "times_us": [
+            43212,
+            42900,
+            85376
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "sparse30": {
+      "0": {
+        "3": {
+          "line": [
+            "c1c5",
+            "e5d6",
+            "c5c6"
+          ],
+          "score": -70.0,
+          "work": 1281,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "c1c5",
+          "cap_pass": false,
+          "moves": [
+            "c1c5",
+            "c1c5",
+            "c1c5"
+          ],
+          "times_us": [
+            4082,
+            4115,
+            6604
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "g8f8",
+            "e5d6",
+            "f8e8",
+            "g4d7"
+          ],
+          "score": -90.0,
+          "work": 9881,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "c1c5",
+          "cap_pass": false,
+          "moves": [
+            "g8f8",
+            "g8f8",
+            "g8f8"
+          ],
+          "times_us": [
+            13127,
+            13615,
+            11304
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "c1c6",
+            "g4e6",
+            "g8f8",
+            "h3h8",
+            "f8g7"
+          ],
+          "score": -80.0,
+          "work": 45269,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "c1c5",
+          "cap_pass": false,
+          "moves": [
+            "c1c6",
+            "c1c6",
+            "c1c6"
+          ],
+          "times_us": [
+            43599,
+            43441,
+            43518
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "c1c5",
+            "e5d6",
+            "c5c6"
+          ],
+          "score": -70.0,
+          "work": 1274,
+          "extra": 4,
+          "cap_depth": 2,
+          "cap_move": "c1c5",
+          "cap_pass": false,
+          "moves": [
+            "c1c5",
+            "c1c5",
+            "c1c5"
+          ],
+          "times_us": [
+            4020,
+            4594,
+            4055
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "g8f8",
+            "e5d6",
+            "f8e8",
+            "g4d7"
+          ],
+          "score": -90.0,
+          "work": 9874,
+          "extra": 4,
+          "cap_depth": 2,
+          "cap_move": "c1c5",
+          "cap_pass": false,
+          "moves": [
+            "g8f8",
+            "g8f8",
+            "g8f8"
+          ],
+          "times_us": [
+            10666,
+            12186,
+            12135
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "c1c6",
+            "e5d5",
+            "c6c7",
+            "g4e6",
+            "g8f8"
+          ],
+          "score": -80.0,
+          "work": 41849,
+          "extra": 381,
+          "cap_depth": 2,
+          "cap_move": "c1c5",
+          "cap_pass": false,
+          "moves": [
+            "c1c6",
+            "c1c6",
+            "c1c6"
+          ],
+          "times_us": [
+            42809,
+            41641,
+            41053
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "c1c5",
+            "e5d6",
+            "c5c6"
+          ],
+          "score": -70.0,
+          "work": 1968,
+          "extra": 694,
+          "cap_depth": 2,
+          "cap_move": "c1c5",
+          "cap_pass": false,
+          "moves": [
+            "c1c5",
+            "c1c5",
+            "c1c5"
+          ],
+          "times_us": [
+            5707,
+            4498,
+            6459
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "c1c6",
+            "e5d6",
+            "c6d6",
+            "d6c6"
+          ],
+          "score": -80.0,
+          "work": 12685,
+          "extra": 6156,
+          "cap_depth": 2,
+          "cap_move": "c1c5",
+          "cap_pass": false,
+          "moves": [
+            "c1c6",
+            "c1c6",
+            "c1c6"
+          ],
+          "times_us": [
+            13365,
+            19027,
+            15723
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "c1c6",
+            "g4e6",
+            "g8f8",
+            "h3h8",
+            "f8g7"
+          ],
+          "score": -80.0,
+          "work": 64028,
+          "extra": 22642,
+          "cap_depth": 2,
+          "cap_move": "c1c5",
+          "cap_pass": false,
+          "moves": [
+            "c1c6",
+            "c1c6",
+            "c1c6"
+          ],
+          "times_us": [
+            59443,
+            53227,
+            65103
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    },
+    "sparse59": {
+      "0": {
+        "3": {
+          "line": [
+            "a2a5",
+            "e5d6",
+            "a5d5"
+          ],
+          "score": -70.0,
+          "work": 1257,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "a2a5",
+          "cap_pass": false,
+          "moves": [
+            "a2a5",
+            "a2a5",
+            "a2a5"
+          ],
+          "times_us": [
+            3691,
+            4241,
+            3692
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a2a5",
+            "d3d5",
+            "a5d5",
+            "e5d5"
+          ],
+          "score": -80.0,
+          "work": 9018,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "a2a5",
+          "cap_pass": false,
+          "moves": [
+            "a2a5",
+            "a2a5",
+            "a2a5"
+          ],
+          "times_us": [
+            12500,
+            10558,
+            10799
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a2a6",
+            "d3d5",
+            "h8g8",
+            "c8e7",
+            "g8f8"
+          ],
+          "score": -80.0,
+          "work": 83577,
+          "extra": 0,
+          "cap_depth": 2,
+          "cap_move": "a2a5",
+          "cap_pass": false,
+          "moves": [
+            "a2a6",
+            "a2a6",
+            "a2a6"
+          ],
+          "times_us": [
+            106771,
+            75029,
+            70144
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "4": {
+        "3": {
+          "line": [
+            "a2a5",
+            "e5d6",
+            "a5d5"
+          ],
+          "score": -70.0,
+          "work": 1242,
+          "extra": 5,
+          "cap_depth": 2,
+          "cap_move": "a2a5",
+          "cap_pass": false,
+          "moves": [
+            "a2a5",
+            "a2a5",
+            "a2a5"
+          ],
+          "times_us": [
+            9071,
+            5672,
+            3749
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a2a5",
+            "d3d5",
+            "a5d5",
+            "e5d5"
+          ],
+          "score": -80.0,
+          "work": 9003,
+          "extra": 5,
+          "cap_depth": 2,
+          "cap_move": "a2a5",
+          "cap_pass": false,
+          "moves": [
+            "a2a5",
+            "a2a5",
+            "a2a5"
+          ],
+          "times_us": [
+            12541,
+            9995,
+            10019
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a2a6",
+            "c8e7",
+            "h8g7",
+            "e7f5",
+            "g7f8"
+          ],
+          "score": -80.0,
+          "work": 67504,
+          "extra": 871,
+          "cap_depth": 2,
+          "cap_move": "a2a5",
+          "cap_pass": false,
+          "moves": [
+            "a2a6",
+            "a2a6",
+            "a2a6"
+          ],
+          "times_us": [
+            98257,
+            61877,
+            60224
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      },
+      "5": {
+        "3": {
+          "line": [
+            "a2a5",
+            "e5d6",
+            "a5d5"
+          ],
+          "score": -70.0,
+          "work": 1935,
+          "extra": 670,
+          "cap_depth": 2,
+          "cap_move": "a2a5",
+          "cap_pass": false,
+          "moves": [
+            "a2a5",
+            "a2a5",
+            "a2a5"
+          ],
+          "times_us": [
+            4139,
+            4412,
+            4197
+          ],
+          "passes": 0,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "4": {
+          "line": [
+            "a2a6",
+            "d3d6",
+            "a6d6",
+            "c8d6"
+          ],
+          "score": -80.0,
+          "work": 11612,
+          "extra": 4740,
+          "cap_depth": 2,
+          "cap_move": "a2a5",
+          "cap_pass": false,
+          "moves": [
+            "a2a6",
+            "a2a6",
+            "a2a6"
+          ],
+          "times_us": [
+            13575,
+            11798,
+            14982
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        },
+        "5": {
+          "line": [
+            "a2a6",
+            "d3d5",
+            "h8g8",
+            "c8e7",
+            "g8f8"
+          ],
+          "score": -80.0,
+          "work": 127737,
+          "extra": 46517,
+          "cap_depth": 2,
+          "cap_move": "a2a5",
+          "cap_pass": false,
+          "moves": [
+            "a2a6",
+            "a2a6",
+            "a2a6"
+          ],
+          "times_us": [
+            101422,
+            100002,
+            105009
+          ],
+          "passes": 3,
+          "overruns": 0,
+          "completed": 3,
+          "early": 0,
+          "stops": []
+        }
+      }
+    }
+  },
+  "m4": {
+    "answers": {
+      "cannon158.0.3": {
+        "answer": "a6c8",
+        "holds": true,
+        "forecast": 0
+      },
+      "cannon158.0.4": {
+        "answer": "a6c8",
+        "holds": true,
+        "forecast": 0
+      },
+      "cannon158.0.5": {
+        "answer": "a6c8",
+        "holds": true,
+        "forecast": 0
+      },
+      "cannon158.4.3": {
+        "answer": "a6c8",
+        "holds": true,
+        "forecast": 0
+      },
+      "cannon158.4.4": {
+        "answer": "a6c8",
+        "holds": true,
+        "forecast": 3
+      },
+      "cannon158.4.5": {
+        "answer": "a6c8",
+        "holds": true,
+        "forecast": 0
+      },
+      "cannon158.5.3": {
+        "answer": "a6c8",
+        "holds": true,
+        "forecast": 0
+      },
+      "cannon158.5.4": {
+        "answer": "a6c8",
+        "holds": true,
+        "forecast": 0
+      },
+      "cannon158.5.5": {
+        "answer": "a6c8",
+        "holds": true,
+        "forecast": 0
+      },
+      "promotion.0.3": {
+        "answer": "c7c8=queen",
+        "holds": true,
+        "forecast": 0
+      },
+      "promotion.0.4": {
+        "answer": "c7c8=queen",
+        "holds": true,
+        "forecast": 0
+      },
+      "promotion.0.5": {
+        "answer": "c7c8=queen",
+        "holds": true,
+        "forecast": 0
+      },
+      "promotion.4.3": {
+        "answer": "c7c8=queen",
+        "holds": true,
+        "forecast": 0
+      },
+      "promotion.4.4": {
+        "answer": "c7c8=queen",
+        "holds": true,
+        "forecast": 0
+      },
+      "promotion.4.5": {
+        "answer": "c7c8=queen",
+        "holds": true,
+        "forecast": 0
+      },
+      "promotion.5.3": {
+        "answer": "c7c8=queen",
+        "holds": true,
+        "forecast": 0
+      },
+      "promotion.5.4": {
+        "answer": "c7c8=queen",
+        "holds": true,
+        "forecast": 0
+      },
+      "promotion.5.5": {
+        "answer": "c7c8=queen",
+        "holds": true,
+        "forecast": 0
+      }
+    },
+    "shot": false,
+    "missing": [
+      "win44",
+      "quarterly100",
+      "wraith42"
+    ]
+  }
+}

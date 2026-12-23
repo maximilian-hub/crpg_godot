@@ -1,0 +1,63 @@
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -4,6 +4,8 @@
+ 
+ namespace dupre {
+ namespace {
++int pursuit_value(const Board &b, Side perspective);
++
+ int material(Type type) {
+     switch (type) {
+     case Type::rook: return 5;
+@@ -142,7 +144,7 @@
+ int evaluate(const Board &b, Side perspective, int ply) {
+     if (b.result == Result::draw) return 0;
+     if (b.result != Result::ongoing) return won(b.result,perspective) ? victory - ply : ply - victory;
+-    int total = 0;
++    int total = b.pursuit.count ? pursuit_value(b,perspective) : 0;
+     for (int i = 0; i < b.count; ++i) {
+         const Piece &p = b.pieces[i];
+         const int value = king(p.type) ? 50*p.hp - 10*attacked(b,p) : 10*material(p.type);
+@@ -201,6 +203,42 @@
+ std::uint64_t neighbors(std::uint64_t v) {
+     const auto across = v | ((v & 0xfefefefefefefefeULL) >> 1) | ((v & 0x7f7f7f7f7f7f7f7fULL) << 1);
+     return across | (across >> 8) | (across << 8);
++}
++
++// Estimate the cost of a lethal pursuit without making a terminal claim.
++// Expand the king's possible destinations on an empty board. Blockers,
++// stuns and contacts can only shrink this ordinary walking range.
++int pursuit_value(const Board &b, Side perspective) {
++    int value = 0;
++    for (int i = 0; i < b.pursuit.count; ++i) {
++        const auto &w = b.pursuit.shots[i];
++        const auto *k = b.find(w.target);
++        if (!k || k->hp != 1 || !king(k->type)) continue;
++        const bool defending = b.actor == k->side;
++        const auto next = b.turn + (defending && w.owner == Side::white);
++        const auto turns = (w.due > next ? w.due - next : 0) + defending;
++        // Skip routes whose range cannot be estimated with ordinary steps.
++        if (turns > 3 || (turns && (k->type == Type::arakne || k->grant_count ||
++            (!k->moved && k->at == square(k->side == Side::white ? 7 : 0,4))))) continue;
++        auto possible = std::uint64_t{1} << k->at;
++        for (unsigned j = 0; j < turns; ++j) possible = neighbors(possible);
++
++        // One activation can cross the entire connected chain of marks.
++        // A changed mark, a destroyed source or a replacement can still
++        // prevent the hit. Use one HP of evaluation, never a mate score.
++        auto danger = neighbors(std::uint64_t{1} << w.at);
++        if (possible & ~danger) {
++            std::uint64_t marks = 0;
++            for (Square s = 0; s < 64; ++s)
++                if (b.pursuit.marks[s]) marks |= std::uint64_t{1} << s;
++            while (const auto step = danger & marks) {
++                danger |= neighbors(step);
++                marks &= ~step;
++            }
++        }
++        if (!(possible & ~danger)) value += perspective == k->side ? -50 : 50;
++    }
++    return value;
+ }
+ 
+ bool connected(const Pursuit &p, Square at, Square target) {

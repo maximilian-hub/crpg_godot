@@ -48,6 +48,7 @@ class OfferedRoot extends Search:
 var distance := false
 var pv_first := false
 var sibling_first := false
+var royal_first := false
 var errors := []
 var observations := {}
 
@@ -56,6 +57,7 @@ func new_search() -> Search:
 	s.terminal_distance=distance
 	s.previous_line_first=pv_first
 	s.sibling_first=sibling_first
+	s.royal_first=royal_first
 	return s
 
 func _initialize() -> void:
@@ -252,9 +254,10 @@ func leaf_sample(s: ChessCoreState) -> Dictionary:
 func _run() -> void:
 	var args:=OS.get_cmdline_user_args()
 	var transitions:=false
-	while args.size()>0 and args[-1] in ["--distance","--pv-first","--profile-transitions","--sibling-first"]:
+	while args.size()>0 and args[-1] in ["--distance","--pv-first","--profile-transitions","--sibling-first","--royal-first"]:
 		if args[-1]=="--distance": distance=true
 		elif args[-1]=="--sibling-first": sibling_first=true
+		elif args[-1]=="--royal-first": royal_first=true
 		elif args[-1]=="--profile-transitions": transitions=true
 		else: pv_first=true
 		args.resize(args.size()-1)
@@ -437,6 +440,18 @@ func _run() -> void:
 							e.deadline=Time.get_ticks_usec()-1
 					result=engine.run(s)
 					check(result.depth==1 and result.status=="unverified_fallback" and result.line[0]!=prev.line[0] and result.vetoes.size()>0,"retain concrete lethal veto")
+					# Inject stream consumption on each edge separately. The
+					# same terminal must no longer discard a completed answer.
+					for edge in [1,2]:
+						var sampled:=new_search()
+						sampled.after_step=func(e,r):
+							if e.root_started.back()!=prev.line[0]: return
+							if (edge==1 and r.state.current_turn!=s.current_turn and not r.state.battle_over) or (edge==2 and r.state.battle_over):
+								r.state.random_states[&"lunacy"]=ClassicChessCore.seeded_random_state(17)
+							if r.state.battle_over and r.state.battle_result!=s.current_turn:
+								e.deadline=Time.get_ticks_usec()-1
+						var interrupted:=sampled.run(s)
+						check(interrupted.stop=="clock" and interrupted.status=="last_completed" and interrupted.line==prev.line,"no veto from sampled edge "+str(edge))
 				_:
 					quit(2)
 					return
@@ -448,5 +463,6 @@ func _run() -> void:
 	result["terminal_scoring"]="distance" if distance else "flat"
 	result["previous_line_first"]=pv_first
 	result["sibling_first"]=sibling_first
+	result["royal_first"]=royal_first
 	print("DEPTH ",JSON.stringify(result))
 	quit(0 if errors.is_empty() else 1)

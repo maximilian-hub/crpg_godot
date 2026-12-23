@@ -1,0 +1,265 @@
+--- a/judgment.hpp
++++ b/judgment.hpp
+@@ -16,6 +16,7 @@
+ bool attacks(const Board &b, const Piece &p, Square target);
+ int evaluate(const Board &b, Side perspective, int ply);
+ int priority(const Board &b, Action a);
++bool trades_down(const Piece &mover, const Piece &target);
+ std::vector<Ranked> rank(const Board &b, const Actions &legal);
+ const Piece *threatened(const Board &b);
+ bool candidate(const Board &b, Action action, const Piece &victim);
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -107,6 +107,10 @@
+     return total;
+ }
+ 
++bool trades_down(const Piece &mover, const Piece &target) {
++    return !king(mover.type) && !king(target.type) && material(mover.type) > material(target.type);
++}
++
+ int priority(const Board &b, Action a) {
+     const Piece *target = b.at(a.to);
+     if (target && target->side != a.side)
+--- a/search.hpp
++++ b/search.hpp
+@@ -8,10 +8,12 @@
+ namespace dupre {
+ using Clock = std::chrono::steady_clock;
+ constexpr int max_depth = 5;
++constexpr int max_exchange = 2;
+ using Total = std::int64_t;
+ struct Limits {
+     bool witness = true;
+     bool exact_roots = false; // CLI diagnostic only
++    int exchange = 0; // 1/2 recaptures, 3 all targets, 4 trades down, 5 danger only
+     int depth = 3, work = -1;
+     Clock::time_point deadline = Clock::time_point::max();
+     const std::atomic<bool> *cancel = nullptr;
+@@ -23,10 +25,10 @@
+     bool operator==(const Plan &p) const { return action == p.action && promotion == p.promotion; }
+ };
+ 
+-// The extra entry can only be a resolved terminal witness.
++// Selective replies and the last win check never increase completed depth.
+ struct Line {
+     int score{};
+-    std::array<Plan,max_depth+1> moves{};
++    std::array<Plan,max_depth+max_exchange+1> moves{};
+     int count{};
+     void prepend(Plan plan);
+ };
+@@ -42,6 +44,9 @@
+ struct Pair { int depth, completed; Row prior, alternative; };
+ struct Veto { Plan root, reply; };
+ struct Extension { Total tested{}, lists{}, resolutions{}, wins{}, nonwins{}, pending{}, skipped{}; };
++struct Exchange {
++    Total work{}, choices{}, expanded{}, forced{}, captures{}, other{}, probes{}, declined{};
++};
+ enum class Stop { none, work, clock, cancelled, unsupported };
+ enum class Selection { completed, last, fallback, refuted, partial };
+ enum class Verification { none, won, rejected };
+@@ -52,6 +57,7 @@
+     Verification verification{};
+     Counts counts;
+     Extension extension;
++    Exchange exchange;
+     Total prompts{}, choices{}, pruned{}, policy_choices{};
+     Total assumed[2][2]{}; // by owner, then promotion or Raise Dead
+     std::vector<Iteration> iterations;
+--- a/search.cpp
++++ b/search.cpp
+@@ -33,6 +33,7 @@
+     Limits limits;
+     Search out{};
+     Actions legal{};
++    bool extending = false;
+ 
+     void poll() const {
+         if (limits.cancel && limits.cancel->load(std::memory_order_relaxed)) throw Stop::cancelled;
+@@ -46,6 +47,10 @@
+         poll();
+         if (limits.work >= 0 && out.counts.resolutions >= limits.work) throw Stop::work;
+         ++out.counts.resolutions;
++        if (extending) {
++            ++out.exchange.work;
++            if (cmd.answer != Prompt::none) ++out.exchange.choices;
++        }
+         if (cmd.answer != Prompt::none) ++out.choices;
+         Step step = resolve(b,cmd,ids);
+         if ((step.status != Status::completed && step.status != Status::pending) ||
+@@ -98,9 +103,111 @@
+         return false;
+     }
+ 
++    // Only for already generated legal routes. An en passant victim is
++    // beside the pawn. Skitter can land back on the mover's own square.
++    static const Piece *victim(const Board &b, Action a) {
++        if (a.kind != Kind::move) return nullptr;
++        const Piece *p = b.at(a.to);
++        if (p) return p->side == b.actor ? nullptr : p;
++        if (b.at(a.from)->type == Type::pawn && col(a.from) != col(a.to))
++            return b.at(square(row(a.from),col(a.to)));
++        return nullptr;
++    }
++
++    static Square contested(const Board &b, Action a, const Board &next) {
++        if (next.actor == b.actor) return absent;
++        const Piece *p = victim(b,a), *mover = next.at(a.to);
++        if (!p || !mover || mover->side != b.actor || next.find(p->id)) return absent;
++        const bool promoted = b.at(a.from)->type == Type::pawn &&
++                              row(a.to) == (b.actor == Side::white ? 0 : 7);
++        return mover->id == a.id || promoted ? a.to : absent;
++    }
++
++    bool tactical(const Board &b, Action a, Square target) const {
++        if (limits.exchange == 5) return false;
++        if (limits.exchange == 3) {
++            if (a.kind == Kind::ability) return b.at(a.from)->type == Type::arakne;
++            return victim(b,a) != nullptr;
++        }
++        if (a.to != target) return false;
++        const Piece *p = victim(b,a);
++        return p && p->hp <= b.at(a.from)->power;
++    }
++
++    // Declining the exchange is an evaluation, never a synthetic pass.
++    // Require a real quiet alternative with equal static value, no pending
++    // choice or forced pass, and no exposed king after the turn changes.
++    bool can_decline(const Board &b, const Actions &moves, int score, int ply) {
++        for (Action a : moves) {
++            if (a.kind != Kind::move || victim(b,a)) continue;
++            Step next = apply(b,Command{a});
++            ++out.exchange.probes;
++            const Board &s = next.state;
++            if (next.status == Status::completed && s.result == Result::ongoing &&
++                s.actor != b.actor && s.turn == b.turn + (b.actor == Side::black) &&
++                s.mortar_count == b.mortar_count && !threatened(s) &&
++                evaluate(s,root.actor,ply+1) == score) return true;
++        }
++        return false;
++    }
++
++    static bool urgent(const Board &b) {
++        Board enemy = b;
++        enemy.actor = b.actor == Side::white ? Side::black : Side::white;
++        if (threatened(enemy)) return true;
++        for (int i = 0; i < b.mortar_count; ++i)
++            if (b.mortars[i].owner == enemy.actor &&
++                b.mortars[i].landing <= b.turn + (b.actor == Side::black)) return true;
++        return false;
++    }
++
++    Line exchange(const Board &b, Square target, int remaining, int ply, Window w, Plan first) {
++        w.maximize = b.actor == root.actor;
++        ++out.counts.nodes;
++        // The usual static window shortcut is unsound when the defender
++        // must act. Check for a real immediate kill before deciding to stop.
++        Line base = frontier(b,Window{-infinity,infinity,w.maximize},ply);
++        auto leaf = [&]() { ++out.counts.leaves; return base; };
++        if (base.count) return leaf();
++        bool forced = limits.exchange == 5 || urgent(b);
++        Actions moves;
++        generate(b,moves);
++        if (moves.empty()) throw Stop::unsupported;
++        if (!forced && std::none_of(moves.begin(),moves.end(),
++            [&](Action a) { return tactical(b,a,target); })) return leaf();
++        auto &q = out.exchange;
++        ++q.expanded;
++        if (!forced) forced = !can_decline(b,moves,base.score,ply);
++        Line best;
++        if (forced) ++q.forced;
++        else {
++            best = base;
++            if (w.maximize) w.lo = std::max(w.lo,best.score);
++            else w.hi = std::min(w.hi,best.score);
++            if (w.lo >= w.hi) return leaf();
++        }
++        for (Action a : moves) {
++            if (tactical(b,a,target)) ++q.captures;
++            else if (forced) ++q.other;
++            else continue;
++            Line child = explore(b,a,1,ply,w,first,remaining-1);
++            // A zero-length line can be the incumbent here.
++            if ((forced && !best.count) ||
++                (w.maximize ? child.score > best.score : child.score < best.score)) best = child;
++            if (w.maximize) w.lo = std::max(w.lo,best.score);
++            else w.hi = std::min(w.hi,best.score);
++            if (w.lo >= w.hi) {
++                ++out.counts.cutoffs;
++                break;
++            }
++        }
++        if (!best.count) ++q.declined;
++        return best;
++    }
++
+     // Branch the moving pawn's own promotion inside this primary. Other
+     // prompts are conditional on the existing policy, even for the opponent.
+-    Line explore(const Board &b, Action a, int left, int ply, Window w, Plan first) {
++    Line explore(const Board &b, Action a, int left, int ply, Window w, Plan first, int remaining = -1) {
+         const Step step = apply(b,Command{a});
+         const auto &c = step.state.choice;
+         const bool branch = c.kind == Prompt::promotion && c.caller == a.id && c.owner == b.actor;
+@@ -123,7 +230,22 @@
+             if (ply == 1 && !w.maximize && won(settled->result,b.actor) && !refuted(first))
+                 out.vetoes.push_back({first,plan});
+             poll();
+-            Line child = visit(*settled,left-1,ply+1,w,ply == 0 ? plan : first);
++            const int budget = remaining < 0 ? std::min(limits.exchange,max_exchange) : remaining;
++            const bool eligible = budget && left == 1 && ply >= 2 && settled->result == Result::ongoing;
++            const Square target = eligible ? contested(b,a,*settled) : absent;
++            Line child;
++            // Only filter the initiating capture. Its defender can recapture
++            // with a cheaper piece and the mover can still answer that trade.
++            const bool contested_move = target != absent &&
++                (limits.exchange != 4 || remaining >= 0 || trades_down(*b.at(a.from),*victim(b,a)));
++            const bool extend = limits.exchange == 5 ? eligible && urgent(*settled) :
++                                eligible && (contested_move || limits.exchange == 3);
++            if (extend) {
++                const bool prior = extending;
++                extending = true;
++                child = exchange(*settled,target,budget,ply+1,w,first);
++                extending = prior;
++            } else child = visit(*settled,left-1,ply+1,w,ply == 0 ? plan : first);
+             child.prepend(plan);
+             if (w.update(best,child)) {
+                 out.pruned += n - i - 1;
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -117,6 +117,11 @@
+         cJSON_AddItemToObject(dst,"promotion_work",record({{"prompts",number(r.prompts)},
+             {"choices",number(r.choices)},{"pruned",number(r.pruned)}}));
+         const auto &e = r.extension;
++        const auto &q = r.exchange;
++        if (q.work) cJSON_AddItemToObject(dst,"exchange",record({
++            {"work",number(q.work)},{"choices",number(q.choices)},{"expanded",number(q.expanded)},
++            {"forced",number(q.forced)},{"captures",number(q.captures)},{"other",number(q.other)},
++            {"probes",number(q.probes)},{"declined",number(q.declined)}}));
+         cJSON_AddNumberToObject(dst,"skipped",e.skipped);
+         cJSON_AddItemToObject(dst,"extension",record({{"tested",number(e.tested)},{"lists",number(e.lists)},
+             {"resolutions",number(e.resolutions)},{"wins",number(e.wins)},{"nonwins",number(e.nonwins)},
+@@ -131,18 +136,21 @@
+     const auto input = parse(bytes);
+     const auto v = input.get();
+     const auto exact = cJSON_GetObjectItemCaseSensitive(v,"exact");
+-    if (!cJSON_IsObject(v) || cJSON_GetArraySize(v) != (exact ? 6 : 5) ||
++    const auto exchange = cJSON_GetObjectItemCaseSensitive(v,"exchange");
++    if (!cJSON_IsObject(v) || cJSON_GetArraySize(v) != 5 + bool(exact) + bool(exchange) ||
+         (exact && (!tables || !cJSON_IsBool(exact))) || !cJSON_IsBool(field(v,"witness")))
+         throw std::invalid_argument("request");
+     Limits limits;
+     limits.depth = limit(v,"depth",1,max_depth);
+     limits.witness = cJSON_IsTrue(field(v,"witness"));
++    if (exchange) limits.exchange = limit(v,"exchange",0,5);
++    if (limits.exchange && !limits.witness) throw std::invalid_argument("missing win check");
+     limits.exact_roots = exact && cJSON_IsTrue(exact);
+     limits.work = limit(v,"work",-1,1000000000);
+     const int ms = limit(v,"ms",-1,3600000);
+     if (ms >= 0) limits.deadline = start + std::chrono::milliseconds(ms);
+     auto s = decode(field(v,"position"),false);
+-    const auto ids = reserve_ids(s,8*(max_depth+1));
++    const auto ids = reserve_ids(s,8*(max_depth+max_exchange+1));
+     const auto r = search(s.board,ids,limits);
+     if (r.stop == Stop::unsupported || r.stop == Stop::cancelled || !r.selected.count ||
+         !legal(s.board,r.selected.moves[0].action)) throw std::invalid_argument("no decision");

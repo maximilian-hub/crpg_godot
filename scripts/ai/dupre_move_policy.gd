@@ -68,9 +68,13 @@ func _init(p_player: ChessCpuPlayer, p_previous_own_action: Dictionary = {}, p_t
 		_endgame_analysis = EndgamePolicy.middlegame_analysis()
 
 
+static func is_immediate_win(cpu: ChessCpuPlayer, action: ChessPrimaryAction) -> bool:
+	return not ArcherKingAiLayer.is_draw(cpu.model, action) and cpu._is_immediate_win(action)
+
+
 func score(action: ChessPrimaryAction) -> float:
 	var total_started := Time.get_ticks_usec() if detailed_metrics_enabled else 0
-	if player._is_immediate_win(action):
+	if is_immediate_win(player, action):
 		_record_component(&"score_total", total_started, action)
 		return 10000.0
 	var component_started := Time.get_ticks_usec() if detailed_metrics_enabled else 0
@@ -185,7 +189,7 @@ func _layer_tolerates_king_pressure(action: ChessPrimaryAction) -> bool:
 ## checkpoints. score() then consumes exactly the same memoized values as its
 ## synchronous callers, preserving policy semantics.
 func prepare_action_cooperatively(action: ChessPrimaryAction, cooperate: Callable) -> void:
-	if player._is_immediate_win(action):
+	if is_immediate_win(player, action):
 		return
 	var started := Time.get_ticks_usec() if detailed_metrics_enabled else 0
 	var projected := projected_map(action)
@@ -531,8 +535,7 @@ func projected_map(action: ChessPrimaryAction) -> DupreTacticalMap:
 	if not _projected_maps.has(key):
 		# A ranged Archer target is a Draw commitment: neither piece moves and
 		# no material is removed until a later authoritative turn entry.
-		var target: ModelPiece = model.board[action.target.x][action.target.y] if action.kind == ChessPrimaryAction.Kind.MOVE else null
-		if action.piece is ArcherKing and target != null and target.color != action.piece.color:
+		if ArcherKingAiLayer.is_draw(model, action):
 			_projected_maps[key] = tactical_map.project(tactical_map.occupancy)
 		else:
 			# A finishing Leviathan contact against a durable non-king also

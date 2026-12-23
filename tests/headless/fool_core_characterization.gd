@@ -90,9 +90,33 @@ func _ready() -> void:
 	hit = state(mirror)
 	check(ClassicChessCore.resolve_action(hit, moves(hit)[0]).state.victory_reason == "immobilized", "blocked mirror side loses")
 	await _special_kings()
+	await _reply_budget()
 	await _sandbox(pos, routes[0], end.state)
 	print("FOOL CHARACTERIZATION: ", "PASS" if failures.is_empty() else failures, " (", checks, " checks)")
 	get_tree().quit(0 if failures.is_empty() else 1)
+
+
+func _reply_budget() -> void:
+	var model := ChessBoardModel.new()
+	model.startup_mode = ChessBoardModel.StartupMode.EMPTY
+	add_child(model)
+	check(model.load_position(fixture()), "load a nonterminal Fool reply position")
+	var cpu := ChessCpuPlayer.new()
+	cpu.model = model
+	add_child(cpu)
+	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, "white")
+	cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
+	var brain := cpu.brain as DupreAiBrain
+	brain.think_budget_msec = -1
+	for cap in [0, 1, -1]:
+		brain.max_reply_leaves = cap
+		var thought = await cpu.think()
+		var p: Dictionary = thought.search_profile
+		check(p.evaluated_reply_count == p.work_units_started and
+			(p.work_units_started > 1 if cap < 0 else p.work_units_started == cap),
+			"Fool enforces the reply limit before simulation at %d" % cap)
+	cpu.free()
+	model.free()
 
 
 func _special_kings() -> void:

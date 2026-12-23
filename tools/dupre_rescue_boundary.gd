@@ -14,8 +14,8 @@ class BoundaryBrain extends "res://tools/dupre_deadline_probe.gd":
 				and (stop_nodes < 0 or int(last_profile.quiescence_node_count) >= stop_nodes)):
 			if stop_kind in ["clock", "both"]: think_budget_msec = 0
 			if stop_kind in ["work", "both"]:
-				# Trip the reply cap too, so the outer search stops at this same checkpoint.
-				max_reply_leaves = stop_replies
+				# The in-flight reply already owns its unit at this checkpoint.
+				max_reply_leaves = int(last_profile.work_units_started)
 		return super._budget_exhausted()
 
 	func _evaluate_core_record_reply(record: Dictionary, reply: Dictionary) -> Dictionary:
@@ -76,7 +76,7 @@ func _run() -> void:
 		var phase_labels := phases.filter(func(s): return s not in [&"suspend",&"resume"])
 		var digest := "\n".join(PackedStringArray(phase_labels)).sha256_text()
 		var log_row := {"limits":limits,"action":thought.to_dictionary().selected,"roots":paired_roots,
-			"attempted":p.evaluated_reply_count,"covered":p.covered_reply_count,"extensions":p.quiescence_node_count,
+			"work":p.work_units_started,"attempted":p.evaluated_reply_count,"covered":p.covered_reply_count,"extensions":p.quiescence_node_count,
 			"phase_count":phase_labels.size(),"phase_digest":digest}
 		print("BOUNDARY ", JSON.stringify(log_row))
 		var failed: bool = limits[2] == "invalid"
@@ -91,6 +91,7 @@ func _run() -> void:
 					or selected[0].get("avoided_collateral", {}).get("net_loss") != 9))):
 			failures.append(limits)
 		if (p.covered_reply_count != limits[0] or p.evaluated_reply_count != limits[0] + int(interrupted)
+				or p.work_units_started != p.evaluated_reply_count + p.quiescence_node_count + int(failed)
 				or rescue.status != ("invalid" if failed else ("incomplete" if interrupted else "screening"))
 				or rescue.covered != (4 if limits[0] == 37 else 3) or hit.covered != 3
 				or hit.collateral[0].witness.get("net_loss") != 9 or rescue.collateral[0].unsafe

@@ -1,0 +1,2388 @@
+{
+  "protocol": {
+    "sources": {
+      "tools/run_dupre_native_coverage.py": "e6b4d25b50441a221e67ce11a66dcf6b382fe8cf42efa8f067cd94f9022195a7",
+      "tools/dupre_native_coverage.py": "7bc8ed141947d23e449d4008061c515c1816c88e3dabac31bdf899765e73ec7d",
+      "tools/time_dupre_native_depth.py": "4543043a79ef811a2550621067408a42c0794d60e8ecffdddb14eed09be1292d",
+      "tools/run_dupre_native_generator.py": "21041fcb7056bbbb809289bc7a8a57abb254140ef3bcad785b031e631cb250b2",
+      "tools/run_dupre_native_settlement.py": "7fb72d24887c40be3dd4c3a7507cab1dc2c851b90e04f6b1476281661c04e89e",
+      "tools/dupre_native/generator.cpp": "c0caca1a1286ace318262d7a8180f56f9a1be2baa17c67c0ba2ecfce8c345f29",
+      "tools/dupre_native/replay.cpp": "fe6eadd398a18cf0483f258c0d791f7ffc1df172e0f9991a470df91b16ae3bab",
+      "tools/dupre_native/depth/checks.json": "c285e0d6119e4aef8b21bef3b8908bc0b731eea499b29f024941a20b7f0cd1fa",
+      "tools/dupre_supplement_v1.lock.json": "b57f39cace3a6b06a0c9da283c798826323490301ff8c1f7e1ef77d57a25930a",
+      "tools/dupre_native/coverage/arakne.patch": "f74762067f9a7a33dbb01a8f23c4005c0485af8a78d24e8269947102430cee3b",
+      "tools/dupre_native/coverage/openings.gd": "2d57a694e797ef517c45ac4b9a8b77fb1bd6113fb821c43ae5a93c2e25eaedb8",
+      "tools/dupre_native/coverage/inventory.gd": "f056072384a05b9b25b9454ee00e58ffdf7fb275557fd9a5e0ba3d9544c142fc",
+      "tools/dupre_native/coverage/branches.gd": "9cf66721f94e2dd58fc5bd449b12ba101e62e9d3647151eefa1f9f6609922afd"
+    },
+    "controls": "1cd19e690d4ddbd0194f2de3f8c8da8b2cd6047fd166675b3749f7693e92a70b",
+    "depth": [
+      3,
+      4,
+      5
+    ],
+    "work": 840,
+    "witness": true,
+    "book": false,
+    "seed": 90210
+  },
+  "inventory": {
+    "grant27": {
+      "public": "5bc9fd4852eac7b629fd9735f15ca31a7ada4198132e25887a9a628f3e8777bb",
+      "actor": "white",
+      "units": [
+        "bishop",
+        "knight",
+        "pawn",
+        "quarterly_initiative_king",
+        "queen",
+        "rook",
+        "slime_king"
+      ],
+      "extra": [
+        {
+          "type": "slime_king",
+          "color": "black",
+          "coordinate": [
+            0,
+            4
+          ],
+          "custom": {
+            "engulf_turns_remaining": 0,
+            "engulfed_piece": {}
+          },
+          "granted_movement_types": [],
+          "stunned": false,
+          "stun_timer": 0
+        },
+        {
+          "type": "pawn",
+          "color": "white",
+          "coordinate": [
+            6,
+            6
+          ],
+          "custom": {},
+          "granted_movement_types": [
+            "bishop"
+          ],
+          "stunned": false,
+          "stun_timer": 0
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 47,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 47,
+        "action_started": 47,
+        "piece_captured": 4,
+        "piece_destroyed": 4,
+        "piece_landed": 47,
+        "piece_moved": 43,
+        "turn_changed": 47
+      },
+      "prompts": {},
+      "changed_streams": {},
+      "rejection": "unsupported piece"
+    },
+    "wraith43": {
+      "public": "15b43069db9bc174650390923ae08bbbaee90784842183070f7a14cc17070e01",
+      "actor": "white",
+      "units": [
+        "arakne_king",
+        "bishop",
+        "knight",
+        "pawn",
+        "queen",
+        "rook",
+        "wraith_king"
+      ],
+      "extra": [],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [
+        {
+          "coordinate": [
+            1,
+            3
+          ],
+          "custom": {
+            "next_move_turn": 23
+          },
+          "id": "entity_36",
+          "owner_color": "white",
+          "source_piece_id": "piece_34",
+          "target_piece_id": "piece_33",
+          "type": "wraith"
+        }
+      ],
+      "tiles": {
+        "cursed_mark": 7
+      },
+      "legal": 49,
+      "abilities": 8,
+      "paths": 0,
+      "events": {
+        "ability_committed": 8,
+        "action_finished": 49,
+        "action_started": 49,
+        "autonomous_entity_added": 8,
+        "cooldown_ready": 8,
+        "piece_captured": 4,
+        "piece_destroyed": 4,
+        "piece_landed": 43,
+        "piece_moved": 35,
+        "pieces_castled": 2,
+        "tile_effect_added": 4,
+        "turn_changed": 49
+      },
+      "prompts": {},
+      "changed_streams": {},
+      "rejection": "unsupported tile effects"
+    },
+    "debate33": {
+      "public": "b90d7abfef04491d822e4e0e234ac0dff7e387d3f5fab07e4cefce0039b9ff66",
+      "actor": "white",
+      "units": [
+        "bishop",
+        "knight",
+        "pawn",
+        "quarterly_initiative_king",
+        "queen",
+        "rhetorician_king",
+        "rook"
+      ],
+      "extra": [
+        {
+          "type": "pawn",
+          "color": "black",
+          "coordinate": [
+            1,
+            2
+          ],
+          "custom": {},
+          "granted_movement_types": [
+            "bishop"
+          ],
+          "stunned": false,
+          "stun_timer": 0
+        },
+        {
+          "type": "bishop",
+          "color": "black",
+          "coordinate": [
+            4,
+            0
+          ],
+          "custom": {},
+          "granted_movement_types": [
+            "rook"
+          ],
+          "stunned": false,
+          "stun_timer": 0
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 3
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 31,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 31,
+        "action_started": 31,
+        "cooldown_changed": 31,
+        "piece_captured": 1,
+        "piece_destroyed": 1,
+        "piece_landed": 31,
+        "piece_moved": 30,
+        "turn_changed": 31
+      },
+      "prompts": {},
+      "changed_streams": {},
+      "rejection": "unsupported lunacy"
+    },
+    "giant22": {
+      "public": "872c7e0a0c4bdc85394cad5308fb676c6763563d196fe36de78f5f80aea19dd8",
+      "actor": "black",
+      "units": [
+        "bishop",
+        "bone_pawn",
+        "knight",
+        "leviathan_king",
+        "necromancer_king",
+        "pawn",
+        "queen",
+        "rook"
+      ],
+      "extra": [],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 22,
+      "abilities": 7,
+      "paths": 0,
+      "events": {
+        "ability_committed": 7,
+        "action_finished": 22,
+        "action_started": 22,
+        "autonomous_entity_added": 7,
+        "cooldown_scheduled": 7,
+        "leviathan_step": 1,
+        "piece_captured": 1,
+        "piece_damaged": 1,
+        "piece_destroyed": 2,
+        "piece_landed": 15,
+        "piece_moved": 14,
+        "turn_changed": 22
+      },
+      "prompts": {},
+      "changed_streams": {},
+      "rejection": "unsupported piece"
+    },
+    "slime27": {
+      "public": "1eae1fef87db9ab350e7362abb10fa3e5900336521b1afe77c96f12b398c0c72",
+      "actor": "black",
+      "units": [
+        "arakne_king",
+        "bishop",
+        "knight",
+        "pawn",
+        "queen",
+        "rook",
+        "slime_king"
+      ],
+      "extra": [
+        {
+          "type": "slime_king",
+          "color": "black",
+          "coordinate": [
+            0,
+            4
+          ],
+          "custom": {
+            "engulf_turns_remaining": 0,
+            "engulfed_piece": {}
+          },
+          "granted_movement_types": [],
+          "stunned": false,
+          "stun_timer": 0
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 51,
+      "abilities": 1,
+      "paths": 0,
+      "events": {
+        "ability_committed": 1,
+        "action_finished": 51,
+        "action_started": 51,
+        "cooldown_scheduled": 1,
+        "engulf_timer_changed": 1,
+        "piece_captured": 5,
+        "piece_destroyed": 5,
+        "piece_engulfed": 1,
+        "piece_landed": 52,
+        "piece_moved": 43,
+        "pieces_castled": 2,
+        "turn_changed": 51
+      },
+      "prompts": {},
+      "changed_streams": {},
+      "rejection": "unsupported piece"
+    },
+    "bones24": {
+      "public": "5fc2ec0fc12e5a0c37b7be67d1832b2fdd522aeebf815b7415b7b81d34df6efc",
+      "actor": "black",
+      "units": [
+        "arakne_king",
+        "bishop",
+        "bone_pawn",
+        "knight",
+        "necromancer_king",
+        "pawn",
+        "queen",
+        "rook"
+      ],
+      "extra": [],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 33,
+      "abilities": 6,
+      "paths": 0,
+      "events": {
+        "ability_committed": 6,
+        "action_finished": 33,
+        "action_started": 33,
+        "cooldown_scheduled": 6,
+        "piece_landed": 27,
+        "piece_moved": 27,
+        "piece_summoned": 6,
+        "turn_changed": 33
+      },
+      "prompts": {},
+      "changed_streams": {}
+    },
+    "charge48": {
+      "public": "a523be0c46407f6b6406d9a0557b25a3166e117b9c78d37132fa193234c43c38",
+      "actor": "black",
+      "units": [
+        "bishop",
+        "knight",
+        "minotaur_king",
+        "pawn",
+        "quarterly_initiative_king",
+        "queen",
+        "rook"
+      ],
+      "extra": [
+        {
+          "type": "queen",
+          "color": "white",
+          "coordinate": [
+            1,
+            5
+          ],
+          "custom": {},
+          "granted_movement_types": [
+            "knight"
+          ],
+          "stunned": false,
+          "stun_timer": 0
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 22,
+      "abilities": 1,
+      "paths": 0,
+      "events": {
+        "ability_committed": 1,
+        "action_finished": 22,
+        "action_started": 22,
+        "cooldown_scheduled": 1,
+        "piece_captured": 3,
+        "piece_destroyed": 3,
+        "piece_landed": 22,
+        "piece_moved": 19,
+        "turn_changed": 22
+      },
+      "prompts": {},
+      "changed_streams": {},
+      "rejection": "unsupported piece"
+    },
+    "fork14": {
+      "public": "04b17fd8a4451a3d1c8f453a15d232dfe1eddd56f2b86862bb679031f06a1a3f",
+      "actor": "black",
+      "units": [
+        "bishop",
+        "knight",
+        "pawn",
+        "quarterly_initiative_king",
+        "queen",
+        "rook",
+        "wraith_king"
+      ],
+      "extra": [
+        {
+          "type": "pawn",
+          "color": "white",
+          "coordinate": [
+            6,
+            1
+          ],
+          "custom": {},
+          "granted_movement_types": [
+            "rook"
+          ],
+          "stunned": false,
+          "stun_timer": 0
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [
+        {
+          "coordinate": [
+            1,
+            4
+          ],
+          "custom": {
+            "next_move_turn": 7
+          },
+          "id": "entity_35",
+          "owner_color": "black",
+          "source_piece_id": "piece_34",
+          "target_piece_id": "piece_33",
+          "type": "wraith"
+        }
+      ],
+      "tiles": {},
+      "legal": 50,
+      "abilities": 15,
+      "paths": 0,
+      "events": {
+        "ability_committed": 15,
+        "action_finished": 50,
+        "action_started": 50,
+        "autonomous_entity_added": 15,
+        "cooldown_ready": 65,
+        "piece_captured": 4,
+        "piece_destroyed": 4,
+        "piece_landed": 35,
+        "piece_moved": 31,
+        "tile_effect_added": 4,
+        "turn_changed": 50
+      },
+      "prompts": {},
+      "changed_streams": {},
+      "rejection": "unsupported piece"
+    },
+    "queen20": {
+      "public": "0bdda7cfddc6f1fe1d08158dd548359cc89c0a841a8da917f774c82401532090",
+      "actor": "black",
+      "units": [
+        "bishop",
+        "cannon_king",
+        "knight",
+        "pawn",
+        "queen",
+        "rhetorician_king",
+        "rook"
+      ],
+      "extra": [
+        {
+          "type": "cannon_king",
+          "color": "white",
+          "coordinate": [
+            7,
+            5
+          ],
+          "custom": {
+            "scheduled_arc_cooldown": 4
+          },
+          "granted_movement_types": [],
+          "stunned": false,
+          "stun_timer": 0
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 34,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 34,
+        "action_started": 34,
+        "cooldown_changed": 34,
+        "piece_captured": 3,
+        "piece_damaged": 1,
+        "piece_destroyed": 3,
+        "piece_landed": 33,
+        "piece_moved": 30,
+        "turn_changed": 34
+      },
+      "prompts": {},
+      "changed_streams": {},
+      "rejection": "unsupported piece"
+    },
+    "mortar119": {
+      "public": "46fb88ae88222b9e051baa11ff3d6de4eb9d25e560c1f2da83e560a6c5ffa6ad",
+      "actor": "white",
+      "units": [
+        "bishop",
+        "bone_pawn",
+        "cannon_king",
+        "necromancer_king",
+        "pawn",
+        "queen",
+        "rook"
+      ],
+      "extra": [
+        {
+          "type": "cannon_king",
+          "color": "black",
+          "coordinate": [
+            5,
+            1
+          ],
+          "custom": {
+            "scheduled_arc_cooldown": 4
+          },
+          "granted_movement_types": [],
+          "stunned": false,
+          "stun_timer": 0
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 83,
+      "abilities": 45,
+      "paths": 0,
+      "events": {
+        "ability_committed": 45,
+        "action_finished": 83,
+        "action_started": 83,
+        "cooldown_ready": 83,
+        "cooldown_scheduled": 45,
+        "piece_destroyed": 7,
+        "piece_landed": 38,
+        "piece_moved": 38,
+        "piece_summoned": 45,
+        "turn_changed": 83
+      },
+      "prompts": {},
+      "changed_streams": {}
+    },
+    "italian": {
+      "public": "1227224c067ddc072529f88e34158596da4ea59735e09c0c041af42e7aa7dcae",
+      "actor": "white",
+      "units": [
+        "bishop",
+        "classic_king",
+        "knight",
+        "pawn",
+        "queen",
+        "rook"
+      ],
+      "extra": [],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 34,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 34,
+        "action_started": 34,
+        "piece_captured": 2,
+        "piece_destroyed": 2,
+        "piece_landed": 34,
+        "piece_moved": 32,
+        "turn_changed": 34
+      },
+      "prompts": {},
+      "changed_streams": {}
+    },
+    "gambit": {
+      "public": "f51335aa2dad0089f79cb1faab53c0519f4cc7e1568e701b437ee7f707d8e62f",
+      "actor": "black",
+      "units": [
+        "bishop",
+        "classic_king",
+        "knight",
+        "pawn",
+        "queen",
+        "rook"
+      ],
+      "extra": [],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 29,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 29,
+        "action_started": 29,
+        "piece_landed": 29,
+        "piece_moved": 29,
+        "turn_changed": 29
+      },
+      "prompts": {},
+      "changed_streams": {}
+    },
+    "knight_white": {
+      "public": "e04708dbd3119ba33203953b227bc0c8b20be1249496e85bc4704ad9b180f29c",
+      "actor": "white",
+      "units": [
+        "classic_king",
+        "pawn"
+      ],
+      "extra": [
+        {
+          "type": "classic_king",
+          "color": "black",
+          "coordinate": [
+            2,
+            0
+          ],
+          "custom": {},
+          "granted_movement_types": [],
+          "stunned": true,
+          "stun_timer": 2
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 4,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 3,
+        "action_started": 4,
+        "choice_requested": 1,
+        "piece_landed": 4,
+        "piece_moved": 4,
+        "turn_changed": 6,
+        "turn_passed": 3
+      },
+      "prompts": {
+        "white/promotion": 1
+      },
+      "changed_streams": {}
+    },
+    "queen_white": {
+      "public": "de9a44f34917accff1b0717083d5e6ee1b9e6adb299e2d54b8cdae7a029e9211",
+      "actor": "white",
+      "units": [
+        "classic_king",
+        "pawn"
+      ],
+      "extra": [
+        {
+          "type": "classic_king",
+          "color": "black",
+          "coordinate": [
+            2,
+            1
+          ],
+          "custom": {},
+          "granted_movement_types": [],
+          "stunned": true,
+          "stun_timer": 2
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 4,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 3,
+        "action_started": 4,
+        "choice_requested": 1,
+        "piece_landed": 4,
+        "piece_moved": 4,
+        "turn_changed": 6,
+        "turn_passed": 3
+      },
+      "prompts": {
+        "white/promotion": 1
+      },
+      "changed_streams": {}
+    },
+    "escape_white": {
+      "public": "ab1c7575d82fb690413361d96d77b089dd20d4a231a66e07d5da264137720fdf",
+      "actor": "white",
+      "units": [
+        "classic_king",
+        "pawn",
+        "rook"
+      ],
+      "extra": [],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 4,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 3,
+        "action_started": 4,
+        "choice_requested": 1,
+        "piece_landed": 4,
+        "piece_moved": 4,
+        "turn_changed": 3
+      },
+      "prompts": {
+        "white/promotion": 1
+      },
+      "changed_streams": {}
+    },
+    "grant_white": {
+      "public": "98f173bf8a7b8800ec30d032726aa254cc69dcfa1f9d11f19c61c1b9c75394d1",
+      "actor": "white",
+      "units": [
+        "classic_king",
+        "quarterly_initiative_king",
+        "rook"
+      ],
+      "extra": [
+        {
+          "type": "classic_king",
+          "color": "black",
+          "coordinate": [
+            2,
+            0
+          ],
+          "custom": {},
+          "granted_movement_types": [],
+          "stunned": true,
+          "stun_timer": 2
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 18,
+      "abilities": 1,
+      "paths": 0,
+      "events": {
+        "ability_committed": 1,
+        "action_finished": 17,
+        "action_started": 18,
+        "choice_requested": 1,
+        "piece_landed": 17,
+        "piece_moved": 17,
+        "turn_changed": 34,
+        "turn_passed": 17
+      },
+      "prompts": {
+        "white/movement_type_grant": 1
+      },
+      "changed_streams": {},
+      "rejection": "unsupported piece"
+    },
+    "knight_black": {
+      "public": "29db7f2643ddf3f02ddefd2b0ca389d6a7bd67610b50125ec9ccdfc07f3dcaed",
+      "actor": "black",
+      "units": [
+        "classic_king",
+        "pawn"
+      ],
+      "extra": [
+        {
+          "type": "classic_king",
+          "color": "white",
+          "coordinate": [
+            5,
+            0
+          ],
+          "custom": {},
+          "granted_movement_types": [],
+          "stunned": true,
+          "stun_timer": 2
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 4,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 3,
+        "action_started": 4,
+        "choice_requested": 1,
+        "piece_landed": 4,
+        "piece_moved": 4,
+        "turn_changed": 6,
+        "turn_passed": 3
+      },
+      "prompts": {
+        "black/promotion": 1
+      },
+      "changed_streams": {}
+    },
+    "queen_black": {
+      "public": "5697bb859613d2cd9699dbeba8461dfadd1aa46ae7d579c4e87ee81d557d15d4",
+      "actor": "black",
+      "units": [
+        "classic_king",
+        "pawn"
+      ],
+      "extra": [
+        {
+          "type": "classic_king",
+          "color": "white",
+          "coordinate": [
+            5,
+            1
+          ],
+          "custom": {},
+          "granted_movement_types": [],
+          "stunned": true,
+          "stun_timer": 2
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 4,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 3,
+        "action_started": 4,
+        "choice_requested": 1,
+        "piece_landed": 4,
+        "piece_moved": 4,
+        "turn_changed": 6,
+        "turn_passed": 3
+      },
+      "prompts": {
+        "black/promotion": 1
+      },
+      "changed_streams": {}
+    },
+    "escape_black": {
+      "public": "d5a3cca92ffc8991e2cadffe14f5ef7868b58bce62928840b7c8a1c88dea0758",
+      "actor": "black",
+      "units": [
+        "classic_king",
+        "pawn",
+        "rook"
+      ],
+      "extra": [],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 4,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 3,
+        "action_started": 4,
+        "choice_requested": 1,
+        "piece_landed": 4,
+        "piece_moved": 4,
+        "turn_changed": 3
+      },
+      "prompts": {
+        "black/promotion": 1
+      },
+      "changed_streams": {}
+    },
+    "grant_black": {
+      "public": "1f20e69dcdac4bbf825cb9afc1813e376016afb8239c151b06e01738d147de28",
+      "actor": "black",
+      "units": [
+        "classic_king",
+        "quarterly_initiative_king",
+        "rook"
+      ],
+      "extra": [
+        {
+          "type": "classic_king",
+          "color": "white",
+          "coordinate": [
+            5,
+            0
+          ],
+          "custom": {},
+          "granted_movement_types": [],
+          "stunned": true,
+          "stun_timer": 2
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 18,
+      "abilities": 1,
+      "paths": 0,
+      "events": {
+        "ability_committed": 1,
+        "action_finished": 17,
+        "action_started": 18,
+        "choice_requested": 1,
+        "piece_landed": 17,
+        "piece_moved": 17,
+        "turn_changed": 34,
+        "turn_passed": 17
+      },
+      "prompts": {
+        "black/movement_type_grant": 1
+      },
+      "changed_streams": {},
+      "rejection": "unsupported piece"
+    },
+    "cannon158": {
+      "public": "c666b4371ef68ceae9483c4802b18a98b7d4a6da0195676e16b235611d5df41b",
+      "actor": "black",
+      "units": [
+        "bishop",
+        "bone_pawn",
+        "cannon_king",
+        "necromancer_king",
+        "pawn",
+        "queen"
+      ],
+      "extra": [
+        {
+          "type": "cannon_king",
+          "color": "black",
+          "coordinate": [
+            0,
+            4
+          ],
+          "custom": {
+            "scheduled_arc_cooldown": 4
+          },
+          "granted_movement_types": [],
+          "stunned": false,
+          "stun_timer": 0
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 14,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 14,
+        "action_started": 14,
+        "cooldown_ready": 14,
+        "piece_captured": 1,
+        "piece_destroyed": 1,
+        "piece_landed": 14,
+        "piece_moved": 13,
+        "turn_changed": 14
+      },
+      "prompts": {},
+      "changed_streams": {}
+    },
+    "cannon34": {
+      "public": "cf774da067e50d31aa5047342e91aed93a160e600c046d7f3ec506d5a718b17c",
+      "actor": "black",
+      "units": [
+        "bishop",
+        "bone_pawn",
+        "cannon_king",
+        "knight",
+        "necromancer_king",
+        "pawn",
+        "queen",
+        "rook"
+      ],
+      "extra": [
+        {
+          "type": "cannon_king",
+          "color": "black",
+          "coordinate": [
+            0,
+            4
+          ],
+          "custom": {
+            "scheduled_arc_cooldown": 4
+          },
+          "granted_movement_types": [],
+          "stunned": false,
+          "stun_timer": 0
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 73,
+      "abilities": 42,
+      "paths": 0,
+      "events": {
+        "ability_committed": 42,
+        "action_finished": 73,
+        "action_started": 73,
+        "autonomous_entity_added": 42,
+        "cooldown_scheduled": 42,
+        "piece_captured": 3,
+        "piece_destroyed": 3,
+        "piece_landed": 32,
+        "piece_moved": 27,
+        "pieces_castled": 1,
+        "turn_changed": 73
+      },
+      "prompts": {},
+      "changed_streams": {}
+    },
+    "promotion": {
+      "public": "3f5ec21dc3f842fbe1142a61c9fed2a26366d43a2f08487cc825dd315ec458db",
+      "actor": "white",
+      "units": [
+        "classic_king",
+        "pawn"
+      ],
+      "extra": [],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 4,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 4,
+        "action_started": 4,
+        "piece_landed": 4,
+        "piece_moved": 4,
+        "turn_changed": 4
+      },
+      "prompts": {},
+      "changed_streams": {}
+    },
+    "race": {
+      "public": "aa1032f5f4b74f1bda6ae564757c9dfbe54a41b9a048c9b40895b68bd30c7582",
+      "actor": "white",
+      "units": [
+        "classic_king",
+        "pawn"
+      ],
+      "extra": [],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [],
+      "tiles": {},
+      "legal": 11,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 9,
+        "action_started": 11,
+        "battle_finished": 1,
+        "choice_requested": 1,
+        "piece_captured": 2,
+        "piece_destroyed": 2,
+        "piece_landed": 11,
+        "piece_moved": 9,
+        "turn_changed": 9
+      },
+      "prompts": {
+        "white/promotion": 1
+      },
+      "changed_streams": {}
+    },
+    "win44": {
+      "public": "1903f1502724afc82f64fbae7c2dc66e2257fe266c743013dedc5b09e22f2da1",
+      "actor": "black",
+      "units": [
+        "bishop",
+        "cannon_king",
+        "knight",
+        "minotaur_king",
+        "pawn",
+        "rook"
+      ],
+      "extra": [
+        {
+          "type": "cannon_king",
+          "color": "white",
+          "coordinate": [
+            7,
+            4
+          ],
+          "custom": {
+            "scheduled_arc_cooldown": 4
+          },
+          "granted_movement_types": [],
+          "stunned": false,
+          "stun_timer": 0
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [
+        {
+          "coordinate": [
+            2,
+            5
+          ],
+          "custom": {
+            "landing_turn": 24
+          },
+          "id": "entity_38",
+          "owner_color": "white",
+          "source_piece_id": "",
+          "target_piece_id": "",
+          "type": "arc_mortar"
+        }
+      ],
+      "tiles": {},
+      "legal": 37,
+      "abilities": 1,
+      "paths": 0,
+      "events": {
+        "ability_committed": 1,
+        "action_finished": 36,
+        "action_started": 37,
+        "battle_finished": 1,
+        "cooldown_changed": 36,
+        "cooldown_scheduled": 1,
+        "piece_captured": 3,
+        "piece_destroyed": 3,
+        "piece_landed": 37,
+        "piece_moved": 34,
+        "piece_stunned": 1,
+        "turn_changed": 36
+      },
+      "prompts": {},
+      "changed_streams": {},
+      "rejection": "unsupported piece"
+    },
+    "quarterly100": {
+      "public": "e433e977785ebf04eb8008be6f3f95273f22367e707fe973bf395d1d56905780",
+      "actor": "black",
+      "units": [
+        "cannon_king",
+        "pawn",
+        "quarterly_initiative_king",
+        "queen"
+      ],
+      "extra": [
+        {
+          "type": "cannon_king",
+          "color": "white",
+          "coordinate": [
+            0,
+            3
+          ],
+          "custom": {
+            "scheduled_arc_cooldown": 3
+          },
+          "granted_movement_types": [],
+          "stunned": false,
+          "stun_timer": 0
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [
+        {
+          "coordinate": [
+            5,
+            5
+          ],
+          "custom": {
+            "landing_turn": 52
+          },
+          "id": "entity_39",
+          "owner_color": "white",
+          "source_piece_id": "",
+          "target_piece_id": "",
+          "type": "arc_mortar"
+        }
+      ],
+      "tiles": {},
+      "legal": 5,
+      "abilities": 0,
+      "paths": 0,
+      "events": {
+        "action_finished": 5,
+        "action_started": 5,
+        "cooldown_changed": 5,
+        "piece_landed": 5,
+        "piece_moved": 5,
+        "turn_changed": 5
+      },
+      "prompts": {},
+      "changed_streams": {},
+      "rejection": "unsupported piece"
+    },
+    "wraith42": {
+      "public": "2458d11f2005786dc3918d0809b542db10723421b51e277a6988428e72084803",
+      "actor": "black",
+      "units": [
+        "bishop",
+        "knight",
+        "pawn",
+        "quarterly_initiative_king",
+        "queen",
+        "rook",
+        "wraith_king"
+      ],
+      "extra": [
+        {
+          "type": "pawn",
+          "color": "white",
+          "coordinate": [
+            1,
+            3
+          ],
+          "custom": {},
+          "granted_movement_types": [
+            "rook"
+          ],
+          "stunned": false,
+          "stun_timer": 0
+        },
+        {
+          "type": "pawn",
+          "color": "white",
+          "coordinate": [
+            4,
+            6
+          ],
+          "custom": {},
+          "granted_movement_types": [
+            "bishop"
+          ],
+          "stunned": false,
+          "stun_timer": 0
+        },
+        {
+          "type": "pawn",
+          "color": "white",
+          "coordinate": [
+            6,
+            2
+          ],
+          "custom": {},
+          "granted_movement_types": [
+            "rook"
+          ],
+          "stunned": false,
+          "stun_timer": 0
+        }
+      ],
+      "lunacy": {
+        "black": 0,
+        "socratic_turns": {
+          "black": 0,
+          "white": 0
+        },
+        "white": 0
+      },
+      "entities": [
+        {
+          "coordinate": [
+            6,
+            4
+          ],
+          "custom": {
+            "next_move_turn": 22
+          },
+          "id": "entity_35",
+          "owner_color": "black",
+          "source_piece_id": "piece_34",
+          "target_piece_id": "piece_33",
+          "type": "wraith"
+        }
+      ],
+      "tiles": {
+        "cursed_mark": 2
+      },
+      "legal": 69,
+      "abilities": 13,
+      "paths": 0,
+      "events": {
+        "ability_committed": 13,
+        "action_finished": 69,
+        "action_started": 69,
+        "autonomous_entity_added": 13,
+        "cooldown_changed": 69,
+        "cooldown_ready": 13,
+        "piece_captured": 5,
+        "piece_damaged": 1,
+        "piece_destroyed": 5,
+        "piece_landed": 55,
+        "piece_moved": 50,
+        "tile_effect_added": 5,
+        "turn_changed": 69
+      },
+      "prompts": {},
+      "changed_streams": {},
+      "rejection": "unsupported tile effects"
+    }
+  },
+  "rules": {
+    "steps": {
+      "positions": 26,
+      "sampled": 59,
+      "empty": 0,
+      "by_ply": {
+        "0": 26,
+        "1": 33
+      },
+      "commands": 2451,
+      "transitions": 2614,
+      "events": 16290,
+      "choices": 163,
+      "dual_prompts": 0,
+      "rejections": 31,
+      "inputs": "54f0f610cbfcee34977324e59d340ea1c9ad30dc9545ae9690f1c4aba4b32aeb",
+      "outputs": "bf652627dee7488f85cde3f1e99f4af412f75d1ac8c7952ec96ecc574b18124a"
+    },
+    "rejected": 180,
+    "replies": {
+      "parents": 33,
+      "routes": 1712,
+      "skitters": 419,
+      "returns": 98,
+      "spikes": 4
+    },
+    "judgment": {
+      "positions": 90,
+      "scores": 540,
+      "ordered": 2451,
+      "squares": 122880,
+      "hits": 7205,
+      "threats": 5,
+      "candidates": 5,
+      "policies": 31,
+      "raise_values": 135,
+      "outputs": "7149f70d69360bcc821383ba06d3a215de3de3d7da865bdfd97c0811a55588ac"
+    }
+  },
+  "search": {
+    "oracles": {
+      "bones24": "badc18a9f89dcf097048fff18bbc48ea30e418baf7c35f2c50dd5f402a50fe2e",
+      "gambit": "5fbc697d7d85cdaf9f6e749f97204eae47d853c5436d91e42d5e627b39fe499f"
+    },
+    "bounded": "f77da1a79eccff533147a20efa1ee777e59b1372985f0728daf4a39ead7161e1",
+    "full": "460b255580ecac7c211989d0eec8633dbb161cd2891da4e947b1555fb151257a",
+    "rows": 3371,
+    "work": 2831408
+  },
+  "cpu": {
+    "played": 78,
+    "retained": 12,
+    "digest": "b733a74bf29260f7fd26aed2b86c13af46ad7c4f2899787a0488eaf0e0158441"
+  },
+  "proofs": {
+    "bones24": {
+      "win": false,
+      "horizon": 2,
+      "work": 1761,
+      "plans": 33,
+      "passing": 33,
+      "digest": "8b4ac7bcae83aa104878effa2a9dd0cadedb35de958a0a354479e61a9b271115"
+    },
+    "mortar119": {
+      "win": false,
+      "horizon": 2,
+      "work": 6778,
+      "plans": 83,
+      "passing": 79,
+      "digest": "fda44bb2e450ea80d6d26685cc2eaeb0761753c005184a7fefb07d1ae23a56e0"
+    },
+    "italian": {
+      "win": false,
+      "horizon": 2,
+      "work": 1252,
+      "plans": 34,
+      "passing": 34,
+      "digest": "00b9ea87c36dda6869345c0b611040b2c90579aaaf69d64c3d50af0de647ead2"
+    },
+    "gambit": {
+      "win": false,
+      "horizon": 2,
+      "work": 1396,
+      "plans": 29,
+      "passing": 29,
+      "digest": "5de67dff967fc5fab8518138b7991e7516264f6cd19b28b7702ec5afef7c95e6"
+    },
+    "knight_white": {
+      "win": true,
+      "horizon": 2,
+      "work": 93,
+      "plans": 7,
+      "passing": 1,
+      "digest": "90f4f984a36533f8fd17759360f4ca847bfe5737a862668b2b28683d27e2fe7b"
+    },
+    "queen_white": {
+      "win": true,
+      "horizon": 2,
+      "work": 59,
+      "plans": 7,
+      "passing": 2,
+      "digest": "6f601eb221ab297d2f94ba68dd4686cb7e285329b96120deefd574ab47ba8b97"
+    },
+    "escape_white": {
+      "win": false,
+      "horizon": 2,
+      "work": 45,
+      "plans": 7,
+      "passing": 2,
+      "digest": "39e74b19a7a1e3088d4090ee5f51124d0e51bb7d27498bf40d19664b2261d938"
+    },
+    "knight_black": {
+      "win": true,
+      "horizon": 2,
+      "work": 93,
+      "plans": 7,
+      "passing": 1,
+      "digest": "30fb815d19fa00e5384e22c5d86f9633dcc36a4ebc92ef7528eabdb0a3f56a26"
+    },
+    "queen_black": {
+      "win": true,
+      "horizon": 2,
+      "work": 59,
+      "plans": 7,
+      "passing": 2,
+      "digest": "326bb09f83e5b45f3f65154fc8673821a8c64fb706dd342fcf277e01f49caaf8"
+    },
+    "escape_black": {
+      "win": false,
+      "horizon": 2,
+      "work": 45,
+      "plans": 7,
+      "passing": 2,
+      "digest": "5141e42ee9ca362f2e6e3b45daee412c6bc4525df28bc81e35c17e3003f70db6"
+    },
+    "cannon158": {
+      "win": false,
+      "horizon": 4,
+      "work": 5114,
+      "plans": 14,
+      "passing": 1,
+      "digest": "0a0d8f93aa8654e4e193ec114c100dba0c7627a4a5156460a6d525b0e535b985"
+    },
+    "cannon34": {
+      "win": false,
+      "horizon": 2,
+      "work": 4899,
+      "plans": 73,
+      "passing": 73,
+      "digest": "3415b16a5a5220c5d1d6e6b22162410cc0b588548a382079ea96f3d41a60d14d"
+    },
+    "promotion": {
+      "win": false,
+      "horizon": 2,
+      "work": 20,
+      "plans": 4,
+      "passing": 4,
+      "digest": "6270ed43b0f615b73a5be7821c836d7b90afad6b85c740bf2c1f7cb573b11798"
+    },
+    "race": {
+      "win": true,
+      "horizon": 1,
+      "work": 15,
+      "plans": 14,
+      "passing": 1,
+      "digest": "75c05fe10b90034b7fc12c60f339a40d848592590e63e9859c67ed6c08173ab4"
+    }
+  },
+  "openings": {
+    "boards": {
+      "italian": {
+        "roots": {
+          "b3a4": [
+            10,
+            -20,
+            [
+              "c8g4",
+              "a4b3",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "b3c4": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "c4b3",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "b3d5": [
+            10,
+            -20,
+            [
+              "c8g4",
+              "d5c4",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "b3e6": [
+            -10,
+            -30,
+            [
+              "c8e6",
+              "c1g5",
+              "a7f2",
+              "g1f2",
+              "f6e4"
+            ]
+          ],
+          "b3f7": [
+            0,
+            -20,
+            [
+              "f8f7",
+              "c1g5",
+              "a7f2",
+              "g1f2",
+              "f6e4"
+            ]
+          ],
+          "b3c2": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "c2b3",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "c3c4": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "h2h3",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "d3d4": [
+            10,
+            -20,
+            [
+              "e5d4",
+              "c3d4",
+              "c8g4",
+              "b3f7",
+              "f8f7"
+            ]
+          ],
+          "f3g5": [
+            20,
+            -20,
+            [
+              "c8g4",
+              "g5f3",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "f3e5": [
+            0,
+            -30,
+            [
+              "c6e5",
+              "d3d4",
+              "c8g4",
+              "d1d2",
+              "a7d4"
+            ]
+          ],
+          "f3h4": [
+            0,
+            -30,
+            [
+              "f6g4",
+              "c1e3",
+              "d8h4",
+              "e3a7",
+              "a8a7"
+            ]
+          ],
+          "f3d2": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "d2f3",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "f3d4": [
+            -10,
+            -40,
+            [
+              "e5d4",
+              "c3d4",
+              "a7d4",
+              "g1f1",
+              "f6e4"
+            ]
+          ],
+          "a2a3": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "a3a4",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "a2a4": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "a4a5",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "g2g3": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "b3c4",
+              "g4f3",
+              "d1f3",
+              "a7f2"
+            ]
+          ],
+          "g2g4": [
+            -10,
+            -30,
+            [
+              "c8g4",
+              "b3c4",
+              "g4f3",
+              "d1f3",
+              "a7f2"
+            ]
+          ],
+          "h2h3": [
+            10,
+            -10,
+            [
+              "c8e6",
+              "b3e6",
+              "f7e6",
+              "d3d4",
+              "a7d4"
+            ]
+          ],
+          "h2h4": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "b3c4",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "b1a3": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "a3b1",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "b1d2": [
+            0,
+            -20,
+            [
+              "a8b8",
+              "b3a4",
+              "b7b5",
+              "a4b5",
+              "b8b5"
+            ]
+          ],
+          "c1d2": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "b3c4",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "c1e3": [
+            10,
+            -20,
+            [
+              "a7e3",
+              "f2e3",
+              "c8g4",
+              "b3f7",
+              "f8f7"
+            ]
+          ],
+          "c1f4": [
+            -20,
+            -50,
+            [
+              "e5f4",
+              "e4e5",
+              "d6e5",
+              "d3d4",
+              "d8d4"
+            ]
+          ],
+          "c1g5": [
+            20,
+            -10,
+            [
+              "a7f2",
+              "g1f2",
+              "f6g4",
+              "f2g3",
+              "d8g5"
+            ]
+          ],
+          "c1h6": [
+            -20,
+            -50,
+            [
+              "g7h6",
+              "b3a4",
+              "b7b5",
+              "a4b5",
+              "a6b5"
+            ]
+          ],
+          "d1d2": [
+            10,
+            -20,
+            [
+              "c8g4",
+              "b3a4",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "d1c2": [
+            10,
+            -20,
+            [
+              "c8g4",
+              "b3a4",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "d1e2": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "b3c4",
+              "g4f3",
+              "e2f3",
+              "a7f2"
+            ]
+          ],
+          "e1e2": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "b3c4",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "e1e3": [
+            -10,
+            -40,
+            [
+              "a7e3",
+              "f2e3",
+              "c8g4",
+              "b3f7",
+              "f8f7"
+            ]
+          ],
+          "e1f1": [
+            0,
+            -20,
+            [
+              "c8g4",
+              "b3c4",
+              "g4f3",
+              "g2f3",
+              "a7f2"
+            ]
+          ],
+          "g1f1": [
+            0,
+            -10,
+            [
+              "c8e6",
+              "b3e6",
+              "f7e6",
+              "c3c4",
+              "a7f2"
+            ]
+          ],
+          "g1h1": [
+            0,
+            -20,
+            [
+              "a7f2",
+              "e1e2",
+              "f2c5",
+              "b3a4",
+              "f6e4"
+            ]
+          ]
+        },
+        "work": 2988937,
+        "exact": "ee9f88d89d02374b8dfc5e7832d445d649dbfd8459dead749b6b02bd0bfeed33",
+        "responses": "8e48901a93683e34c8a91def5833485d09786b76675c1e57f006a74922ce3b8d"
+      },
+      "gambit": {
+        "roots": {
+          "a8b8": [
+            0,
+            -30,
+            [
+              "g5f4",
+              "b8a8",
+              "f4g5",
+              "a8b8",
+              "g5f6"
+            ]
+          ],
+          "d8e8": [
+            0,
+            -10,
+            [
+              "g5f6",
+              "d7f6",
+              "c4d3",
+              "g8h8",
+              "d3h7"
+            ]
+          ],
+          "d8c7": [
+            0,
+            -10,
+            [
+              "g5f6",
+              "d7f6",
+              "c4d3",
+              "g8h8",
+              "d3h7"
+            ]
+          ],
+          "d8b6": [
+            0,
+            -30,
+            [
+              "c3a4",
+              "e7b4",
+              "e1e2",
+              "b6c7",
+              "g5f6"
+            ]
+          ],
+          "d8a5": [
+            0,
+            -20,
+            [
+              "c4d3",
+              "e7d6",
+              "g5f6",
+              "d7f6",
+              "d3h7"
+            ]
+          ],
+          "f8e8": [
+            0,
+            -10,
+            [
+              "g5f6",
+              "d7f6",
+              "c4d3",
+              "g8f8",
+              "d3h7"
+            ]
+          ],
+          "g8h8": [
+            0,
+            -10,
+            [
+              "g5f6",
+              "d7f6",
+              "c4b3",
+              "a8b8",
+              "b3e6"
+            ]
+          ],
+          "a7a6": [
+            0,
+            -10,
+            [
+              "g5f6",
+              "d7f6",
+              "c4d3",
+              "g8h8",
+              "d3a6"
+            ]
+          ],
+          "a7a5": [
+            0,
+            -10,
+            [
+              "g5f6",
+              "d7f6",
+              "c4d3",
+              "g8h8",
+              "d3h7"
+            ]
+          ],
+          "b7b6": [
+            0,
+            -10,
+            [
+              "g5f6",
+              "d7f6",
+              "c4d3",
+              "g8h8",
+              "d3h7"
+            ]
+          ],
+          "b7b5": [
+            10,
+            -10,
+            [
+              "c4b5",
+              "c6b5",
+              "f3g1",
+              "a8b8",
+              "g5f6"
+            ]
+          ],
+          "d7e5": [
+            -20,
+            -60,
+            [
+              "d4e5",
+              "d8d1",
+              "c1d1",
+              "a8b8",
+              "e5f6"
+            ]
+          ],
+          "d7c5": [
+            -20,
+            -50,
+            [
+              "d4c5",
+              "d8d1",
+              "c3d1",
+              "e7c5",
+              "g5f6"
+            ]
+          ],
+          "d7b6": [
+            10,
+            -30,
+            [
+              "d1b3",
+              "b6c4",
+              "b3c4",
+              "b7b5",
+              "g5f6"
+            ]
+          ],
+          "d7b8": [
+            0,
+            -10,
+            [
+              "g5f6",
+              "e7f6",
+              "c4d3",
+              "g8h8",
+              "d3h7"
+            ]
+          ],
+          "e7d6": [
+            0,
+            -10,
+            [
+              "g5f6",
+              "d8f6",
+              "c4d3",
+              "g8h8",
+              "d3h7"
+            ]
+          ],
+          "e7c5": [
+            -20,
+            -50,
+            [
+              "d4c5",
+              "d7c5",
+              "d1d8",
+              "f8d8",
+              "g5f6"
+            ]
+          ],
+          "e7b4": [
+            0,
+            -30,
+            [
+              "d1a4",
+              "b4c3",
+              "b2c3",
+              "b7b5",
+              "g5f6"
+            ]
+          ],
+          "e7a3": [
+            -20,
+            -40,
+            [
+              "g5f6",
+              "d8f6",
+              "b2a3",
+              "a8b8",
+              "c4e6"
+            ]
+          ],
+          "g7g6": [
+            0,
+            -30,
+            [
+              "g5h6",
+              "a8b8",
+              "h6f8",
+              "d8f8",
+              "c4e6"
+            ]
+          ],
+          "h7h6": [
+            10,
+            -10,
+            [
+              "g5f6",
+              "d7f6",
+              "c4b3",
+              "a8b8",
+              "b3e6"
+            ]
+          ],
+          "h7h5": [
+            0,
+            -10,
+            [
+              "g5f6",
+              "d7f6",
+              "c4b3",
+              "a8b8",
+              "b3e6"
+            ]
+          ],
+          "c6c5": [
+            0,
+            -30,
+            [
+              "d4c5",
+              "d7c5",
+              "d1d8",
+              "f8d8",
+              "g5f6"
+            ]
+          ],
+          "e6e5": [
+            0,
+            -40,
+            [
+              "d4e5",
+              "b7b5",
+              "e5f6",
+              "b5c4",
+              "f6e7"
+            ]
+          ],
+          "f6g4": [
+            10,
+            -10,
+            [
+              "g5e7",
+              "d8e7",
+              "c4d3",
+              "g8h8",
+              "d3h7"
+            ]
+          ],
+          "f6e4": [
+            0,
+            -30,
+            [
+              "g5e7",
+              "d8e7",
+              "c3e4",
+              "e7b4",
+              "d1d2"
+            ]
+          ],
+          "f6e8": [
+            0,
+            -10,
+            [
+              "g5e7",
+              "d8e7",
+              "c4d3",
+              "g8h8",
+              "d3h7"
+            ]
+          ],
+          "f6h5": [
+            0,
+            -20,
+            [
+              "f3g1",
+              "e7g5",
+              "d1h5",
+              "g5e3",
+              "f2e3"
+            ]
+          ],
+          "f6d5": [
+            0,
+            -10,
+            [
+              "g5e7",
+              "d8e7",
+              "c4d5",
+              "c6d5",
+              "c3d5"
+            ]
+          ]
+        },
+        "work": 7836006,
+        "exact": "661a536dcae08bc7a4674d57309025c686c0808ccf6f29356b4f9504bc59bacc",
+        "responses": "f268522d21bdabcd28053489f9da33b1e89d80bff511586c81b618aadc7498fa"
+      }
+    },
+    "replayed": 130,
+    "spoilers": [
+      {
+        "after": 0,
+        "id": "italian.3",
+        "replies": 31,
+        "reply": "f6e4",
+        "score": 20.0,
+        "victim": "pawn"
+      },
+      {
+        "after": 0,
+        "id": "italian.5",
+        "replies": 36,
+        "reply": "a7f2",
+        "score": 20.0,
+        "victim": "pawn"
+      },
+      {
+        "after": -90,
+        "id": "gambit.3",
+        "replies": 45,
+        "reply": "b2c3",
+        "score": 10.0,
+        "victim": "queen"
+      },
+      {
+        "after": -80,
+        "id": "gambit.5",
+        "replies": 46,
+        "reply": "e3d4",
+        "score": 10.0,
+        "victim": "queen"
+      }
+    ]
+  }
+}

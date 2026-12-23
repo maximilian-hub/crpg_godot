@@ -22,7 +22,7 @@ const KING_SAFETY_CANDIDATE_CAP := 6
 const WRAITH_STRATEGIC_CANDIDATE_CAP := 3
 const SEVERE_MATERIAL_LOSS := 3.0
 
-enum ScreenStatus { READY, EXACT, INCOMPLETE, INVALID, PRUNED, REFUTED }
+enum ScreenStatus { READY, EXACT, INCOMPLETE, INVALID, PRUNED, REFUTED, WON }
 enum ExecutionStatus { COMPLETED, INCOMPLETE, INVALID }
 enum QuiescenceMode { CURRENT, DISABLED, IMMEDIATE_ONLY, TACTICAL }
 enum CompletionSchedule { BREADTH_FIRST, ESTABLISH_INCUMBENT, HALF_REMAINING }
@@ -74,6 +74,8 @@ var _tactical_map: DupreTacticalMap
 var _last_evaluation_complete := true
 var _core_reply_clock_stop := false
 var _evaluation_context_forcing := false
+# The single active simulation and all of its extensions share one root's log.
+var _assumptions: ClassicCoreBackend.Assumptions
 var _active_simulation_backend := SimulationBackend.MODEL
 var _core_root_state: ChessCoreState
 var _core_metrics: ChessCorePerformanceMetrics
@@ -140,7 +142,7 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 	last_profile["policy_candidate_count"] = candidates.size()
 	last_profile["unverified_selection"] = false
 	if player.decision_trace.is_valid(): player.decision_trace.call(&"root_setup")
-	var root_position: ChessPosition = player.model.capture_position()
+	var root_position := _search_position()
 	_configure_simulation_backend(root_position)
 	_fallback_reference_score = _fallback_reference_value(player.model, player.controlled_color)
 	var records: Array[Dictionary] = []
@@ -160,7 +162,7 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 		await _prepare_candidate(root_position, record)
 		if not _search_is_current(): return null
 		last_profile.screening_usec += Time.get_ticks_usec() - screen_started
-		if bool(record.get("terminal", false)) and float(record.get("score", 0.0)) >= 1000000.0:
+		if record.terminal and record.score >= 1000000.0 and record.assumptions.samples.is_empty():
 			last_profile.terminal_win_early_stop = true
 			break
 		await _cooperate()
@@ -168,6 +170,7 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 	if player.decision_trace.is_valid(): player.decision_trace.call(&"reply_search")
 	var focus := _countercapture_focus(records)
 	var screen_order := records
+	var winning_continuation := false
 	while not _budget_exhausted():
 		if not _search_is_current(): return null
 		var advanced := false
@@ -177,10 +180,14 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 			var screen_started := Time.get_ticks_usec()
 			if await _advance_candidate_reply(record, true, -INF):
 				advanced = true
+				if record.screen_status == ScreenStatus.WON: winning_continuation = true
 				if not focus.is_empty() and not is_same(record, focus): other_replies += 1
 			last_profile.screening_usec += Time.get_ticks_usec() - screen_started
 		if not advanced: break
 		last_profile.breadth_screen_rounds += 1
+		# Finish the round to allow equally immediate setups, then return
+		# the witnessed win without spending the clock on quiet alternatives.
+		if winning_continuation: break
 		if pair_collateral_screen and last_profile.breadth_screen_rounds == 1:
 			screen_order = CollateralRescue.next_round_order(records)
 		# Earn at most one extra reply per OTHER root just visited. No focus
@@ -201,7 +208,7 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 	# Experimentally establish one exact candidate after every root has received
 	# equal forcing-reply coverage. Default behavior remains breadth-first.
 	var half_window := completion_schedule == CompletionSchedule.HALF_REMAINING and think_budget_msec > 0
-	if (completion_schedule == CompletionSchedule.ESTABLISH_INCUMBENT or half_window) and not _budget_exhausted():
+	if not winning_continuation and (completion_schedule == CompletionSchedule.ESTABLISH_INCUMBENT or half_window) and not _budget_exhausted():
 		# Offline comparison: same incumbent, half of the remaining wall time.
 		# A soft boundary BETWEEN replies; never interrupt a reply at this boundary.
 		var now := Time.get_ticks_usec()
@@ -222,29 +229,45 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 				if not advanced_incumbent: break
 			last_profile.incumbent_completion_attempted = true
 			last_profile.incumbent_completion_succeeded = incumbent.screen_status == ScreenStatus.EXACT
+			winning_continuation = incumbent.screen_status == ScreenStatus.WON
 	# Then complete remaining replies with the same round-robin fairness.
-	while not _budget_exhausted():
+	while not winning_continuation and not _budget_exhausted():
 		if not _search_is_current(): return null
 		var advanced := false
 		var completed_scores: Array[float] = []
 		for candidate in records:
-			if candidate.screen_status == ScreenStatus.EXACT: completed_scores.append(float(candidate.score))
+			if candidate.screen_status == ScreenStatus.EXACT and candidate.assumptions.samples.is_empty():
+				completed_scores.append(float(candidate.score))
 		var alpha: float = float(completed_scores.max()) - TACTICAL_SAFETY_MARGIN if not completed_scores.is_empty() else -INF
 		for record in records:
 			if _budget_exhausted(): break
 			var verification_started := Time.get_ticks_usec()
-			if await _advance_candidate_reply(record, false, alpha): advanced = true
+			if await _advance_candidate_reply(record, false, alpha):
+				advanced = true
+				if record.screen_status == ScreenStatus.WON: winning_continuation = true
 			last_profile.exhaustive_verification_usec += Time.get_ticks_usec() - verification_started
 		if not advanced: break
 		last_profile.breadth_completion_rounds += 1
 
-	var exact: Array[Dictionary] = records.filter(func(record: Dictionary): return record.screen_status == ScreenStatus.EXACT)
+	return _finish_candidate_search(records, ranked)
+
+
+func _finish_candidate_search(records: Array[Dictionary], ranked: Array[Dictionary], fool := false) -> ChessAiPlan:
+	if not _search_is_current(): return null
+	var exact: Array[Dictionary] = []
+	var wins: Array[Dictionary] = []
 	var best_tactical := -INF
 	for record in records:
+		if record.retained_turn: last_profile.retained_turn_candidates += 1
 		match int(record.screen_status):
 			ScreenStatus.EXACT:
+				exact.append(record)
 				last_profile.exact_root_candidates += 1
 				best_tactical = maxf(best_tactical, float(record.score))
+			ScreenStatus.WON:
+				wins.append(record)
+				last_profile.winning_continuation_candidates += 1
+				last_profile.winning_outstanding_replies += record.replies.size() - _covered_reply_count(record)
 			ScreenStatus.INVALID: last_profile.invalid_root_candidates += 1
 			ScreenStatus.REFUTED:
 				last_profile.refuted_root_candidates += 1
@@ -254,15 +277,33 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 
 	var selected_action: ChessPrimaryAction
 	var selected_score := 0.0
-	if exact.is_empty():
+	# One settled winning choice proves the maximum even if other choices
+	# were never tried. Prefer a win already settled by the root itself.
+	if not wins.is_empty() and not exact.any(func(r: Dictionary): return r.terminal and r.score >= 1000000.0 and r.assumptions.samples.is_empty()):
+		wins.sort_custom(func(a: Dictionary, b: Dictionary): return a.adjusted_policy > b.adjusted_policy)
+		var win := wins[0]
+		selected_action = win.action
+		selected_score = win.score
+		last_profile.selected_candidate_reason = win.candidate_reason
+		last_profile.selected_policy_reactions = win.policy_reactions
+		last_profile.selected_status = &"winning_continuation"
+	elif exact.is_empty():
 		var fallback_started := Time.get_ticks_usec()
-		var fallback_record := _choose_fallback(records, ranked)
+		var fallback_record := _fool_fallback(records) if fool else _choose_fallback(records, ranked)
 		last_profile.fallback_classification_usec += Time.get_ticks_usec() - fallback_started
-		selected_action = fallback_record.action if not fallback_record.is_empty() else (candidates[0].action if not candidates.is_empty() else ranked[0].action)
-		selected_score = float(fallback_record.get("policy", 0.0)) if not fallback_record.is_empty() else (candidates[0].policy if not candidates.is_empty() else ranked[0].policy)
+		if fool and fallback_record.is_empty():
+			# Every legal route failed simulation. There is no outside shortlist.
+			_finish_profile()
+			return null
+		var first := records[0] if not records.is_empty() else ranked[0]
+		selected_action = fallback_record.get("action", first.action)
+		selected_score = float(fallback_record.get("policy", first.policy))
 		last_profile.fallback_used = true
 		last_profile.unverified_selection = true
-		last_profile.selected_status = &"screened_strategic_fallback" if _is_screened_strategic_fallback(fallback_record) else &"breadth_fallback"
+		if fool:
+			last_profile.selected_status = &"fool_fallback"
+		else:
+			last_profile.selected_status = &"screened_strategic_fallback" if _is_screened_strategic_fallback(fallback_record) else &"breadth_fallback"
 		if fallback_record.get("screen_status") == ScreenStatus.REFUTED:
 			last_profile.selected_status = &"refuted_fallback"
 			selected_score = fallback_record.score
@@ -270,14 +311,19 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 			last_profile.selected_status = &"unsearched_fallback"
 			last_profile.selected_fallback_risk = FallbackRisk.UNCERTAIN
 		last_profile.timeout_fallback_source = fallback_record.get("phase", &"not_prepared") if not fallback_record.is_empty() else &"ranked"
-		last_profile.selected_candidate_reason = fallback_record.get("candidate_reason", &"policy") if not fallback_record.is_empty() else (candidates[0].get("candidate_reason", &"policy") if not candidates.is_empty() else &"policy")
+		last_profile.selected_candidate_reason = fallback_record.get("candidate_reason", first.get("candidate_reason", &"policy"))
 	else:
-		var safe: Array[Dictionary] = exact.filter(func(candidate: Dictionary): return float(candidate.score) >= best_tactical - TACTICAL_SAFETY_MARGIN)
-		safe.sort_custom(func(a: Dictionary, b: Dictionary): return float(a.adjusted_policy) > float(b.adjusted_policy))
+		# Fool's material and capture scale is different. Only break exact ties.
+		var margin := 0.0 if fool else TACTICAL_SAFETY_MARGIN
+		var safe: Array[Dictionary] = exact.filter(func(candidate: Dictionary): return float(candidate.score) >= best_tactical - margin)
+		safe.sort_custom(func(a: Dictionary, b: Dictionary):
+			if best_tactical >= 1000000.0 and a.assumptions.samples.is_empty() != b.assumptions.samples.is_empty():
+				return a.assumptions.samples.is_empty()
+			return float(a.adjusted_policy) > float(b.adjusted_policy))
 		# Ordinary development can earn a high policy score merely by aiming
 		# at the king. Do not use the safety margin to discard a productive
 		# summon that actually had the best fully examined worst reply.
-		if player.model.get_king(player.controlled_color) is NecromancerKing and safe[0].candidate_reason == &"policy" and _is_quiet_root_action(safe[0].action):
+		if not fool and player.model.get_king(player.controlled_color) is NecromancerKing and safe[0].candidate_reason == &"policy" and _is_quiet_root_action(safe[0].action):
 			for index in range(1, safe.size()):
 				var summon := safe[index]
 				if summon.candidate_reason == &"bone_strategy" and is_equal_approx(summon.score, best_tactical) and float(summon.score) > float(safe[0].score) and summon.known_loss == 0.0:
@@ -286,8 +332,7 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 		selected_action = safe[0].action
 		selected_score = safe[0].score
 		last_profile.selected_policy_reactions = int(safe[0].get("policy_reactions", 0))
-		last_profile.selected_status = &"verified_policy_reactions" if last_profile.selected_policy_reactions > 0 else &"verified"
-		last_profile.conditional_verification = last_profile.selected_policy_reactions > 0
+		last_profile.selected_status = &"verified"
 		last_profile.selected_candidate_reason = safe[0].get("candidate_reason", &"policy")
 		last_profile.selected_repetition_count = int(safe[0].get("repetition_count", 0))
 		last_profile.selected_repetition_penalty = float(safe[0].get("repetition_penalty", 0.0))
@@ -297,12 +342,22 @@ func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
 	for record in records:
 		if record.action != selected_action:
 			continue
+		var evidence: ClassicCoreBackend.Assumptions = record.assumptions
+		if evidence.conditional():
+			last_profile["selected_assumptions"] = evidence.summary()
+			if not last_profile.unverified_selection:
+				last_profile.conditional_verification = true
+				if not evidence.samples.is_empty() and last_profile.selected_status != &"winning_continuation":
+					last_profile.selected_status = &"sampled"
+				elif last_profile.selected_status == &"verified":
+					last_profile.selected_status = &"verified_policy_reactions" if last_profile.selected_policy_reactions > 0 else &"verified_conditional"
 		var selected_assessment: Dictionary = record.get("ability_assessment", {})
 		last_profile.selected_ability_effects = selected_assessment.get("effects", [])
 		last_profile.selected_ability_requires_verification = selected_assessment.get("requires_verification", false)
 		last_profile.selected_fallback_risk = int(record.get("fallback_risk", FallbackRisk.UNCERTAIN))
 		last_profile.selected_forcing_coverage_complete = bool(record.get("forcing_coverage_complete", false))
 		last_profile.selected_known_loss = float(record.get("known_loss", 0.0))
+		last_profile.selected_next_actor = record.next_actor
 		last_profile.selected_repetition_count = int(record.get("repetition_count", 0))
 		last_profile.selected_repetition_penalty = float(record.get("repetition_penalty", 0.0))
 		break
@@ -374,15 +429,18 @@ func _new_candidate_record(entry: Dictionary) -> Dictionary:
 		"screen_status": ScreenStatus.INCOMPLETE,
 		"phase": &"not_prepared",
 		"screen_bound": INF,
+		"next_actor": "",
+		"retained_turn": false,
 		"score": 0.0,
 		"replies": [],
 		"reply_scores": {},
 		"reply_lower_bounds": {},
 		"policy_reactions": 0,
+		"assumptions": ClassicCoreBackend.Assumptions.new(),
+		"sampled_root": false,
 		"terminal": false,
 		"forcing_cursor": 0,
 		"completion_cursor": 0,
-		"worst": INF,
 		"forcing_replies_total": 0,
 		"forcing_replies_evaluated": 0,
 		"forcing_coverage_complete": false,
@@ -400,9 +458,16 @@ static func _covered_reply_count(record: Dictionary) -> int:
 
 
 static func _add_witness_diagnostics(diagnostic: Dictionary, record: Dictionary) -> void:
+	if record.assumptions.conditional():
+		diagnostic["assumptions"] = record.assumptions.summary()
 	# replies_evaluated retains its original meaning: settled slots covered.
 	diagnostic["exact_reply_scores"] = record.reply_scores.size()
 	diagnostic["bounded_replies"] = record.reply_lower_bounds.size()
+	diagnostic["next_actor"] = record.next_actor
+	if record.has("winning_continuation"):
+		diagnostic["winning_continuation"] = record.winning_continuation
+	elif record.screen_status in [ScreenStatus.READY, ScreenStatus.INCOMPLETE, ScreenStatus.PRUNED] and is_finite(record.screen_bound):
+		diagnostic["lower_bound" if record.retained_turn else "upper_bound"] = record.screen_bound
 	if not record.get("countercapture", {}).is_empty():
 		diagnostic["countercapture_checker"] = record.countercapture.checker
 		diagnostic["countercapture_confirmed"] = record.get("countercapture_confirmed", false)
@@ -425,7 +490,21 @@ static func _add_witness_diagnostics(diagnostic: Dictionary, record: Dictionary)
 			diagnostic["avoided_exchange"] = record.avoided_exchange
 
 
+## An automatic shot or forced pass can consume the opponent's entire turn.
+## Only an opponent can supply evidence for the defensive reply heuristics.
+func _set_reply_actor(record: Dictionary, actor: String) -> void:
+	record["sampled_root"] = not record.assumptions.samples.is_empty()
+	record.next_actor = actor
+	record.retained_turn = actor == player.controlled_color
+	if record.retained_turn:
+		record.screen_bound = -INF
+		record.erase("collateral")
+		record.erase("checked_defense")
+		record.erase("exchange_id")
+
+
 func _prepare_candidate(root_position: ChessPosition, record: Dictionary) -> void:
+	_assumptions = record.assumptions
 	if _active_simulation_backend == SimulationBackend.CLASSIC_CORE:
 		await _prepare_core_candidate(record)
 		return
@@ -447,6 +526,7 @@ func _prepare_candidate(root_position: ChessPosition, record: Dictionary) -> voi
 		_finish_terminal_root(record, simulation.battle_result, _evaluate_terminal(simulation))
 		_free_model(simulation)
 		return
+	_set_reply_actor(record, simulation.current_turn)
 	var legal_started := Time.get_ticks_usec()
 	var reply_actions := simulation.get_legal_primary_actions(simulation.current_turn)
 	_record_legal_generation(legal_started)
@@ -472,6 +552,7 @@ func _prepare_candidate(root_position: ChessPosition, record: Dictionary) -> voi
 
 
 func _prepare_core_candidate(record: Dictionary) -> void:
+	_assumptions = record.assumptions
 	if _core_root_state == null:
 		record.screen_status = ScreenStatus.INVALID
 		record.phase = &"invalid"
@@ -479,7 +560,7 @@ func _prepare_core_candidate(record: Dictionary) -> void:
 		return
 	var execution_started := Time.get_ticks_usec()
 	if player.decision_trace.is_valid(): player.decision_trace.call(&"root_resolve")
-	var result := ClassicCoreBackend.resolve(_core_root_state, _describe_action(record.action))
+	var result := ClassicCoreBackend.resolve(_core_root_state, _describe_action(record.action), null, _assumptions)
 	_record_phase(&"core_resolution_usec", execution_started)
 	last_profile.core_resolution_count += 1
 	await _cooperate()
@@ -494,6 +575,10 @@ func _prepare_core_candidate(record: Dictionary) -> void:
 	if result.state.battle_over:
 		last_profile.prepared_root_candidates += 1
 		_finish_terminal_root(record, result.state.battle_result, ClassicCoreBackend.terminal_score(result.state, player.controlled_color))
+		return
+	_set_reply_actor(record, result.state.current_turn)
+	if not result.state.fool_captures.is_empty():
+		_prepare_fool_replies(record, result.state)
 		return
 	if _budget_exhausted():
 		record.phase = &"preparation_interrupted"
@@ -575,7 +660,7 @@ func _countercapture_focus(records: Array[Dictionary]) -> Dictionary:
 
 func _finish_terminal_root(record: Dictionary, winner: String, score: float) -> void:
 	record.terminal = true
-	if winner in ["white", "black"] and winner != player.controlled_color:
+	if winner in ["white", "black"] and winner != player.controlled_color and record.assumptions.samples.is_empty():
 		_mark_refuted(record, score, {"source": "root", "winner": winner})
 	else:
 		_mark_candidate_exact(record, score)
@@ -607,6 +692,14 @@ func _finish_no_reply_evaluation(record: Dictionary, score: float) -> void:
 		record.phase = &"incomplete"
 
 
+static func _reply_witness(reply: Dictionary, winner: String) -> Dictionary:
+	var origin: Vector2i = reply.from
+	var target: Vector2i = reply.target
+	return {"source": "reply", "winner": winner, "kind": reply.kind, "piece_id": reply.piece_id,
+		"from": [origin.x, origin.y], "target": [target.x, target.y],
+		"path": reply.path.map(func(sq: Vector2i): return [sq.x, sq.y])}
+
+
 func _advance_candidate_reply(record: Dictionary, forcing_only: bool, alpha: float) -> bool:
 	if record.screen_status != ScreenStatus.READY: return false
 	var cursor_key := "forcing_cursor" if forcing_only else "completion_cursor"
@@ -622,6 +715,10 @@ func _advance_candidate_reply(record: Dictionary, forcing_only: bool, alpha: flo
 		if not forcing_only and (record.reply_scores.has(slot) or record.reply_lower_bounds.has(slot)):
 			last_profile.reused_screened_reply_count += 1
 			continue
+		if not _try_start_work_unit():
+			record[cursor_key] = slot
+			return false
+		var samples_before: int = record.assumptions.sampled_steps
 		var evaluated := await _evaluate_record_reply(record, reply)
 		if not evaluated.valid:
 			record.screen_status = ScreenStatus.INVALID
@@ -632,11 +729,14 @@ func _advance_candidate_reply(record: Dictionary, forcing_only: bool, alpha: flo
 			record.phase = &"incomplete"
 			if evaluated.get("rescue_clock_stop", false): record["rescue_clock_stop"] = true
 			return true
+		# Keep the scenario score, but a sampled line cannot prove a terminal
+		# witness. An unrelated earlier reply may have sampled a different line.
+		var sampled_line: bool = record.sampled_root or record.assumptions.sampled_steps != samples_before
 		if evaluated.has("lower_bound"):
 			# This covers a slot but never establishes an exact reply score.
 			var lower := float(evaluated.lower_bound)
-			if (not quiescence_bounds_enabled or not is_finite(lower) or not is_finite(record.worst)
-					or lower < float(record.worst) or evaluated.has("defeated_by")
+			if (record.retained_turn or not quiescence_bounds_enabled or not is_finite(lower) or not is_finite(record.screen_bound)
+					or lower < float(record.screen_bound) or evaluated.has("defeated_by")
 					or evaluated.has("score") or int(evaluated.get("omitted_extensions", 0)) <= 0):
 				record.screen_status = ScreenStatus.INVALID
 				record.phase = &"invalid"
@@ -646,25 +746,43 @@ func _advance_candidate_reply(record: Dictionary, forcing_only: bool, alpha: flo
 			last_profile.omitted_quiescence_extensions += int(evaluated.omitted_extensions)
 		else:
 			record.reply_scores[slot] = evaluated.score
-			record.worst = minf(float(record.worst), float(evaluated.score))
-		_record_fallback_reply_evidence(record, reply, float(record.worst))
-		record.screen_bound = record.worst
+			if record.retained_turn:
+				record.screen_bound = maxf(record.screen_bound, evaluated.score)
+				if not sampled_line and evaluated.has("optional_loss"):
+					record["losing_choices"] = int(record.get("losing_choices", 0)) + 1
+			else:
+				record.screen_bound = minf(record.screen_bound, evaluated.score)
+		_record_fallback_reply_evidence(record, reply, record.screen_bound)
 		record.phase = &"screening"
-		if forcing_only:
+		if last_profile.has("fool_reply_count"):
+			last_profile.fool_reply_count += 1
+		elif forcing_only:
 			last_profile.screened_reply_count += 1
 		else:
 			last_profile.exhaustive_quiet_reply_count += 1
 		# Commit the result before yielding or consulting the budget again.
 		# Only a cutoff with replies still outstanding is a pruning bound.
-		if evaluated.has("defeated_by"):
-			var origin: Vector2i = reply.from
-			var target: Vector2i = reply.target
-			_mark_refuted(record, evaluated.score, {"source": "reply", "winner": evaluated.defeated_by,
-				"kind": reply.kind, "piece_id": reply.piece_id, "from": [origin.x, origin.y],
-				"target": [target.x, target.y], "path": reply.path.map(func(sq: Vector2i): return [sq.x, sq.y])})
+		if not sampled_line and record.retained_turn and evaluated.has("won_by"):
+			record.winning_continuation = _reply_witness(reply, evaluated.won_by)
+			record.screen_status = ScreenStatus.WON
+			record.phase = &"winning_continuation"
+			record.score = evaluated.score
+			record.fallback_risk = FallbackRisk.CLEAR
+			_record_first_completion()
+		elif not sampled_line and evaluated.has("defeated_by"):
+			_mark_refuted(record, evaluated.score, _reply_witness(reply, evaluated.defeated_by))
+		elif record.retained_turn and record.get("losing_choices", 0) == record.replies.size():
+			_mark_refuted(record, record.screen_bound, {"source": "all_continuations",
+				"winner": evaluated.optional_loss, "choices": record.replies.size()})
 		elif _covered_reply_count(record) == record.replies.size():
-			_mark_candidate_exact(record, float(record.worst))
-		elif not forcing_only and alpha_beta_enabled and alpha > -INF and float(record.worst) <= alpha:
+			_mark_candidate_exact(record, record.screen_bound)
+			if record.retained_turn:
+				record.known_loss = maxf(0.0, _fallback_reference_score - float(record.score))
+				_refresh_fallback_risk(record)
+		# At equality the final policy can still prefer this move. A later
+		# reply must decide whether it stays inside the inclusive safety band.
+		elif (not record.retained_turn and not forcing_only and alpha_beta_enabled and record.assumptions.samples.is_empty()
+				and alpha > -INF and float(record.screen_bound) < alpha):
 			record.phase = &"pruned"
 			record.screen_status = ScreenStatus.PRUNED
 			last_profile.pruned_root_candidates += 1
@@ -676,6 +794,7 @@ func _advance_candidate_reply(record: Dictionary, forcing_only: bool, alpha: flo
 
 
 func _evaluate_record_reply(record: Dictionary, reply: Dictionary) -> Dictionary:
+	_assumptions = record.assumptions
 	if _active_simulation_backend == SimulationBackend.CLASSIC_CORE:
 		return await _evaluate_core_record_reply(record, reply)
 	var leaf := await _make_model(record.child_position)
@@ -709,7 +828,7 @@ func _evaluate_core_record_reply(record: Dictionary, reply: Dictionary) -> Dicti
 	if child == null: return {"valid": false}
 	var execution_started := Time.get_ticks_usec()
 	if player.decision_trace.is_valid(): player.decision_trace.call(&"reply_resolution")
-	var result := ClassicCoreBackend.resolve(child, reply)
+	var result := ClassicCoreBackend.resolve(child, reply, null, _assumptions)
 	_record_phase(&"core_resolution_usec", execution_started)
 	last_profile.core_resolution_count += 1
 	await _cooperate()
@@ -718,8 +837,12 @@ func _evaluate_core_record_reply(record: Dictionary, reply: Dictionary) -> Dicti
 		return {"valid": false}
 	record.policy_reactions = int(record.get("policy_reactions", 0)) + result.resolved_reaction_colors.size()
 	_record_core_policy_reactions(result)
+	if not child.fool_captures.is_empty():
+		var value := _evaluate_fool_state(result.state)
+		last_profile.evaluated_reply_count += 1
+		return _settled_reply_result(true, value, child.current_turn, result.state.battle_over, result.state.battle_result)
 	_evaluation_context_forcing = bool(reply.get("forcing", false))
-	var ceiling := ReplyCeiling.new(record.worst) if quiescence_bounds_enabled and is_finite(record.worst) else null
+	var ceiling := ReplyCeiling.new(record.screen_bound) if quiescence_bounds_enabled and not record.retained_turn and is_finite(record.screen_bound) else null
 	var evidence: CollateralRescue
 	var line: CollateralRescue.ExchangeLine
 	if record.has("collateral"):
@@ -764,8 +887,11 @@ func _evaluate_core_record_reply(record: Dictionary, reply: Dictionary) -> Dicti
 ## from threat evaluation or a quiescence continuation is not a witness.
 func _settled_reply_result(complete: bool, score: float, actor: String, battle_over: bool, winner: String) -> Dictionary:
 	var result := {"valid": true, "complete": complete, "score": score}
-	if complete and battle_over and actor == winner and winner in ["white", "black"] and winner != player.controlled_color:
-		result["defeated_by"] = winner
+	if complete and battle_over and winner in ["white", "black"]:
+		if actor == player.controlled_color:
+			result["won_by" if winner == actor else "optional_loss"] = winner
+		elif actor == winner:
+			result["defeated_by"] = winner
 	return result
 
 
@@ -1030,9 +1156,11 @@ func _is_screened_strategic_fallback(record: Dictionary) -> bool:
 
 
 func _record_fallback_reply_evidence(record: Dictionary, reply: Dictionary, score: float) -> void:
-	record.known_worst_reply = minf(float(record.known_worst_reply), score)
-	record.known_loss = maxf(0.0, _fallback_reference_score - float(record.known_worst_reply))
-	if score <= -500000.0: record.known_terminal_loss = true
+	if not record.get("retained_turn", false):
+		record.known_worst_reply = minf(float(record.known_worst_reply), score)
+		record.known_loss = maxf(0.0, _fallback_reference_score - float(record.known_worst_reply))
+		if score <= -500000.0 and (not record.has("assumptions") or record.assumptions.samples.is_empty()):
+			record.known_terminal_loss = true
 	if bool(reply.get("forcing", false)):
 		record.forcing_replies_evaluated = int(record.forcing_replies_evaluated) + 1
 	_refresh_fallback_risk(record)
@@ -1048,6 +1176,12 @@ func _finalize_forcing_coverage(records: Array[Dictionary]) -> void:
 func _refresh_fallback_risk(record: Dictionary) -> void:
 	if bool(record.get("known_terminal_loss", false)):
 		record.fallback_risk = FallbackRisk.TERMINAL
+	elif record.get("screen_status") == ScreenStatus.WON:
+		record.fallback_risk = FallbackRisk.CLEAR
+	elif record.get("retained_turn", false) and record.get("screen_status") != ScreenStatus.EXACT:
+		# An unfinished maximum is a lower bound. A poor optional move says
+		# nothing about the choices left, even after the forcing pass.
+		record.fallback_risk = FallbackRisk.UNCERTAIN
 	elif float(record.get("known_loss", 0.0)) >= SEVERE_MATERIAL_LOSS * 10.0:
 		record.fallback_risk = FallbackRisk.SEVERE
 	# Coverage bought with extra slots isn't a reason to relax timeout risk
@@ -1155,6 +1289,8 @@ func _ordered_screen_replies(model: ChessBoardModel, actions: Array[ChessPrimary
 
 func _reply_class(model: ChessBoardModel, action: ChessPrimaryAction) -> int:
 	var target: ModelPiece = model.board[action.target.x][action.target.y]
+	if ArcherKingAiLayer.is_draw(model, action):
+		return 1 if target.is_king or _material_value(target) >= 5.0 else 0
 	if target != null and target.color != action.piece.color:
 		if target.is_king and _action_damage(action) >= target.current_hp:
 			return 4
@@ -1166,6 +1302,13 @@ func _reply_class(model: ChessBoardModel, action: ChessPrimaryAction) -> int:
 	if _directly_threatens_major(model, action):
 		return 1
 	return 0
+
+
+func _reply_priority(model: ChessBoardModel, action: ChessPrimaryAction) -> float:
+	if ArcherKingAiLayer.is_draw(model, action):
+		var target: ModelPiece = model.board[action.target.x][action.target.y]
+		return ArcherKingAiLayer.draw_value(action.piece, target)
+	return super._reply_priority(model, action)
 
 
 func _directly_threatens_major(model: ChessBoardModel, action: ChessPrimaryAction) -> bool:
@@ -1193,6 +1336,7 @@ func _directly_threatens_major(model: ChessBoardModel, action: ChessPrimaryActio
 
 func _action_damage(action: ChessPrimaryAction) -> int:
 	if action.kind == ChessPrimaryAction.Kind.MOVE:
+		if action.piece is ArcherKing: return 0
 		return action.piece.attack_power
 	if action.piece is ArakneKing:
 		return ArakneKing.SPIKE_BURST_DAMAGE
@@ -1202,21 +1346,13 @@ func _action_damage(action: ChessPrimaryAction) -> int:
 
 
 func _is_dupre_immediate_win(action: ChessPrimaryAction) -> bool:
-	# An occupied Archer MOVE begins Draw; no damage occurs in this action.
-	if action != null and action.kind == ChessPrimaryAction.Kind.MOVE and action.piece is ArcherKing:
-		var target: ModelPiece = player.model.board[action.target.x][action.target.y]
-		if target != null and target.color != action.piece.color:
-			return false
-	return player._is_immediate_win(action)
+	return DuprePolicy.is_immediate_win(player, action)
 
 
 func _has_dupre_lethal_action(model: ChessBoardModel, actions: Array, defender_color: String) -> bool:
 	var immediate_actions: Array = []
 	for action in actions:
-		if action is ChessPrimaryAction and action.kind == ChessPrimaryAction.Kind.MOVE and action.piece is ArcherKing:
-			var target: ModelPiece = model.board[action.target.x][action.target.y]
-			if target != null and target.color != action.piece.color:
-				continue
+		if action is ChessPrimaryAction and ArcherKingAiLayer.is_draw(model, action): continue
 		immediate_actions.append(action)
 	return super._has_lethal_action(model, immediate_actions, defender_color)
 
@@ -1282,7 +1418,7 @@ func _evaluate_model(model: ChessBoardModel, cached_actions: Dictionary = {}) ->
 	var position: ChessPosition = model.capture_position()
 	for entry in forcing:
 		var action: ChessPrimaryAction = entry.action
-		if _dupre_budget_exhausted():
+		if not _try_start_work_unit():
 			_last_evaluation_complete = false
 			last_profile.quiescence_incomplete_count = int(last_profile.get("quiescence_incomplete_count", 0)) + 1
 			return best
@@ -1355,22 +1491,22 @@ func _evaluate_core_state(state: ChessCoreState, ceiling: ReplyCeiling = null, e
 	var best := float(static_result.score)
 	if player.decision_trace.is_valid(): player.decision_trace.call(&"quiescence_extensions")
 	for index in range(forcing.size()):
-		if _dupre_budget_exhausted():
-			_last_evaluation_complete = false
-			_core_reply_clock_stop = _only_wall_deadline_reached()
-			last_profile.quiescence_incomplete_count += 1
-			_record_evaluation(started, yielded_usec)
-			return best
 		# Stand pat is already an alternative in this max evaluator. Equality
 		# suffices: even a better follow-up cannot lower this root's minimum.
 		if ceiling != null and best >= ceiling.threshold:
 			ceiling.omitted = forcing.size() - index
 			ceiling.stand_pat = index == 0
 			break
+		if not _try_start_work_unit():
+			_last_evaluation_complete = false
+			_core_reply_clock_stop = _only_wall_deadline_reached()
+			last_profile.quiescence_incomplete_count += 1
+			_record_evaluation(started, yielded_usec)
+			return best
 		var entry := forcing[index]
 		var resolve_started := Time.get_ticks_usec()
 		if player.decision_trace.is_valid(): player.decision_trace.call(&"extension_resolve")
-		var result := ClassicCoreBackend.resolve(state, ClassicCoreBackend.describe(entry.action))
+		var result := ClassicCoreBackend.resolve(state, ClassicCoreBackend.describe(entry.action), null, _assumptions)
 		_record_phase(&"core_resolution_usec", resolve_started)
 		last_profile.core_resolution_count += 1
 		if result.status != ChessCoreStepResult.Status.COMPLETED:
@@ -1430,7 +1566,7 @@ func _record_quiescence_classification(classification: Dictionary) -> void:
 func _is_immediate_quiescence_action(model: ChessBoardModel, action: ChessPrimaryAction) -> bool:
 	var target: ModelPiece = model.board[action.target.x][action.target.y]
 	if action.kind == ChessPrimaryAction.Kind.MOVE:
-		return target != null and target.color != action.piece.color
+		return target != null and target.color != action.piece.color and not ArcherKingAiLayer.is_draw(model, action)
 	if action.kind != ChessPrimaryAction.Kind.ACTIVE_ABILITY or not action.piece is KingPiece:
 		return false
 	var layer = KingAiRegistry.layer_for(action.piece.get_position_type_id())
@@ -1534,20 +1670,31 @@ func _has_hanging_major(tactical: DupreTacticalMap) -> bool:
 	return false
 
 
-func _dupre_budget_exhausted() -> bool:
-	return _budget_exhausted() or _dupre_work_limit_reached()
+## Reserve before simulating a reply or tactical extension. The reply owns
+## its unit throughout evaluation, including any nested extension attempts.
+## Coverage and successful evaluations are recorded separately after settlement.
+func _try_start_work_unit() -> bool:
+	if _budget_exhausted(): return false
+	last_profile.work_units_started += 1
+	return true
+
+
+func _budget_exhausted() -> bool:
+	return _dupre_work_limit_reached() or _wall_deadline_reached()
 
 
 func _dupre_work_limit_reached() -> bool:
-	return (max_reply_leaves >= 0
-		and int(last_profile.get("quiescence_node_count", 0)) + int(last_profile.get("evaluated_reply_count", 0)) >= max_reply_leaves)
+	return max_reply_leaves >= 0 and int(last_profile.work_units_started) >= max_reply_leaves
+
+
+func _wall_deadline_reached() -> bool:
+	return think_budget_msec >= 0 and Time.get_ticks_usec() - _search_started_usec >= think_budget_msec * 1000
 
 
 ## Only called at a core quiescence budget checkpoint, never to infer the
 ## cause after a failed resolve. If both limits bound the search, fail closed.
 func _only_wall_deadline_reached() -> bool:
-	return (think_budget_msec >= 0 and Time.get_ticks_usec() - _search_started_usec >= think_budget_msec * 1000
-		and not _dupre_work_limit_reached())
+	return _wall_deadline_reached() and not _dupre_work_limit_reached()
 
 
 func choose_reaction_target(model: ChessBoardModel, calling_piece: ModelPiece, action_type: String, event_data, targets: Array):
@@ -1575,6 +1722,14 @@ func choose_reaction_target(model: ChessBoardModel, calling_piece: ModelPiece, a
 
 
 func choose_movement_type_grant(model: ChessBoardModel, king: QuarterlyInitiativeKing, target: ModelPiece, options: Array[StringName]):
+	# During the actual prompt analysis_actions() is empty by design. Use
+	# the same geometry as search, without clearing a live pending choice.
+	if model._classic_core_bridge != null and model._classic_core_bridge.active:
+		var state: ChessCoreState = model._classic_core_bridge.state
+		var pending := state.pending_choice
+		if pending != null and pending.kind == &"movement_type_grant" and pending.piece_id == king.piece_id and pending.target_piece_id == target.piece_id:
+			var grant = ClassicCoreBackend.policy_option(state, pending)
+			if grant in options: return grant
 	var layer = KingAiRegistry.layer_for(king.get_position_type_id())
 	if layer == null:
 		return null
@@ -1583,14 +1738,37 @@ func choose_movement_type_grant(model: ChessBoardModel, king: QuarterlyInitiativ
 
 
 func _execute_dupre_descriptor(simulation: ChessBoardModel, descriptor: Dictionary) -> Dictionary:
+	# Keep the promotion observer connected through nested reactions. LeMay's
+	# primary-action resolver disconnects before a forced release can promote.
+	var evidence := _assumptions
+	var streams: Dictionary = simulation.capture_random_states() if evidence != null else {}
+	var progress := {"primary_done": false, "promoted": false}
+	var promotion := func(pawn: ModelPiece, options: Array[StringName]):
+		progress.promoted = true
+		if evidence != null: evidence.choice(&"promotion", pawn.color, options.size())
+		if progress.primary_done and &"queen" in options:
+			simulation.call_deferred("submit_promotion_selection", &"queen")
+	simulation.promotion_selection_requested.connect(promotion)
+	var result := await _settle_model_action(simulation, descriptor, progress)
+	simulation.promotion_selection_requested.disconnect(promotion)
+	# A deferred promotion can resume the simulation inside its own signal.
+	if progress.promoted: await player.get_tree().process_frame
+	if evidence != null and result.status == ExecutionStatus.COMPLETED:
+		evidence.observe_streams(streams, simulation.capture_random_states())
+	return result
+
+
+func _settle_model_action(simulation: ChessBoardModel, descriptor: Dictionary, progress: Dictionary) -> Dictionary:
 	var descriptor_piece: ModelPiece = simulation.find_piece_by_id(descriptor.piece_id)
 	var secondary_selection_expected: bool = int(descriptor.kind) == ChessPrimaryAction.Kind.ACTIVE_ABILITY and descriptor_piece is QuarterlyInitiativeKing
 	var secondary_resolver := func(king: QuarterlyInitiativeKing, target: ModelPiece, options: Array[StringName]):
+		if _assumptions != null: _assumptions.choice(&"movement_type_grant", king.color, options.size())
 		var choice = choose_movement_type_grant(simulation, king, target, options)
 		if choice is StringName and choice in options:
 			simulation.call_deferred("submit_movement_type_grant", choice)
 	simulation.movement_type_selection_requested.connect(secondary_resolver)
 	var accepted := await super._execute_descriptor(simulation, descriptor)
+	progress.primary_done = true
 	if simulation.movement_type_selection_requested.is_connected(secondary_resolver):
 		simulation.movement_type_selection_requested.disconnect(secondary_resolver)
 	# The model's awaited action resumes inside the deferred signal submitter.
@@ -1601,13 +1779,16 @@ func _execute_dupre_descriptor(simulation: ChessBoardModel, descriptor: Dictiona
 		return {"status": ExecutionStatus.INVALID, "policy_reactions": 0}
 	var reaction_count := 0
 	while simulation.has_pending_reaction():
-		if _dupre_budget_exhausted():
+		# A required reaction finishes the admitted action, even on the last unit.
+		if _wall_deadline_reached():
 			return {"status": ExecutionStatus.INCOMPLETE, "policy_reactions": reaction_count}
 		var pending := simulation.get_pending_reaction()
 		var calling_piece: ModelPiece = pending.get("calling_piece")
 		var targets: Array = pending.get("targets", [])
 		if not is_instance_valid(calling_piece) or targets.is_empty():
 			return {"status": ExecutionStatus.INVALID, "policy_reactions": reaction_count}
+		if _assumptions != null:
+			_assumptions.choice(StringName(pending.action_type), calling_piece.color, targets.size())
 		var target = choose_reaction_target(simulation, calling_piece, String(pending.get("action_type", "")), pending.get("event_data"), targets)
 		if not target is Vector2i or target not in targets:
 			return {"status": ExecutionStatus.INVALID, "policy_reactions": reaction_count}
@@ -1630,6 +1811,18 @@ func _record_first_completion() -> void:
 		last_profile.time_to_first_completed_usec = Time.get_ticks_usec() - _search_started_usec
 
 
+## Search owns its snapshot. Siblings start with the same public scenario and
+## advance it within each line. Never give a simulation the live replay stream.
+func _search_position() -> ChessPosition:
+	var position: ChessPosition = player.model.capture_position()
+	position.random_states.clear()
+	for stream in [&"archer_volley", &"lunacy", &"wraith_curse_mark"]:
+		var key := "dupre-v1/%s/%s/%d" % [stream, position.current_turn, position.global_turn_number]
+		position.random_states[stream] = ClassicChessCore.seeded_random_state(key.hash())
+	last_profile["chance_policy"] = &"public_sample_v1"
+	return position
+
+
 func _configure_simulation_backend(position: ChessPosition) -> void:
 	_core_root_state = null
 	_core_metrics = null
@@ -1637,7 +1830,8 @@ func _configure_simulation_backend(position: ChessPosition) -> void:
 	last_profile.simulation_backend_requested = SimulationBackend.keys()[simulation_backend].to_lower()
 	last_profile.simulation_backend = &"model"
 	last_profile.simulation_backend_fallback_reason = &"forced_model" if simulation_backend == SimulationBackend.MODEL else &""
-	if simulation_backend == SimulationBackend.MODEL: return
+	# Fool has always required the pure rules path, including in mixed games.
+	if simulation_backend == SimulationBackend.MODEL and position.fool_captures.is_empty(): return
 	var started := Time.get_ticks_usec()
 	var imported := ClassicChessCore.import_position(position)
 	last_profile.core_import_count += 1
@@ -1656,7 +1850,9 @@ func _configure_simulation_backend(position: ChessPosition) -> void:
 
 
 func _finish_profile() -> void:
-	last_profile["covered_reply_count"] = int(last_profile.screened_reply_count) + int(last_profile.exhaustive_quiet_reply_count)
+	_assumptions = null
+	last_profile["covered_reply_count"] = (int(last_profile.screened_reply_count)
+		+ int(last_profile.exhaustive_quiet_reply_count) + int(last_profile.get("fool_reply_count", 0)))
 	last_profile["exact_reply_score_count"] = last_profile.covered_reply_count - last_profile.bounded_reply_count
 	_sync_core_metrics_profile()
 	super._finish_profile()
@@ -1717,6 +1913,8 @@ func on_position_settled(position: ChessPosition) -> void:
 
 
 func _begin_book_profile() -> void:
+	_assumptions = null
+	last_profile["work_units_started"] = 0
 	last_profile["simulation_backend_requested"] = SimulationBackend.keys()[simulation_backend].to_lower()
 	last_profile["simulation_backend"] = &"book_fast_path"
 	last_profile["simulation_backend_fallback_reason"] = &""
@@ -1794,6 +1992,10 @@ func _begin_book_profile() -> void:
 	last_profile["screen_pruned_candidates"] = 0
 	last_profile["refuted_root_candidates"] = 0
 	last_profile["refuted_outstanding_replies"] = 0
+	last_profile["retained_turn_candidates"] = 0
+	last_profile["winning_continuation_candidates"] = 0
+	last_profile["winning_outstanding_replies"] = 0
+	last_profile["selected_next_actor"] = ""
 	last_profile["quiescence_node_count"] = 0
 	last_profile["quiescence_bounds_enabled"] = quiescence_bounds_enabled
 	last_profile["bounded_reply_count"] = 0
@@ -1974,52 +2176,112 @@ func _try_opening_book(actions: Array[ChessPrimaryAction], policy: DuprePolicy):
 	return plan
 
 
-## Chess candidate pruning assumes two royal targets. Screen every legal route in
-## asymmetric games, then use the same pure backend to examine opponent replies.
+## In mixed and mirror matches the normal royal-target shortlist is unsound.
+## Keep every legal route, including distinct jumps with the same endpoint.
 func _choose_fool_match(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
-	var imported := ClassicChessCore.import_position(player.model.capture_position())
-	if not imported.ok: return null
-	last_profile.core_import_count += 1
-	var root: ChessCoreState = imported.state
-	var side: String = player.controlled_color
-	var ranked: Array[Dictionary] = []
-	last_profile.simulation_backend = &"classic_core"
+	_configure_simulation_backend(_search_position())
+	if _core_root_state == null:
+		_finish_profile()
+		return null
+	last_profile["fool_reply_count"] = 0
+	last_profile["policy_candidate_count"] = actions.size()
+	last_profile["unverified_selection"] = false
+	_fallback_reference_score = _evaluate_fool_state(_core_root_state)
+	var records: Array[Dictionary] = []
 	for action in actions:
-		var child := ClassicCoreBackend.resolve(root, _describe_action(action))
-		last_profile.core_resolution_count += 1
-		if child.status != ChessCoreStepResult.Status.COMPLETED: continue
-		var score := _fool_position_score(child.state, side)
-		ranked.append({"action": action, "state": child.state, "score": score})
-		if child.state.battle_over and child.state.battle_result == side: break
-		await _cooperate()
+		records.append(_new_candidate_record({"action":action, "index":records.size(),
+			"policy":0.0, "candidate_reason":&"fool"}))
+
+	# Preparing a legal root costs time but no reply units. A zero reply
+	# allowance still admits a settled immediate win and a static fallback.
+	var best := -INF
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"root_preparation")
+	for record in records:
+		if _wall_deadline_reached(): break
+		await _prepare_core_candidate(record)
 		if not _search_is_current(): return null
-	if ranked.is_empty(): return null
-	ranked.sort_custom(func(a, b): return a.score > b.score)
-	var plan := ChessAiPlan.new(ranked[0].action)
-	plan.brain_id = &"dupre"
-	plan.score = -INF
-	for entry in ranked:
-		var child: ChessCoreState = entry.state
-		var score := float(entry.score)
-		if not child.battle_over and child.current_turn != side:
-			for reply in ClassicChessCore.legal_actions(child, child.current_turn):
-				var leaf := ClassicCoreBackend.resolve(child, ClassicCoreBackend.describe(reply))
-				if leaf.status == ChessCoreStepResult.Status.COMPLETED:
-					score = minf(score, _fool_position_score(leaf.state, side))
-					plan.analyzed_leaf_count += 1
-					last_profile.evaluated_reply_count += 1
-					last_profile.core_resolution_count += 1
-				if _budget_exhausted(): break
-				if score <= plan.score: break
-				await _cooperate()
-				if not _search_is_current(): return null
-		if score > plan.score:
-			plan.score = score
-			plan.action = entry.action
-		if _budget_exhausted() or score >= 1000000.0: break
-	_finish_profile()
-	plan.search_profile = get_last_profile()
-	return plan
+		if record.screen_status == ScreenStatus.EXACT and record.assumptions.samples.is_empty():
+			best = maxf(best, record.score)
+			if best >= 1000000.0 and alpha_beta_enabled:
+				last_profile.terminal_win_early_stop = true
+				break
+
+	# Complete one alternative before moving to the next. Only a finished
+	# minimum or maximum can become the incumbent. Try shorter ties first.
+	var pending := records.filter(func(r: Dictionary): return r.screen_status == ScreenStatus.READY)
+	pending.sort_custom(func(a: Dictionary, b: Dictionary):
+		if a.policy != b.policy: return a.policy > b.policy
+		if a.replies.size() != b.replies.size(): return a.replies.size() < b.replies.size()
+		return a.candidate_index < b.candidate_index)
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"reply_search")
+	for record in pending:
+		if _budget_exhausted() or (best >= 1000000.0 and alpha_beta_enabled): break
+		while record.screen_status == ScreenStatus.READY:
+			if not await _advance_candidate_reply(record, false, best): break
+			if not _search_is_current(): return null
+		if record.screen_status in [ScreenStatus.EXACT, ScreenStatus.WON] and record.assumptions.samples.is_empty():
+			best = maxf(best, record.score)
+		elif record.screen_status == ScreenStatus.READY:
+			record.screen_status = ScreenStatus.INCOMPLETE
+			record.phase = &"incomplete"
+	return _finish_candidate_search(records, records, true)
+
+
+func _prepare_fool_replies(record: Dictionary, child: ChessCoreState) -> void:
+	# The child value orders roots. A mandatory reply cannot be replaced by
+	# standing still. _set_reply_actor supplied +INF (opponent) or -INF (us).
+	record.policy = _evaluate_fool_state(child)
+	record.adjusted_policy = record.policy
+	record.phase = &"preparation_interrupted"
+	if _budget_exhausted(): return
+	if player.decision_trace.is_valid(): player.decision_trace.call(&"root_reply_generation")
+	if _wall_deadline_reached(): return
+	var started := Time.get_ticks_usec()
+	var actions := ClassicChessCore.legal_actions(child, child.current_turn)
+	_record_core_legal_generation(started)
+	if actions.is_empty():
+		# The core settles forced passes, elimination and immobility itself.
+		# Never silently treat a missing decision as a static leaf.
+		record.screen_status = ScreenStatus.INVALID
+		record.phase = &"invalid"
+		last_profile.core_runtime_failure_count += 1
+		return
+	for action in actions:
+		var reply := ClassicCoreBackend.describe(action)
+		reply["forcing"] = false # No conventional forcing/quiet screen in Fool.
+		record.replies.append(reply)
+	record["child_state"] = child
+	record.screen_status = ScreenStatus.READY
+	record.phase = &"prepared"
+	last_profile.total_available_replies += record.replies.size()
+	last_profile.prepared_root_candidates += 1
+
+
+func _evaluate_fool_state(state: ChessCoreState) -> float:
+	var started := Time.get_ticks_usec()
+	var value := _fool_position_score(state, player.controlled_color)
+	last_profile.core_evaluation_count += 1
+	_record_evaluation(started)
+	return value
+
+
+static func _fool_fallback(records: Array[Dictionary]) -> Dictionary:
+	# Use the settled position's static value only. Neither an optimistic
+	# partial minimum nor a disappointing optional continuation is exact.
+	var best := {}
+	var unexamined := {}
+	var refuted := {}
+	for record in records:
+		if record.screen_status in [ScreenStatus.INVALID, ScreenStatus.PRUNED]: continue
+		if record.screen_status == ScreenStatus.REFUTED:
+			if refuted.is_empty(): refuted = record
+		elif record.phase == &"not_prepared":
+			if unexamined.is_empty(): unexamined = record
+		elif best.is_empty() or record.policy > best.policy:
+			best = record
+	if not best.is_empty(): return best
+	if not unexamined.is_empty(): return unexamined
+	return refuted
 
 
 func _fool_position_score(state: ChessCoreState, side: String) -> float:
@@ -2222,10 +2484,7 @@ func _archer_action_context(action: ChessPrimaryAction) -> StringName:
 	if action.piece is ArcherKing:
 		if action.kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY:
 			return &"volley"
-		if action.kind == ChessPrimaryAction.Kind.MOVE:
-			var target: ModelPiece = player.model.board[action.target.x][action.target.y]
-			if target != null and target.color != action.piece.color:
-				return &"draw"
+		if ArcherKingAiLayer.is_draw(player.model, action): return &"draw"
 	if action.kind != ChessPrimaryAction.Kind.MOVE:
 		return &""
 	for effect in player.model.tile_effects:

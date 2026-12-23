@@ -1,0 +1,243 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -91,6 +91,15 @@
+     bool present() const { return sources[0] || sources[1]; }
+     Id source(Side side) const { return sources[static_cast<int>(side)]; }
+ 
++    const Wraith *replacement(Side side) const {
++        const Wraith *oldest = nullptr;
++        for (int i = 0; i < count; ++i) if (shots[i].owner == side) {
++            if (oldest) return oldest;
++            oldest = &shots[i];
++        }
++        return nullptr;
++    }
++
+     // At capacity the oldest shot is about to be replaced. Only the
+     // newer shot blocks its target. Stored targets still consume a slot.
+     Id protected_target(Side side) const {
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -343,14 +343,8 @@
+ 
+     void pursue(Action a) {
+         auto &p = b.pursuit;
+-        int oldest = -1;
+-        for (int i = 0; i < p.count; ++i) if (p.shots[i].owner == a.side) {
+-            if (oldest >= 0) {
+-                dismiss(oldest,"replaced");
+-                break;
+-            }
+-            oldest = i;
+-        }
++        if (const Wraith *oldest = p.replacement(a.side))
++            dismiss(static_cast<int>(oldest-p.shots.data()),"replaced");
+         if (p.count == p.shots.size()) throw Unsupported{};
+         auto &w = p.shots[p.count++];
+         w = {next_due(), allocate(Identity::entity), piece(a.to).id, a.from, a.side, b.mortar_count};
+--- a/judgment.hpp
++++ b/judgment.hpp
+@@ -17,8 +17,15 @@
+ int evaluate(const Board &b, Side perspective, int ply);
+ int priority(const Board &b, Action a);
+ std::vector<Ranked> rank(const Board &b, const Actions &legal);
+-const Piece *threatened(const Board &b);
+-bool candidate(const Board &b, Action action, const Piece &victim);
++// Possible damage, never a score. Pointers refer to the unchanged parent.
++struct WinScreen {
++    const Piece *target{};
++    const Wraith *shot{};
++    int blasts{};
++    bool needs_mark{}, passes{};
++};
++WinScreen threatened(const Board &b);
++bool candidate(const Board &b, Action action, const WinScreen &test);
+ double raise_score(const Board &b, Square target);
+ Command policy(const Board &b);
+ } // namespace dupre
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -169,27 +169,131 @@
+     return result;
+ }
+ 
+-const Piece *threatened(const Board &b) {
+-    if (b.choice.kind != Prompt::none || b.result != Result::ongoing) return nullptr;
++namespace {
++// With no prompt, an unstunned king can still move to or attack any
++// neighboring square free of its allies. A Spit Out can fill such a square.
++bool may_pass(const Board &b, const Piece &k) {
++    if (k.stunned || b.cargo(k.side).piece.id || b.cargo(b.actor).piece.id) return true;
++    for (int r = row(k.at)-1; r <= row(k.at)+1; ++r)
++        for (int c = col(k.at)-1; c <= col(k.at)+1; ++c) if (inside(r,c)) {
++            const Piece *p = b.at(square(r,c));
++            if (!p || p->side != k.side) return false;
++        }
++    return true;
++}
++
++// A projectile can spend only adjacent marks in a single activation.
++// Ignore the actual route and competing projectiles here. Connectivity
++// is a necessary condition only when no new mark can appear.
++std::uint64_t neighbors(std::uint64_t v) {
++    const auto across = v | ((v & 0xfefefefefefefefeULL) >> 1) | ((v & 0x7f7f7f7f7f7f7f7fULL) << 1);
++    return across | (across >> 8) | (across << 8);
++}
++
++bool connected(const Pursuit &p, Square at, Square target) {
++    const auto goal = std::uint64_t{1} << target;
++    auto reached = neighbors(std::uint64_t{1} << at);
++    if (reached & goal) return true;
++    std::uint64_t marks = 0;
++    for (Square s = 0; s < 64; ++s) if (p.marks[s]) marks |= std::uint64_t{1} << s;
++    while (const auto next = reached & marks) {
++        reached = neighbors(next);
++        if (reached & goal) return true;
++        marks &= ~next;
++    }
++    return false;
++}
++
++WinScreen hazards(const Board &b, const Piece &k) {
++    WinScreen test{&k};
++    const auto &p = b.pursuit;
++    bool earlier = false;
++    for (int i = 0; i < p.count; ++i) {
++        const auto &w = p.shots[i];
++        if (w.owner != b.actor) continue;
++        if (w.target == k.id) {
++            // The second and fourth forced passes can activate a later
++            // shot. No new summon can fire before the six-pass draw.
++            if (w.due <= b.turn) {
++                test.shot = &w;
++                test.needs_mark = !earlier && !connected(p,w.at,k.at);
++            } else if (w.due <= b.turn+2 && may_pass(b,k)) {
++                // Passes can change the marks, but this shot can still
++                // deal at most one damage before this command settles.
++                test.shot = &w;
++            }
++            break;
++        }
++        if (w.due <= b.turn) earlier = true; // could kill and add a mark
++    }
++    const auto entry = b.turn + (b.actor == Side::black);
++    for (int i = 0; i < b.mortar_count; ++i) {
++        const auto &m = b.mortars[i];
++        const int r = row(k.at)-row(m.anchor), c = col(k.at)-col(m.anchor);
++        if (r < 0 || r > 1 || c < 0 || c > 1) continue;
++        if (m.owner == k.side && m.landing <= entry) ++test.blasts;
++        else if (m.landing <= b.turn+3 && may_pass(b,k)) ++test.blasts;
++    }
++    return test;
++}
++
++bool can_make_mark(const Board &b, Action a, const Piece &mover) {
++    if (a.kind != Kind::move) return false;
++    const auto *victim = b.at(a.to);
++    if ((victim && victim->hp <= mover.power) || en_passant(b,mover,a.to)) return true;
++    // An enemy shot can hit on landing, including the castling rook.
++    const auto &p = b.pursuit;
++    for (int i = 0; i < p.count; ++i)
++        if (p.shots[i].owner != a.side &&
++            ((p.shots[i].target == mover.id && mover.hp == 1 && p.shots[i].at == a.to) ||
++             (king(mover.type) && std::abs(col(a.from)-col(a.to)) == 2))) return true;
++    return false;
++}
++} // namespace
++
++WinScreen threatened(const Board &b) {
++    if (b.choice.kind != Prompt::none || b.result != Result::ongoing) return {};
+     for (int i = 0; i < b.count; ++i) {
+         const Piece &k = b.pieces[i];
+         if (k.side == b.actor || !king(k.type)) continue;
++        const auto test = b.pursuit.present() ? hazards(b,k) : WinScreen{&k};
++        const int bonus = test.blasts + (test.shot != nullptr);
++        if (bonus >= k.hp) return test;
+         for (int j = 0; j < b.count; ++j) {
+             const Piece &p = b.pieces[j];
+-            // The reference nominates Spike Burst at up to two HP. Only
+-            // resolution can establish a kill (the burst deals one damage).
+-            const bool spike = p.type == Type::arakne && k.hp <= 2 &&
++            if (p.side != b.actor) continue;
++            // A newly launched mortar could land during an extended
++            // pass sequence on an authored Cannon versus Wraith board.
++            if (p.type == Type::cannon && b.pursuit.present() && may_pass(b,k)) {
++                auto extended = test;
++                extended.passes = true;
++                return extended;
++            }
++            // Preserve the ordinary Spike Burst screen. It intentionally
++            // overestimates damage. The resolver establishes every win.
++            const bool spike = p.type == Type::arakne && k.hp <= bonus+2 &&
+                                (b.cooldowns_disabled || (!p.cooldown && !p.reset_pending));
+-            if (p.side == b.actor && (p.power >= k.hp || spike) && attacks(b,p,k.at)) return &k;
++            if ((p.power+bonus >= k.hp || spike) && attacks(b,p,k.at)) return test;
+         }
+         break;
+     }
+-    return nullptr;
++    return {};
+ }
+ 
+-bool candidate(const Board &b, Action a, const Piece &k) {
++bool candidate(const Board &b, Action a, const WinScreen &test) {
++    if (test.passes) return true;
++    const Piece &k = *test.target;
+     const Piece &p = *b.at(a.from);
+-    return a.to == k.at && (a.kind == Kind::move ? p.power >= k.hp : p.type == Type::arakne && k.hp <= 2);
++    int damage = test.blasts;
++    if (a.to == k.at) {
++        if (a.kind == Kind::move) damage += p.power;
++        else if (p.type == Type::arakne) damage += 2;
++    }
++    if (damage >= k.hp) return true;
++    if (!test.shot || damage+1 < k.hp) return false;
++    if (a.kind == Kind::ability && p.type == Type::wraith &&
++        b.pursuit.replacement(a.side) == test.shot) return false;
++    return !test.needs_mark || can_make_mark(b,a,p);
+ }
+ 
+ double raise_score(const Board &b, Square to) {
+--- a/search.cpp
++++ b/search.cpp
+@@ -74,13 +74,13 @@
+             return value;
+         }
+         ++e.tested;
+-        const Piece *k = threatened(b);
+-        if (!k) return value;
++        const auto test = threatened(b);
++        if (!test.target) return value;
+         ++e.lists;
+         Actions actions;
+         generate(b,actions);
+         for (Action a : actions) {
+-            if (!candidate(b,a,*k)) continue;
++            if (!candidate(b,a,test)) continue;
+             Step step = apply(b,Command{a});
+             ++e.resolutions;
+             if (step.status == Status::pending) ++e.pending;
+--- a/search_checks.cpp
++++ b/search_checks.cpp
+@@ -30,9 +30,9 @@
+         for (int value : {r.index,r.category,r.priority}) add(row,number(value));
+         add(ranked,row);
+     }
+-    const Piece *k = threatened(b);
+-    if (k) for (size_t i = 0; i < legal.size(); ++i)
+-        if (candidate(b,legal[i],*k)) add(candidates,number(i));
++    const auto test = threatened(b);
++    if (test.target) for (size_t i = 0; i < legal.size(); ++i)
++        if (candidate(b,legal[i],test)) add(candidates,number(i));
+     const Command cmd = policy(b);
+     Node answer;
+     if (cmd.answer == Prompt::raise_dead || cmd.answer == Prompt::split || cmd.answer == Prompt::release) {
+@@ -47,7 +47,7 @@
+     } else answer = cmd.answer == Prompt::promotion && cmd.selection == Type::queen ?
+                         text("queen") : cJSON_CreateNull();
+     return Document(record({{"id",cJSON_Duplicate(field(item,"id"),true)},{"scores",scores},
+-        {"attacks",squares},{"ranked",ranked},{"screen",cJSON_CreateBool(k != nullptr)},
++        {"attacks",squares},{"ranked",ranked},{"screen",cJSON_CreateBool(test.target != nullptr)},
+         {"candidates",candidates},{"policy",answer},{"values",values}}),cJSON_Delete);
+ }
+ } // namespace

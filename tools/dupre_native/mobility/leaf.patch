@@ -1,0 +1,79 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -131,6 +131,7 @@
+ 
+ static_assert(std::is_trivially_copyable_v<Board> && std::is_trivially_copyable_v<Action>);
+ using Actions = std::vector<Action>;
++int minor_mobility(const Board &board, Side side);
+ void generate(const Board &board, Actions &out);
+ bool en_passant(const Board &b, const Piece &p, Square to);
+ bool has_action(const Board &board);
+--- a/moves.cpp
++++ b/moves.cpp
+@@ -44,8 +44,8 @@
+ // All consumers use the same order. Returning true stops at a witness,
+ // which avoids allocating a full list to check a pass or a submitted move.
+ template <class Visit>
+-bool visit_as(const Board &b, const Piece &p, Type type, Visit visit) {
+-    if (p.side != b.actor || p.stunned || p.hp == 0) return false;
++bool visit_as(const Board &b, const Piece &p, Type type, Visit visit, bool analysis = false) {
++    if ((!analysis && p.side != b.actor) || p.stunned || p.hp == 0) return false;
+     const int r = row(p.at), c = col(p.at);
+     const bool white = p.side == Side::white;
+     auto move = [&](Square to) { return visit(Action{p.id, p.at, to, p.side, Kind::move}); };
+@@ -176,6 +176,26 @@
+            row(to)-row(p.at) == (p.side == Side::white ? -1 : 1) && passant_file(b,p,col(to));
+ }
+ 
++// Same destinations as the action generator. Counting either side does
++// not change the actor. A square counts once per piece, including grants.
++int minor_mobility(const Board &b, Side side) {
++    if (!active(b)) return 0;
++    int score = 0;
++    for (int i = 0; i < b.count; ++i) {
++        const Piece &p = b.pieces[i];
++        if (p.side != side || (p.type != Type::knight && p.type != Type::bishop)) continue;
++        std::uint64_t targets = 0;
++        auto count = [&](Action a) {
++            if (a.kind == Kind::move) targets |= std::uint64_t{1} << a.to;
++            return false;
++        };
++        visit_as(b,p,p.type,count,true);
++        for (int j = 0; j < p.grant_count; ++j) visit_as(b,p,p.grants[j],count,true);
++        score += __builtin_popcountll(targets);
++    }
++    return score;
++}
++
+ void generate(const Board &b, Actions &out) {
+     out.clear();
+     visit_all(b, [&](Action a) { out.push_back(a); return false; });
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -145,7 +145,11 @@
+         const int value = king(p.type) ? 50*p.hp - 10*attacked(b,p) : 10*material(p.type);
+         total += p.side == perspective ? value : -value;
+     }
+-    return total;
++    // A primary step is now 100. Even the two extreme adjustments
++    // differ by only 98. Terminal scores keep their original distance.
++    const Side other = perspective == Side::white ? Side::black : Side::white;
++    const int delta = minor_mobility(b,perspective) - minor_mobility(b,other);
++    return 10*total + std::clamp(delta,-49,49);
+ }
+ 
+ int priority(const Board &b, Action a) {
+--- a/search_checks.cpp
++++ b/search_checks.cpp
+@@ -61,6 +61,11 @@
+     cJSON_ArrayForEach(item,input.get()) {
+         if (i++) std::cout << ',';
+         if (mode == "judgment") std::cout << print(judgment(item));
++        else if (mode == "mobility") {
++            const auto s = decode(item,false);
++            std::cout << '[' << minor_mobility(s.board,Side::white) << ','
++                      << minor_mobility(s.board,Side::black) << ']';
++        }
+         else if (mode == "search") {
+             Document request(cJSON_Duplicate(item,true),cJSON_Delete);
+             std::cout << think(print(request),true,Clock::now(),nullptr,nullptr);

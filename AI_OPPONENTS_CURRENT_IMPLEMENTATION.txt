@@ -1,7 +1,7 @@
 CHESS RPG — CURRENT AI OPPONENTS
 ================================
 
-Roadmap and platform-status cross-reference updated: 14 December 2026
+Live brains reviewed 20 December 2026 · Desktop preview updated 22 December 2026
 
 Purpose
 -------
@@ -9,9 +9,23 @@ Purpose
 This document describes how the selectable CPU brains currently choose actions.
 It is an implementation reference, not a promise that every heuristic is final.
 AI design goals and future opponent-knowledge ideas remain in
-AI_DESIGN_NORTH_STAR.txt. For the seven-second planning milestones, experiment
-register and rules ownership, see PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt.
-The iterative-deepening challenger described there is planned, not live.
+AI_DESIGN_NORTH_STAR.txt. AI_ROADMAP.md sets the milestones, docs/ai/decisions.md
+records results and PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt maps the rules.
+The iterative-deepening challenger in tools/dupre_depth_ladder.gd runs offline.
+The December audit in DUPRE_AI_AUDIT.md documents the baseline and its limits.
+
+Separate desktop preview
+------------------------
+
+Play Experimental Dupre.command opens a development sandbox on Max's Intel Mac.
+Its extra Dupré Test option uses a private native search worker for Classic,
+Cannon, Necromancer, Arakne, Quarterly Initiative, Slime and Wraith. It starts
+with Classic armies and Black on Auto. The local Wraith build has a five-ply
+limit, a seven-second ceiling and no book. Unsupported pairings use regular
+Dupré. A missing usable worker result can trigger a legal emergency move.
+The status panel and game record distinguish who played. See
+docs/ai/desktop-preview.md for controls and docs/ai/wraith-release.md for
+release checks. The normal game and campaign still use the brains below.
 
 
 Shared CPU Execution
@@ -53,10 +67,25 @@ Arakne.
 Dupre — Overview
 ----------------
 
-In a Fool’s King match, Dupre examines legal routes using the pure core and
-scores capture progress, checker material, crowns and royal HP. It checks
-opponent replies using the same movement and victory rules as the live match.
-Fool has generic Dupre support. LeMay does not support this army.
+In a Fool’s King match, Dupre considers every legal route through the pure
+core. A chain of jumps is one action. Two routes to the same square can
+produce different outcomes. The evaluator scores checker material, progress,
+crowns and royal HP. Captures count toward the three-capture goal in mixed
+games only. The core settles elimination, immobility and forced passes.
+
+Dupre ranks the resulting positions by static score and tries shorter reply
+lists first on ties. He examines the next player's legal choices for one
+candidate at a time. He minimizes opposing replies and maximizes his own
+choices after a forced pass. A compulsory move must be played in simulation.
+Only exact ties use the initial ranking. The conventional five-point style
+margin, opening book, shortlist and tactical extensions do not apply.
+
+The clock covers preparation. Zero reply units still permit a static ranking
+and immediate wins. An interruption preserves verified candidates. If none
+finish, fool_fallback uses a static score or an unexamined legal route.
+A known defeat is marked refuted_fallback. If every simulation is invalid,
+no plan is returned. Keep Fool results separate in strength comparisons.
+LeMay does not support this army.
 
 For conventional armies, Dupre combines three kinds of intelligence:
 
@@ -64,11 +93,10 @@ For conventional armies, Dupre combines three kinds of intelligence:
 2. A cheap purposeful policy that ranks every legal action.
 3. Selective authoritative tactical verification of the most important moves.
 
-This is not a conventional deep chess engine. Dupre normally looks one move
-ahead and examines the opponent's immediate replies (two plies total), with a
-limited extra tactical continuation at unstable leaves. His strength comes from
-choosing useful candidates, recognizing obligations, ordering dangerous replies
-first, and understanding Chess RPG consequences—not from searching many turns.
+Dupre normally examines a shortlist of moves and the next player's legal
+actions (two plies total), with a limited extra tactical continuation at
+unstable leaves. An automatic shot or forced pass can give the original player
+both decisions.
 
 
 Dupre's Decision Pipeline
@@ -137,6 +165,12 @@ include:
 * short-cycle/repeated-position penalties; and
 * endgame technique.
 
+An Archer aiming at an occupied square begins Draw. Both scoring paths
+recognize the delayed threat. The pieces stay in place and the action earns
+no immediate victory bonus. Aiming at a king or major piece can still warrant
+early inspection. Both simulation backends exclude Draw from immediate
+tactical extensions.
+
 The endgame policy blends in as non-pawn material falls. It values passed pawns,
 promotion races, king activity and escort, rooks behind passers, sensible trades
 while ahead, and selected rook endgame technique. Its root-policy influence is
@@ -171,9 +205,21 @@ the damage of a hit; blocking the attacker's path can.
 6. Prepare every candidate before deepening any one candidate
 
 Search preparation is breadth-first. Dupre simulates every retained root action
-before allowing a single favorite to consume the reply budget. Opponent replies
-are ordered with wins, king damage, captures, serious threats, and forcing
-abilities first.
+within the preparation budget and records who acts after settlement. Wins,
+king damage, captures, serious threats and forcing abilities are ordered first.
+
+If the other player acts, Dupre takes the minimum score. If Dupre acts again,
+he takes the maximum. A partial minimum gives an upper bound and a partial
+maximum gives a lower bound. An optional poor continuation cannot establish
+a loss. Opponent refutation cutoffs, defensive exchange evidence and the
+experimental quiescence ceiling apply only to opposing decisions.
+
+When Dupre can play a continuation that actually ends the battle in his favor,
+he records its path and winner, finishes the current round within budget and
+skips further comparisons. The winning_continuation status and count are
+separate from fully covered candidates. The search reports how many choices
+remain unexplored. On his next decision Dupre searches the settled position
+again. The game always validates the move before execution.
 
 On the pure backend, classification checks the render-time slice between
 groups of four complete reply descriptors. Only a fully sorted list is
@@ -195,8 +241,8 @@ Dupre then advances reply analysis round-robin across root candidates:
 
 * first, one forcing reply per candidate per round;
 * then, remaining replies per candidate per round; and
-* alpha-beta cutoffs when a candidate is already no better than a completed
-  alternative.
+* alpha-beta cutoffs when an opponent reply puts a candidate strictly more
+  than five points below a completed alternative.
 
 A king's active ability can also be a defense: Charge can remove a checking
 queen, and Spike Burst can remove a checker without moving Arakne. If the
@@ -260,8 +306,9 @@ have an exact score. This does not change the normal breadth-first schedule.
 Dupre marks a candidate exact as soon as its last required reply finishes,
 even if the budget expires before he visits that candidate again. Finishing
 only the forcing replies is not enough if quiet replies remain. Dupre chooses
-among tactically near-equal exact candidates using the purposeful policy, which
-allows chess style and activity to matter after tactical safety is established.
+among exact candidates within five points of the best score using the
+purposeful policy. A candidate exactly five points behind stays eligible.
+An outstanding reply can still push it out of that band.
 
 Incomplete minimizing scores are optimistic bounds and are never compared as
 if they were exact. If no root completes, Dupre uses a classified breadth-first
@@ -304,11 +351,26 @@ defense. See tools/DUPRE_COLLATERAL_RESCUE.md for coverage and limits.
 Budgets and Main-Thread Responsiveness
 --------------------------------------
 
-Dupre currently uses these production limits:
+Conventional Dupre uses the following production limits.
 
-* seven-second soft thinking budget (LeMay retains five seconds);
-* a 4,096-unit work cap (evaluated opponent replies plus quiescence nodes); and
-* approximately 3 ms cooperative simulation slices.
+* Seven-second soft thinking budget (LeMay retains five seconds)
+* 4,096 combined attempts at replies and tactical extensions
+* Approximately 3 ms cooperative simulation slices
+
+The historical max_reply_leaves setting now governs the combined count.
+Each new reply and each extension reserves one unit before simulation.
+Interrupted or failed attempts still cost a unit. Looking up a screened
+reply costs none. The final allowed action can settle its required choices
+and publish its result. If an extension is still required and cannot start,
+the parent reply remains incomplete. The clock can still interrupt settlement.
+Negative limits are unlimited. Zero work disables reply search.
+
+The work_units_started counter records these attempts. Root preparation,
+automatic effects and required choices do not consume separate units.
+They still cost time, so equal work can take different amounts of time.
+Use covered_reply_count for settled replies in either search. Fool's King
+counts them in fool_reply_count in the detailed profile. It does not run
+the conventional forcing screen.
 
 Every production Dupre filters direct-attack queries with compact square masks;
 the authoritative rules still decide whether each candidate is an attacker.
@@ -423,8 +485,17 @@ Dupre retains limited match state:
 
 The CPU debug context captures the brain, color, RNG state, safety state, and
 brain session state. Game recordings may also contain decision telemetry and
-candidate diagnostics. Pure simulations copy authoritative state, including RNG
-state, so speculative branches do not advance the live game's random stream.
+candidate diagnostics. Dupré replaces rules RNG on his own search snapshot
+before either simulator runs. Each stream starts from a reproducible sample
+based on the stream name, side and global turn. Siblings start alike and each
+line advances independently. Live play and replay keep their actual streams.
+
+The promoting pawn's owner chooses its new type, even after being released
+by the other side. CPU players still promote to queen. The Quarterly king's
+owner grants movement. During the actual prompt Dupré uses the same target
+geometry as the pure adapter. Ordinary legal actions are unavailable until the
+choice is settled. The Necromancer owns Raise Dead. Slime owns both Split
+placements and the release square. A sole option is compulsory.
 
 
 Diagnostics
@@ -451,14 +522,17 @@ Important Current Limitations
   unverified fallback, even after dangerous replies were screened fairly.
 * Tactical maps and exchange sequences are selective approximations. Final
   legality and simulated consequences always come from the authoritative core.
-* Archer's delayed attacks and randomized Volley are deliberately evaluated as
-  conditional pressure rather than guaranteed immediate damage.
+* Dupré models one policy for secondary choices and one public scenario
+  for chance. He can miss a winning underpromotion and overvalue a lucky
+  Volley. A sampled terminal cannot prove a win or refutation. Look for
+  selected_assumptions and conditional_verification in new profiles.
+  Full coverage describes replies under these assumptions.
 * Opponent king knowledge is currently perfect for every supported king. The
   Unknown/Observed/Familiar design in AI_DESIGN_NORTH_STAR.txt is not yet active.
 * Character personalities, opening preferences, risk tolerance, and theatrical
   thinking delays are not yet implemented as opponent-specific traits.
-* The pure authoritative core is optimized GDScript, not a native module. Native
-  experimentation remains a possible later optimization after profiling.
+* The pure authoritative core runs in GDScript. Dupre still cooperates with
+  the main thread. Worker and native implementations remain roadmap work.
 
 
 Primary Implementation Locations

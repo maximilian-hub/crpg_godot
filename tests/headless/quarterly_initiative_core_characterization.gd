@@ -35,9 +35,10 @@ func _test_performance_cycle_and_choice() -> void:
 	await get_tree().process_frame; model.free()
 
 	quarterly = _ready_quarterly("white", Vector2i(7, 7)); rook = Rook.new("white", Vector2i(5, 5))
-	model = _model([quarterly, rook, ClassicKing.new("black", Vector2i(0, 0))]); model.global_turn_number = 4
+	model = _model([quarterly, rook, ClassicKing.new("black", Vector2i(0, 0))], 4)
 	model.movement_type_selection_requested.connect(func(_king, _target, _options): model.call_deferred("submit_movement_type_grant", &"knight"))
 	state = ClassicChessCore.import_position(model.capture_position()).state
+	_expect(state.global_turn_number == 4, "the core starts the free grant on round four")
 	result = ClassicChessCore.resolve_action(state, _find(state, ChessCoreAction.Kind.ACTIVE_ABILITY, quarterly.piece_id, rook.coordinate))
 	result = ClassicChessCore.resolve_choice(result.state, &"knight")
 	await model.submit_active_ability(quarterly, rook.coordinate)
@@ -146,11 +147,13 @@ func _ready_quarterly(color: String, coordinate: Vector2i) -> QuarterlyInitiativ
 	return result
 
 
-func _model(pieces: Array) -> ChessBoardModel:
+func _model(pieces: Array, turn := 1) -> ChessBoardModel:
 	var model := ChessBoardModel.new(); model.startup_mode = ChessBoardModel.StartupMode.EMPTY; model.diagnostic_logging_enabled = false
 	add_child(model)
 	for _row in range(8): model.board.append([null, null, null, null, null, null, null, null])
 	model.is_initialized = true; model.current_turn = "white"
+	# Adding pieces imports the projected board into the authoritative core.
+	model.global_turn_number = turn
 	for piece in pieces: model.add_piece(piece, piece.coordinate)
 	return model
 

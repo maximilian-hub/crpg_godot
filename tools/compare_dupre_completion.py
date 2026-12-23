@@ -64,7 +64,7 @@ def summarize(out):
                 evidence = audit[chosen]
                 if not any(key(a) == chosen for a in trial["legal"]) or perf["invalid_root_candidates"]:
                     raise ValueError(f"{name}/{arm}: illegal or invalid search")
-                exact = perf["selected_status"] in ("verified", "verified_policy_reactions")
+                exact = perf["selected_status"] in ("verified", "verified_policy_reactions", "verified_conditional")
                 if exact and (perf["unverified"] or not perf["exact_root_candidates"]):
                     raise ValueError(f"{name}/{arm}: inconsistent verification")
                 roots = []
@@ -77,6 +77,7 @@ def summarize(out):
                         replies=[seen, total], forcing_left=pending,
                         quiet_left=total-seen-pending if pending is not None else None))
                 samples.append(dict(verified=exact, status=perf["selected_status"],
+                    conditional=perf.get("conditional_verification"), assumptions=perf.get("selected_assumptions"),
                     selected=trial["selected"], replies=cost["completed_replies"],
                     first_exact_usec=cost["time_to_first_completed_usec"],
                     resolutions=perf["core_resolution_count"], prepared=perf["prepared_root_candidates"],

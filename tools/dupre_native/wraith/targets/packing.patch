@@ -1,0 +1,20 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -39,12 +39,15 @@
+     // Preserve grant order, including redundant native movement. The core
+     // appends each type at most once and retains duplicate legal routes.
+     std::array<Type,4> grants{};
+-    Byte grant_count{};
++    // Four movement grants need a count from zero to four. Store it with
++    // the flags so adding Wraith state doesn't grow every search node.
++    Byte grant_count : 3;
++    bool moved : 1, stunned : 1, reset_pending : 1, initial_pending : 1;
++    Piece() : grant_count(0), moved(false), stunned(false), reset_pending(false), initial_pending(false) {}
+     bool granted(Type t) const {
+         for (int i = 0; i < grant_count; ++i) if (grants[i] == t) return true;
+         return false;
+     }
+-    bool moved{}, stunned{}, reset_pending{}, initial_pending{};
+ };
+ 
+ // A swallowed unit keeps its old square and identity, but is not an

@@ -1,0 +1,6 @@
+{
+  "mode": 4,
+  "trigger": "After seeing the first three variants regress, try two replies only after a costlier non-king takes a cheaper non-king. Retain ordinary captures on the same square in both continuations.",
+  "decision": "Apply the original gates. The 63 positions are now diagnostic. If no arm meets them, time this targeted variant to measure headroom and preserve the original as default. Keep unsupported cases visible.",
+  "additional_check": "Use a fixed synthetic sample independent of the two openings. Check terminal gains and losses against full search and verify differences through the live rules."
+}

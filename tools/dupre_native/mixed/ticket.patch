@@ -1,0 +1,18 @@
+--- a/ticket.gd
++++ b/ticket.gd
+@@ -152,6 +152,15 @@
+ 	if imported.ok and public_root.fool_captures.is_empty():
+ 		snapshot = imported.state
+ 		position = ChessPositionCodec.to_dictionary(ClassicChessCore.export_position(snapshot))
++		# Saves sort entity IDs. Resolve simultaneous impacts in core order
++		# on the private worker copy, even across entity_999 / entity_1000.
++		if snapshot.autonomous_entities.size() > 1:
++			var by_id := {}
++			for entity in position.autonomous_entities:
++				by_id[entity.id] = entity
++			position.autonomous_entities.clear()
++			for entity in snapshot.autonomous_entities:
++				position.autonomous_entities.append(by_id[entity.entity_id])
+ 		response = await _request()
+ 	var received := Time.get_ticks_usec()
+ 	if not valid() or not board.is_settled() or response in ["cancelled","stale"]: return null

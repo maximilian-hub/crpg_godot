@@ -1,0 +1,114 @@
+--- a/judgment.hpp
++++ b/judgment.hpp
+@@ -15,7 +15,6 @@
+ 
+ bool attacks(const Board &b, const Piece &p, Square target);
+ int evaluate(const Board &b, Side perspective, int ply);
+-int priority(const Board &b, Action a);
+ std::vector<Ranked> rank(const Board &b, const Actions &legal);
+ // Possible damage, never a score. Pointers refer to the unchanged parent.
+ struct WinScreen {
+@@ -24,6 +23,14 @@
+     int blasts{};
+     bool needs_mark{}, passes{};
+ };
++// Precompute the Wraith-specific part of ordering once per position.
++struct OrderHints {
++    WinScreen impact{};
++    const Wraith *contact{};
++    bool needs_earlier{};
++};
++OrderHints order_hints(const Board &b);
++int priority(const Board &b, Action a, const OrderHints &hints);
+ WinScreen threatened(const Board &b);
+ bool candidate(const Board &b, Action action, const WinScreen &test);
+ double raise_score(const Board &b, Square target);
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -151,7 +151,7 @@
+     return total;
+ }
+ 
+-int priority(const Board &b, Action a) {
++static int base_priority(const Board &b, Action a) {
+     if (a.kind == Kind::ability && b.at(a.from)->type == Type::wraith) {
+         // The zero-work fallback uses this same priority. Postpone
+         // replacing a due shot at the king, even when re-targeting it.
+@@ -170,10 +170,11 @@
+ 
+ std::vector<Ranked> rank(const Board &b, const Actions &legal) {
+     std::vector<Ranked> result;
++    const auto hints = order_hints(b);
+     result.reserve(legal.size());
+     for (Action a : legal) {
+         const int c = category(b,a);
+-        result.push_back({a,static_cast<int>(result.size()),c,10000*c + priority(b,a)});
++        result.push_back({a,static_cast<int>(result.size()),c,10000*c + priority(b,a,hints)});
+     }
+     std::sort(result.begin(),result.end(),[](const Ranked &a, const Ranked &b) {
+         return a.priority != b.priority ? a.priority > b.priority : a.index < b.index;
+@@ -308,6 +309,48 @@
+     return !test.needs_mark || can_make_mark(b,a,p);
+ }
+ 
++OrderHints order_hints(const Board &b) {
++    OrderHints hints;
++    const auto &p = b.pursuit;
++    for (int i = 0; i < p.count; ++i) {
++        const auto &w = p.shots[i];
++        if (w.owner == b.actor && w.due > b.turn) continue;
++        const auto *target = b.find(w.target);
++        if (!target || !king(target->type) || target->hp != 1) continue;
++        if (w.owner != b.actor) {
++            hints.contact = &w; // contact damage ignores the timer
++            continue;
++        }
++        hints.impact = hazards(b,*target);
++        const auto *old = p.replacement(b.actor);
++        // Replacing another shot can also cost a win when only that
++        // shot could create a missing mark. Existing chains remain eligible.
++        hints.needs_earlier = old && old != &w && old->due <= b.turn && !connected(p,w.at,target->at);
++    }
++    return hints;
++}
++
++int priority(const Board &b, Action a, const OrderHints &hints) {
++    // Separate ordering bands from search scores. Ordinary categories
++    // reach 50000. Only the resolver can establish a terminal result.
++    constexpr int band = 60000;
++    const auto *danger = hints.contact;
++    const auto *victim = b.at(a.to);
++    if (danger && a.id == danger->target) {
++        const Piece &mover = *b.at(a.from);
++        // A nonlethal strike stays put. Capturing the source first
++        // removes the projectile. Skitter can return to its origin.
++        const bool lands = a.kind == Kind::move ?
++            (!victim || a.via != absent || (!king(victim->type) && victim->hp <= mover.power)) :
++            (mover.type == Type::slime && !b.cargo(a.side).piece.id);
++        if (a.via == danger->at || (lands && a.to == danger->at)) return -band;
++    }
++    int value = base_priority(b,a);
++    if (hints.impact.target && !(hints.needs_earlier && a.kind == Kind::ability) &&
++        candidate(b,a,hints.impact)) value += band;
++    return value;
++}
++
+ double raise_score(const Board &b, Square to) {
+     const Piece &p = *b.find(b.choice.caller);
+     if (row(to) == (p.side == Side::white ? 0 : 7) || b.at(to)) return -100000;
+--- a/search.cpp
++++ b/search.cpp
+@@ -193,11 +193,12 @@
+             out.selected.prepend(best->plan);
+             return;
+         }
++        const auto hints = order_hints(root);
+         int high = -infinity;
+         Plan plan{legal.front(),{}};
+         for (Action a : legal) {
+             if (refuted({a,{}}) || refuted({a,Type::queen})) continue;
+-            const int v = priority(root,a);
++            const int v = priority(root,a,hints);
+             if (v > high) {
+                 high = v;
+                 plan = {a,{}};

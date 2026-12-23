@@ -1,0 +1,479 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -68,29 +68,26 @@
+     Side owner{};
+ };
+ 
++// Queue only the cause. Available squares can change at every answer.
++enum class Priority : Byte { own_raise = 0, opposing_raise = 1, split = 90 };
++struct Reaction {
++    std::uint32_t sequence{};
++    Id caller{};
++    Square event = absent;
++    Priority priority{};
++    bool precedes(const Reaction &other) const {
++        return priority == other.priority ? sequence < other.sequence : priority > other.priority;
++    }
++    Prompt kind() const { return priority == Priority::split ? Prompt::split : Prompt::raise_dead; }
++};
++
+ struct Choice {
+     Prompt kind{};
+     Id caller{}, primary{}, recipient{};
+     Side owner{}, actor{};
+     std::uint32_t sequence{};
+-    // Only the actor's Raise Dead may wait behind the other king's
+-    // reaction to the same capture. Its targets depend on the first answer.
+-    Id waiting{};
+-    std::uint32_t waiting_sequence{};
+-    // A mortar can interrupt turn entry and queue several casualties for
+-    // the same Necromancer. Keep their order, recomputing targets per choice.
+     bool switched{}, promoted{};
+-    Byte pending_hits{};
+-    std::array<Square,3> hits{};
+     Square event = absent;
+-    // A capture can interrupt the reaction queue with a promotion. Preserve
+-    // insertion order until the pawn has been replaced. Sequence numbers
+-    // end at Board::sequence and are contiguous for this single casualty.
+-    std::array<Id, 2> deferred{};
+-    Square death = absent;
+-    std::uint32_t sequence_at(int i, std::uint32_t end) const {
+-        return end - (i == 0 && deferred[1]);
+-    }
+     Byte remaining = 1;
+     Square previous = absent;
+     bool released{}; // promotion after voluntary or forced release
+@@ -112,6 +109,10 @@
+     History last{};
+     std::array<Mortar, 8> mortars{};
+     Byte mortar_count{};
++    // Eight covers one full 2x2 impact with two Necromancers.
++    // Larger simultaneous batches must reject the whole search on overflow.
++    std::array<Reaction, 8> queue{};
++    Byte queued{};
+     Choice choice{};
+     std::array<Cargo, 2> stored{};
+     Cargo &cargo(Side side) { return stored[static_cast<int>(side)]; }
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -30,8 +30,7 @@
+     Board &b;
+     const IdSupply &ids;
+     Events *events;
+-    Choice reaction{};
+-    bool landing = false;
++    Side action_owner{}; // unchanged by a turn-entry impact
+ 
+     Id allocate(bool entity = false) {
+         const auto offset = b.next_id - ids.first;
+@@ -85,47 +84,20 @@
+         events->push_back({kind, data});
+     }
+ 
+-    void enqueue(const Piece &p, Square at, std::uint32_t sequence) {
+-        if (reaction.kind == Prompt::none) {
+-            reaction.kind = Prompt::raise_dead;
+-            reaction.owner = p.side;
+-            reaction.caller = p.id;
+-            reaction.sequence = sequence;
+-            reaction.event = at;
+-        } else if (landing) {
+-            if (reaction.caller != p.id || reaction.pending_hits == reaction.hits.size())
+-                throw Unsupported{};
+-            reaction.hits[reaction.pending_hits++] = at;
+-        } else {
+-            if (reaction.event != at || reaction.waiting || reaction.owner == p.side)
+-                throw Unsupported{};
+-            // Queue events follow piece order, selection priority does not.
+-            // The opponent of the acting side always answers first.
+-            reaction.waiting = p.id;
+-            reaction.waiting_sequence = sequence;
+-            if (p.side != b.actor) {
+-                std::swap(reaction.caller, reaction.waiting);
+-                std::swap(reaction.sequence, reaction.waiting_sequence);
+-                reaction.owner = p.side;
+-            }
+-        }
+-    }
+-
+     std::uint32_t next_sequence() {
+         if (b.sequence >= 0x7fffffff) throw Unsupported{};
+         return ++b.sequence;
+     }
+ 
++    void enqueue(const Piece &p, Square at, Priority priority) {
++        if (b.queued == b.queue.size()) throw Unsupported{};
++        b.queue[b.queued++] = {next_sequence(), p.id, at, priority};
++    }
++
+     void queue_split(const Piece &p) {
+-        // Do not silently drop or reorder a second interrupted reaction.
+-        if (reaction.kind != Prompt::none) throw Unsupported{};
+-        reaction.kind = Prompt::split;
+-        reaction.caller = p.id;
+-        reaction.owner = p.side;
+-        reaction.event = p.at;
+-        reaction.sequence = next_sequence();
++        enqueue(p, p.at, Priority::split);
+         if (events) event("reaction_queued", {{"piece_id", Name{p.id}}, {"action_type", "split"},
+-            {"event_coordinate", Point{p.at}}, {"sequence", reaction.sequence}});
++            {"event_coordinate", Point{p.at}}, {"sequence", b.sequence}});
+     }
+ 
+     void prepare_slime(Choice ch) {
+@@ -240,10 +212,7 @@
+         for (int i = 0; i < b.count; ++i) {
+             const auto &p = b.pieces[i];
+             if (p.type != Type::necromancer || !p.hp) continue;
+-            if (b.sequence >= 0x7fffffff) throw Unsupported{};
+-            ++b.sequence;
+-            if (reaction.kind == Prompt::split) throw Unsupported{};
+-            enqueue(p, victim.at, b.sequence);
++            enqueue(p, victim.at, p.side == action_owner ? Priority::own_raise : Priority::opposing_raise);
+             if (events) event("reaction_queued", {{"piece_id", Name{p.id}}, {"victim_id", Name{victim.id}},
+                 {"action_type", "raise_dead"}, {"event_coordinate", Point{victim.at}}, {"sequence", b.sequence}});
+         }
+@@ -328,14 +297,6 @@
+         if (mover.type == Type::bone || mover.type == Type::slime_pawn) {
+             destroy(pawn->at);
+         } else if (!b.defeats) {
+-            if (reaction.kind != Prompt::none) {
+-                if (reaction.kind != Prompt::raise_dead || reaction.pending_hits || reaction.switched)
+-                    throw Unsupported{};
+-                b.choice.death = reaction.event;
+-                b.choice.deferred = {reaction.caller, reaction.waiting};
+-                if (reaction.waiting && reaction.waiting_sequence < reaction.sequence)
+-                    std::swap(b.choice.deferred[0], b.choice.deferred[1]);
+-            }
+             b.choice.kind = Prompt::promotion;
+             b.choice.owner = b.choice.actor = a.side;
+             b.choice.caller = a.id;
+@@ -350,14 +311,6 @@
+         const Square at = pawn->at;
+         remove(at);
+         const auto &replacement = add(type, ch.owner, at);
+-        // Resume in original queue order. Priority is the same as on
+-        // a normal capture. The promotion context has no primary piece.
+-        for (int i = 0; i < 2 && ch.deferred[i]; ++i) {
+-            const Piece *caller = b.find(ch.deferred[i]);
+-            if (!caller || caller->type != Type::necromancer) throw Unsupported{};
+-            enqueue(*caller, ch.death, ch.sequence_at(i, b.sequence));
+-            reaction.promoted = true;
+-        }
+         if (events) event("piece_promoted", {{"old_piece_id", Name{ch.caller}},
+             {"new_piece_id", Name{replacement.id}}, {"piece_type", type}, {"coordinate", Point{at}}});
+     }
+@@ -365,6 +318,7 @@
+     bool battle() {
+         if (!b.defeats) return false;
+         b.choice = {};
++        b.queued = 0;
+         b.result = b.defeats == 2 ? Result::draw :
+                    (b.defeated[0] == Side::white ? Result::black : Result::white);
+         if (events) event("battle_finished", {{"result", b.result == Result::draw ? "draw" :
+@@ -417,16 +371,12 @@
+         for (;;) {
+             if (!switched) {
+                 switch_turn();
+-                landing = true;
+                 impact();
+-                landing = false;
+                 if (battle()) return;
+-                if (reaction.kind != Prompt::none) {
++                if (b.queued) {
+                     // Pass-entry reactions use a different action owner.
+                     if (b.passes || resume) throw Unsupported{};
+-                    reaction.switched = true;
+-                    reaction.promoted = promoted;
+-                    prepare_reaction(primary,actor);
++                    prepare_reaction(primary, actor, true, promoted);
+                     if (b.choice.kind != Prompt::none) return;
+                     resume = true;
+                 }
+@@ -473,51 +423,54 @@
+             {"event_coordinate", Point{ch.event}}, {"sequence", ch.sequence}, {"resolved", resolved}});
+     }
+ 
+-    void next_hit(const Choice &previous) {
+-        reaction = previous;
+-        reaction.event = previous.hits[0];
+-        ++reaction.sequence;
+-        --reaction.pending_hits;
+-        for (int i = 0; i < reaction.pending_hits; ++i) reaction.hits[i] = previous.hits[i+1];
+-    }
+-
+-    void prepare_reaction(Id primary, Side actor) {
+-        if (reaction.kind == Prompt::split) {
+-            reaction.primary = primary;
+-            reaction.actor = actor;
+-            prepare_slime(reaction);
+-            reaction = {};
+-        } else prepare_raise(primary,actor);
+-    }
+-
+-    void prepare_raise(Id primary, Side actor) {
+-        auto &ch = reaction;
+-        ch.count = raise_targets(b, ch.event, ch.targets);
+-        if (!ch.count) {
+-            reaction_finished(ch, false);
+-            if (ch.pending_hits) {
+-                const Choice previous = ch;
+-                next_hit(previous);
+-                return prepare_raise(primary,actor);
+-            }
+-            if (ch.waiting) {
+-                ch.caller = ch.waiting;
+-                ch.sequence = ch.waiting_sequence;
++    void prepare_reaction(Id primary, Side actor, bool switched, bool promoted) {
++        // Godot leaves insertion order visible while promotion is pending.
++        // Order only when draining, including the tail visible at each prompt.
++        if (b.queued > 1) {
++            std::sort(b.queue.begin(), b.queue.begin() + b.queued, [](Reaction a, Reaction other) {
++                return a.precedes(other);
++            });
++        }
++        while (b.queued) {
++            const Reaction next = b.queue[0];
++            --b.queued;
++            for (int i = 0; i < b.queued; ++i) b.queue[i] = b.queue[i+1];
++            Choice ch;
++            ch.kind = next.kind();
++            ch.caller = next.caller;
++            ch.event = next.event;
++            ch.sequence = next.sequence;
++            const Piece *p = b.find(ch.caller);
++            const bool split = ch.kind == Prompt::split;
++            if (!p || !p->hp || p->type != (split ? Type::slime : Type::necromancer)) {
+                 reaction_finished(ch, false);
++                continue;
++            }
++            ch.owner = p->side;
++            ch.primary = primary;
++            ch.actor = actor;
++            ch.switched = switched;
++            ch.promoted = promoted;
++            if (split) {
++                prepare_slime(ch);
++                if (b.choice.kind != Prompt::none) return;
++                continue;
++            }
++            ch.count = raise_targets(b, ch.event, ch.targets);
++            if (!ch.count) {
++                reaction_finished(ch, false);
++                continue;
++            }
++            b.choice = ch;
++            if (events) {
++                const Targets options{ch.targets, ch.count};
++                event("reaction_selection_preparing", {{"piece_id", Name{ch.caller}}, {"action_type", "raise_dead"},
++                    {"event_coordinate", Point{ch.event}}, {"targets", options}, {"sequence", ch.sequence}});
++                event("reaction_selection_requested", {{"piece_id", Name{ch.caller}}, {"action_type", "raise_dead"},
++                    {"targets", options}, {"sequence", ch.sequence}});
+             }
+-            reaction = {};
+             return;
+         }
+-        ch.primary = primary;
+-        ch.actor = actor;
+-        b.choice = ch;
+-        if (events) {
+-            const Targets options{ch.targets, ch.count};
+-            event("reaction_selection_preparing", {{"piece_id", Name{ch.caller}}, {"action_type", "raise_dead"},
+-                {"event_coordinate", Point{ch.event}}, {"targets", options}, {"sequence", ch.sequence}});
+-            event("reaction_selection_requested", {{"piece_id", Name{ch.caller}}, {"action_type", "raise_dead"},
+-                {"targets", options}, {"sequence", ch.sequence}});
+-        }
+     }
+ 
+     void raise(const Choice &ch, Square target) {
+@@ -529,15 +482,6 @@
+         summon(ch.owner, target, ch.owner == ch.actor ? 1 : 2);
+         selection("reaction_selection_resolved");
+         reaction_finished(ch, true);
+-        if (ch.pending_hits) next_hit(ch);
+-        else if (ch.waiting) {
+-            reaction.kind = Prompt::raise_dead;
+-            reaction.promoted = ch.promoted;
+-            reaction.event = ch.event;
+-            reaction.owner = ch.actor;
+-            reaction.caller = ch.waiting;
+-            reaction.sequence = ch.waiting_sequence;
+-        }
+     }
+ 
+     void launch(Piece &p, Square anchor) {
+@@ -633,8 +577,9 @@
+ 
+     void apply(const Command &cmd) {
+         const bool resume = b.choice.switched;
+-        const bool promoted = cmd.answer == Prompt::promotion || b.choice.promoted;
++        const bool promoted = (cmd.answer == Prompt::promotion && !b.choice.released) || b.choice.promoted;
+         const Side actor = resume ? b.choice.actor : b.actor;
++        action_owner = actor;
+         const Id primary = cmd.answer == Prompt::none ?
+             (cmd.action.kind == Kind::move ? cmd.action.id : Id{}) : b.choice.primary;
+         if (cmd.answer != Prompt::none) {
+@@ -651,7 +596,7 @@
+             else ability(cmd.action);
+         }
+         if (battle() || b.choice.kind != Prompt::none) return;
+-        if (reaction.kind != Prompt::none) prepare_reaction(primary, actor);
++        if (b.queued) prepare_reaction(primary, actor, resume, promoted);
+         if (b.choice.kind == Prompt::none) finish(actor,primary,resume,promoted);
+     }
+ };
+--- a/codec.cpp
++++ b/codec.cpp
+@@ -226,18 +226,31 @@
+     ch.event = v["event_coordinate"].coordinate(true);
+     ch.sequence = v["sequence"].number();
+     const Piece *p = b.find(ch.caller);
+-    require(p && p->side == ch.owner && ch.actor == b.actor, "wrong prompt owner");
++    require(p && p->side == ch.owner, "wrong prompt owner");
++    // Only the detailed replay driver imports interrupted states. Require a
++    // completed move with a surviving primary and the full turn-entry context.
++    ch.switched = ch.actor != b.actor;
++    if (ch.switched) {
++        context.fields(6);
++        ch.primary = s.lookup(context["primary_piece_id"].text());
++        const auto *source = b.find(ch.primary);
++        require((split || kind == "raise_dead") && source && source->side == ch.actor && source->hp &&
++                b.last.id == ch.primary && b.last.side == ch.actor && !b.passes && !b.defeats &&
++                context["turn_switched"].flag() && context["completion_interrupted"].flag() &&
++                context["wraith_phase_resolved"].flag() && !context["wraith_bonus_used"].flag() &&
++                p->hp && ch.sequence && ch.sequence <= b.sequence, "invalid interrupted move");
++    }
+     const auto options = v["options"];
+     if (split || kind == "engulf_release") {
+         require(p->type == Type::slime && p->at == ch.event && p->hp && ch.sequence &&
+-                ch.sequence == b.sequence && v["action_type"].text() == kind &&
++                (ch.switched || ch.sequence == b.sequence) && v["action_type"].text() == kind &&
+                 !context["wraith_bonus_used"].flag(), "invalid Slime prompt");
+         if (cJSON_GetObjectItemCaseSensitive(context.ptr, "primary_piece_id")) {
+             ch.primary = s.lookup(context["primary_piece_id"].text());
+             const auto *source = b.find(ch.primary);
+             require(source && source->side == ch.actor, "invalid Slime primary");
+         }
+-        context.fields(ch.primary ? 3 : 2);
++        if (!ch.switched) context.fields(ch.primary ? 3 : 2);
+         ch.kind = split ? Prompt::split : Prompt::release;
+         ch.count = vacancies(b,p->at,ch.targets);
+         require(ch.count && options.size() == ch.count, "invalid Slime option count");
+@@ -293,7 +306,7 @@
+     } else {
+         // Spike Burst has an action owner but no primary move in the core context.
+         const bool spike = !cJSON_GetObjectItemCaseSensitive(context.ptr, "primary_piece_id");
+-        context.fields(spike ? 2 : 3);
++        if (!ch.switched) context.fields(spike ? 2 : 3);
+         const Piece *actor = nullptr;
+         if (spike) {
+             for (int i = 0; i < b.count; ++i) {
+@@ -318,28 +331,61 @@
+     }
+ }
+ 
++void read_interrupted_queue(Snapshot &s, View pending) {
++    auto &b = s.board;
++    const auto &ch = b.choice;
++    const auto priority = [&](Prompt kind, Side side) {
++        if (kind == Prompt::split) return Priority::split;
++        return side == ch.actor ? Priority::own_raise : Priority::opposing_raise;
++    };
++    Reaction previous{ch.sequence, ch.caller, ch.event, priority(ch.kind, ch.owner)};
++    require(pending.size() < static_cast<int>(b.queue.size()), "too many pending reactions");
++    for (int i = 0; i < pending.size(); ++i) {
++        const auto q = pending.item(i);
++        require(q.size() == 5, "invalid reaction row");
++        const Id id = s.lookup(q.item(0).text());
++        const Piece *p = b.find(id);
++        const auto at = q.item(4).coordinate();
++        const auto kind = q.item(1).text();
++        const bool split = kind == "split";
++        require(p && p->hp && (split ? p->type == Type::slime && p->at == at :
++                kind == "raise_dead" && p->type == Type::necromancer), "invalid interrupted caller");
++        const auto seq = static_cast<std::uint32_t>(q.item(3).number(1));
++        const auto rank = priority(split ? Prompt::split : Prompt::raise_dead, p->side);
++        Reaction next{seq, id, at, rank};
++        require(q.item(2).number() == static_cast<int>(rank) && seq <= b.sequence &&
++                seq != ch.sequence && previous.precedes(next), "invalid interrupted order");
++        for (int j = 0; j < b.queued; ++j)
++            require(b.queue[j].sequence != seq, "duplicate reaction sequence");
++        b.queue[b.queued++] = next;
++        previous = next;
++    }
++}
++
+ void read_detail(Snapshot &s, View d) {
+     Board &b = s.board;
+     d.fields(12);
+     d["fool"].fields(0);
+     zero_pair(d["socratic_turns"]);
+-    require(d["queue"].size() <= 1 && d["socratic"].text().empty() && d["victory"].text().empty(),
++    require(d["socratic"].text().empty() && d["victory"].text().empty(),
+             "unsupported transient state");
+     b.passes = d["passes"].number(0, 6);
+     b.sequence = d["sequence"].number();
+     read_choice(s, d["choice"], d["context"]);
++    if (b.choice.switched) return read_interrupted_queue(s, d["queue"]);
++    require(d["queue"].size() <= 1, "unsupported queue");
+     if (d["queue"].size()) {
+         auto &ch = b.choice;
+         const auto q = d["queue"].item(0);
+         require(ch.kind == Prompt::raise_dead && ch.actor != ch.owner && q.size() == 5 &&
+                 q.item(1).text() == "raise_dead" && !q.item(2).number() && q.item(4).coordinate() == ch.event,
+                 "unsupported queued reaction");
+-        ch.waiting = s.lookup(q.item(0).text());
+-        ch.waiting_sequence = q.item(3).number(1);
+-        const Piece *p = b.find(ch.waiting);
++        const Id id = s.lookup(q.item(0).text());
++        const auto seq = static_cast<std::uint32_t>(q.item(3).number(1));
++        const Piece *p = b.find(id);
+         require(p && p->type == Type::necromancer && p->side == ch.actor &&
+-                ch.waiting_sequence <= b.sequence && ch.waiting_sequence != ch.sequence,
+-                "invalid queued caller");
++                seq <= b.sequence && seq != ch.sequence, "invalid queued caller");
++        b.queue[b.queued++] = {seq, id, ch.event, Priority::own_raise};
+     }
+ }
+ } // namespace
+@@ -599,33 +645,14 @@
+     for (int i = 0; i < b.count; ++i) append(order, str(s.names.at(b.pieces[i].id)));
+     auto context = object();
+     auto queue = array();
+-    for (int i = 0; i < b.choice.pending_hits; ++i) {
+-        const Choice &ch = b.choice;
+-        auto q = array();
+-        append(q, str(s.names.at(ch.caller)));
+-        append(q, str("raise_dead"));
+-        append(q, num(ch.owner != ch.actor));
+-        append(q, num(ch.sequence+i+1));
+-        append(q, coordinate(ch.hits[i]));
+-        append(queue, q);
+-    }
+-    for (int i = 0; i < 2 && b.choice.deferred[i]; ++i) {
+-        const Id id = b.choice.deferred[i];
+-        auto q = array();
+-        append(q, str(s.names.at(id)));
+-        append(q, str("raise_dead"));
+-        append(q, num(b.find(id)->side != b.actor));
+-        append(q, num(b.choice.sequence_at(i, b.sequence)));
+-        append(q, coordinate(b.choice.death));
+-        append(queue, q);
+-    }
+-    if (b.choice.waiting) {
++    for (int i = 0; i < b.queued; ++i) {
++        const auto &r = b.queue[i];
+         auto q = array();
+-        append(q, str(s.names.at(b.choice.waiting)));
+-        append(q, str("raise_dead"));
+-        append(q, num(0));
+-        append(q, num(b.choice.waiting_sequence));
+-        append(q, coordinate(b.choice.event));
++        append(q, str(s.names.at(r.caller)));
++        append(q, str(r.kind() == Prompt::split ? "split" : "raise_dead"));
++        append(q, num(static_cast<int>(r.priority)));
++        append(q, num(r.sequence));
++        append(q, coordinate(r.event));
+         append(queue, q);
+     }
+     return Document(object({{"position", position(s)}, {"piece_order", order}, {"last_move", history(s, true)},

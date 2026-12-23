@@ -138,7 +138,7 @@ func _evaluate_record_reply(r: Dictionary, reply: Dictionary) -> Dictionary:
 
 func _evaluate_core_state(state: ChessCoreState, ceiling: ReplyCeiling = null, exchange_line: CollateralRescue.ExchangeLine = null) -> float:
 	var score := await super._evaluate_core_state(state, ceiling, exchange_line)
-	if active_reply.is_empty() or not _last_evaluation_complete or _dupre_budget_exhausted() or not _search_is_current(): return score
+	if active_reply.is_empty() or not _last_evaluation_complete or _budget_exhausted() or not _search_is_current(): return score
 	probes += 1
 	if handoff: probing["pressure_sampled"] = true
 	var own: String = player.controlled_color
@@ -156,7 +156,7 @@ func _evaluate_core_state(state: ChessCoreState, ceiling: ReplyCeiling = null, e
 	for a in actions:
 		if a.kind != ChessCoreAction.Kind.MOVE or a.target != victim.coordinate: continue
 		if state.piece_by_id(source_id) != null and a.piece_id != source_id: continue
-		if _dupre_budget_exhausted() or not _search_is_current(): return score
+		if _budget_exhausted() or not _search_is_current(): return score
 		var result := ClassicCoreBackend.resolve(state, ClassicCoreBackend.describe(a))
 		last_profile.core_resolution_count += 1
 		if result.status != ChessCoreStepResult.Status.COMPLETED: return score
@@ -210,7 +210,7 @@ func _advance_candidate_reply(r: Dictionary, forcing_only: bool, alpha: float) -
 	var allowance := credit
 	credit = 0
 	for i in range(allowance):
-		if _dupre_budget_exhausted() or not _search_is_current(): break
+		if _budget_exhausted() or not _search_is_current(): break
 		if handoff: _pick_focus()
 		if focus.is_empty() or witness.is_empty() or (stopped and not handoff) or focus.screen_status != ScreenStatus.READY or focus.known_loss > 0: break
 		var forcing: bool = focus.forcing_replies_evaluated < focus.forcing_replies_total

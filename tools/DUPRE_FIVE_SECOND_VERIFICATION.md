@@ -899,7 +899,7 @@ the no-regression gate for tail latency. No mobile measurement.
 **Decision: development-only; leave gameplay on the full evaluator.**
 Keep the switch, leaf profiler and repeatable replay/edge-case tests.
 No increase in depth or change to king strategy. **Parked follow-up:** the
-decision-quality baseline in the [roadmap](../PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt)
+decision-quality baseline in the [earlier roadmap](../docs/ai/2026-12-14-roadmap.txt)
 comes first. If it implicates the cost of direct threats to kings and hanging majors, measure
 boolean (“any attacker/defender?”) versus full attacker-list queries;
 preserve the authoritative attack predicate including special-king rules.

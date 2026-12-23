@@ -7,6 +7,7 @@ const COUNTER_KEYS: Array[StringName] = [
 	&"root_action_count", &"prepared_root_candidates", &"exact_root_candidates",
 	&"pruned_root_candidates", &"incomplete_root_candidates", &"invalid_root_candidates",
 	&"refuted_root_candidates", &"refuted_outstanding_replies",
+	&"retained_turn_candidates", &"winning_continuation_candidates", &"winning_outstanding_replies",
 	&"countercapture_extra_replies",
 	&"evaluated_reply_count", &"total_available_replies", &"legal_action_generation_count",
 	&"state_copy_count", &"core_resolution_count", &"evaluation_count", &"yield_count",
@@ -32,6 +33,7 @@ static func from_search_profile(profile: Dictionary) -> Dictionary:
 		"backend": String(profile.get("simulation_backend", "")),
 		"danger": String(profile.get("danger_class", "")),
 		"selected_status": String(profile.get("selected_status", "")),
+		"selected_next_actor": String(profile.get("selected_next_actor", "")),
 		"selected_reason": String(profile.get("selected_candidate_reason", "")),
 		"fallback_used": bool(profile.get("fallback_used", false)),
 		"unverified": bool(profile.get("unverified_selection", false)),
@@ -45,6 +47,14 @@ static func from_search_profile(profile: Dictionary) -> Dictionary:
 		result["quiescence_bounds_enabled"] = bool(profile.quiescence_bounds_enabled)
 		for key in ["covered_reply_count", "exact_reply_score_count", "bounded_reply_count", "omitted_quiescence_extensions"]:
 			result[key] = int(profile.get(key, 0))
+	if profile.has("work_units_started"):
+		result["work_units_started"] = int(profile.work_units_started)
+	if profile.has("chance_policy"):
+		result["chance_policy"] = String(profile.chance_policy)
+	if profile.has("conditional_verification"):
+		result["conditional_verification"] = bool(profile.conditional_verification)
+	if profile.has("selected_assumptions"):
+		result["selected_assumptions"] = profile.selected_assumptions.duplicate(true)
 	for key in TIME_KEYS:
 		result[String(key)] = int(profile.get(key, 0))
 	var resolution_by_kind = profile.get("resolution_by_action_kind", {})
@@ -65,6 +75,7 @@ static func summarize_frames(frames: Array) -> Dictionary:
 	var search_replies := 0
 	var exact := 0
 	var refuted := 0
+	var winning_continuations := 0
 	var incomplete := 0
 	var fallbacks := 0
 	var unverified := 0
@@ -90,6 +101,7 @@ static func summarize_frames(frames: Array) -> Dictionary:
 			search_replies += replies
 		exact += int(telemetry.get("exact_root_candidates", 0))
 		refuted += int(telemetry.get("refuted_root_candidates", 0))
+		winning_continuations += int(telemetry.get("winning_continuation_candidates", 0))
 		incomplete += int(telemetry.get("incomplete_root_candidates", 0))
 		fallbacks += int(bool(telemetry.get("fallback_used", false)))
 		unverified += int(bool(telemetry.get("unverified", false)))
@@ -112,6 +124,7 @@ static func summarize_frames(frames: Array) -> Dictionary:
 		"search_thinking_usec": search_thinking_usec, "search_replies": search_replies,
 		"replies_per_second": _rate(search_replies, search_thinking_usec),
 		"exact_roots": exact, "refuted_roots": refuted, "incomplete_roots": incomplete, "fallback_turns": fallbacks,
+		"winning_continuation_roots": winning_continuations,
 		"unverified_turns": unverified, "maximum_uninterrupted_usec": maximum_uninterrupted_usec,
 		"component_usec": component_usec, "lowest_throughput_frames": worst,
 	}

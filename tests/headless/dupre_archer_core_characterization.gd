@@ -10,7 +10,11 @@ var checks := 0
 func _ready() -> void:
 	_test_support_and_shared_values()
 	await _test_draw_policy_and_projection()
+	await _test_draw_against_one_hp_king()
 	await _test_pending_draw_threat()
+	await _test_retained_turn_play()
+	await _test_retained_turn_interruption()
+	await _test_suppression_changes_next_actor()
 	await _test_arrow_recovery_policy()
 	await _test_poisoned_recovery_and_denial()
 	await _test_volley_assessment()
@@ -54,6 +58,39 @@ func _test_draw_policy_and_projection() -> void:
 	await get_tree().process_frame
 
 
+func _test_draw_against_one_hp_king() -> void:
+	var model := _empty_model()
+	var archer := ArcherKing.new("white", Vector2i(4, 4))
+	var target := ClassicKing.new("black", Vector2i(2, 4))
+	var rook := Rook.new("white", Vector2i(2, 0))
+	for piece in [archer, target, rook]: model.add_piece(piece, piece.coordinate)
+	var cpu := _dupre(model)
+	var brain := cpu.brain as DupreAiBrain
+	var policy := DupreMovePolicy.new(cpu)
+	var draw: ChessPrimaryAction
+	var capture: ChessPrimaryAction
+	for action in model.get_legal_primary_actions("white"):
+		if action.target != target.coordinate or action.kind != ChessPrimaryAction.Kind.MOVE: continue
+		if action.piece == archer: draw = action
+		if action.piece == rook: capture = action
+	_expect(draw != null and capture != null, "a delayed royal shot and a real rook kill are both legal")
+	if draw != null and capture != null:
+		_expect(policy.score(draw) < 10000.0 and not brain._is_dupre_immediate_win(draw)
+			and not brain._is_direct_king_attack(draw), "a Draw at a one-HP king receives no immediate damage or victory credit")
+		_expect(brain._reply_class(model, draw) == 1 and not brain._is_immediate_quiescence_action(model, draw)
+			and DupreQuiescencePolicy.classify(model, draw, policy.tactical_map).reason == &"delayed_draw",
+			"model search treats Draw as a threat and leaves it out of immediate extensions")
+		_expect(policy.score(capture) == 10000.0 and brain._is_dupre_immediate_win(capture)
+			and brain._is_direct_king_attack(capture), "a real lethal hit still earns the immediate-win bonus")
+		brain.max_book_moves = 0
+		brain.think_budget_msec = 0
+		var thought = await cpu.think()
+		_expect(thought != null and thought.piece_coordinate == rook.coordinate and thought.target == target.coordinate
+			and thought.search_profile.unverified_selection, "the policy-only cutoff picks the immediate rook kill")
+	_cleanup(cpu, model)
+	await get_tree().process_frame
+
+
 func _test_pending_draw_threat() -> void:
 	var model := _empty_model()
 	var archer := ArcherKing.new("black", Vector2i(3, 3))
@@ -73,6 +110,125 @@ func _test_pending_draw_threat() -> void:
 	var captured_archer := occupancy.duplicate(); captured_archer.erase(archer.coordinate)
 	_expect(layer.collect_ability_threats(model, archer, captured_archer, 1).is_empty(), "capturing the Archer removes its pending Draw threat")
 	model.free()
+	await get_tree().process_frame
+
+
+func _shot_position(side: String) -> ChessBoardModel:
+	var model := _empty_model()
+	model.current_turn = side
+	var white := side == "white"
+	var archer := ArcherKing.new("black" if white else "white", Vector2i(4 if white else 3, 4))
+	archer.current_hp = 1
+	var pawn := Pawn.new(side, Vector2i(2 if white else 5, 4))
+	var king := ClassicKing.new(side, Vector2i(7 if white else 0, 0))
+	var rook := Rook.new(side, Vector2i(6 if white else 1, 1))
+	for piece in [king, rook, pawn]:
+		piece.has_moved = true
+		model.add_piece(piece, piece.coordinate)
+	# add_piece synchronizes the authoritative core. Bind the registered
+	# target before adding the Archer so search and execution see the shot.
+	archer.has_moved = true
+	archer.draw_target = pawn.coordinate
+	archer.draw_target_piece_id = pawn.piece_id
+	model.add_piece(archer, archer.coordinate)
+	return model
+
+
+func _test_retained_turn_play() -> void:
+	for side in ["white", "black"]:
+		for backend in [DupreAiBrain.SimulationBackend.CLASSIC_CORE, DupreAiBrain.SimulationBackend.MODEL]:
+			var model := _shot_position(side)
+			var cpu := _dupre(model)
+			var brain := cpu.brain as DupreAiBrain
+			brain.max_book_moves = 0
+			brain.think_budget_msec = -1
+			brain.simulation_backend = backend
+			brain.quiescence_bounds_enabled = side == "black"
+			var before := ChessPositionCodec.to_json(model.capture_position())
+			var thought = await cpu.think()
+			_expect(thought != null and thought.search_profile.winning_continuation_candidates == 2,
+				"both rook setups win after the automatic shot for %s, backend %d" % [side, backend])
+			_expect(before == ChessPositionCodec.to_json(model.capture_position()), "search leaves the shot pending")
+			if thought != null:
+				var target := Vector2i(4 if side == "white" else 3, 4)
+				var winning := 0
+				for c in thought.candidates:
+					if not c.has("winning_continuation"): continue
+					winning += 1
+					var witness: Dictionary = c.winning_continuation
+					_expect(c.status == "winning_continuation" and c.next_actor == side and c.replies_evaluated < c.replies_available
+						and c.bounded_replies == 0 and c.known_loss == 0 and witness.winner == side
+						and witness.from == c.action.target and witness.target == [target.x, target.y],
+						"winning evidence belongs to the mover and preserves partial coverage")
+				_expect(winning == 2 and thought.search_profile.selected_status == &"winning_continuation",
+					"the selected setup has a concrete win")
+				_expect(await cpu.execute_thought() and model.current_turn == side and not model.battle_over,
+					"the setup settles the opposing shot and retains the move")
+				var follow = await cpu.think()
+				_expect(follow != null and follow.piece_coordinate == thought.target and follow.target == target,
+					"Dupré independently finds the promised rook capture on the new position")
+				_expect(await cpu.execute_thought() and model.battle_over and model.battle_result == side,
+					"the played capture wins the battle")
+			_cleanup(cpu, model)
+			await get_tree().process_frame
+
+
+func _test_retained_turn_interruption() -> void:
+	var model := _shot_position("white")
+	var cpu := _dupre(model)
+	var brain := cpu.brain as DupreAiBrain
+	brain.max_book_moves = 0
+	brain.think_budget_msec = -1
+	cpu.decision_trace = func(phase: StringName):
+		if phase == &"reply_search": brain.max_reply_leaves = 0
+	var thought = await cpu.think()
+	_expect(thought != null and thought.search_profile.retained_turn_candidates > 0
+		and thought.search_profile.work_units_started == 0
+		and thought.search_profile.covered_reply_count == 0 and thought.search_profile.unverified_selection
+		and thought.search_profile.winning_continuation_candidates == 0,
+		"stopping before the first continuation yields an unverified fallback")
+	cpu.decision_trace = Callable()
+	brain.max_reply_leaves = 1
+	thought = await cpu.think()
+	_expect(thought != null and thought.search_profile.covered_reply_count == 1
+		and thought.search_profile.work_units_started == 1
+		and thought.search_profile.exact_root_candidates == 0
+		and thought.search_profile.winning_continuation_candidates == 1
+		and thought.search_profile.selected_status == &"winning_continuation",
+		"a budget stop immediately after the first winning continuation keeps the win")
+	var replacement := model.capture_position()
+	replacement.current_turn = "black"
+	cpu.decision_trace = func(phase: StringName):
+		if phase == &"reply_resolution":
+			brain.compute_slice_usec = 0
+			model.call_deferred("load_position", replacement)
+	thought = await cpu.think()
+	_expect(thought == null and cpu.last_thought == null and model.current_turn == "black",
+		"a reset while settling the last allowed continuation invalidates the plan")
+	cpu.decision_trace = Callable()
+	_cleanup(cpu, model)
+	await get_tree().process_frame
+
+
+func _test_suppression_changes_next_actor() -> void:
+	var model := _shot_position("white")
+	var blocker := Pawn.new("white", Vector2i(3, 3))
+	blocker.has_moved = true
+	model.add_piece(blocker, blocker.coordinate)
+	var cpu := _dupre(model)
+	var brain := cpu.brain as DupreAiBrain
+	brain.max_book_moves = 0
+	brain.think_budget_msec = -1
+	var actions := model.get_legal_primary_actions("white").filter(func(a: ChessPrimaryAction):
+		return (a.piece == blocker and a.target == Vector2i(2, 3)) or (a.piece is Rook and a.target == Vector2i(6, 4)))
+	var plan := await brain.choose_plan(actions)
+	_expect(plan != null and plan.candidates.size() == 2, "compare two moves on the same suppressed Archer board")
+	if plan != null:
+		for c in plan.candidates:
+			var pawn_move: bool = c.action.piece_id == blocker.piece_id
+			_expect(c.next_actor == ("white" if pawn_move else "black"),
+				"only moving the suppressing pawn lets the shot consume the opposing turn")
+	_cleanup(cpu, model)
 	await get_tree().process_frame
 
 
@@ -190,7 +346,7 @@ func _empty_model() -> ChessBoardModel:
 
 
 func _dupre(model: ChessBoardModel) -> ChessCpuPlayer:
-	var cpu := ChessCpuPlayer.new(); cpu.model = model; add_child(cpu); cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, "white"); cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE); cpu.set_random_seed(4407); return cpu
+	var cpu := ChessCpuPlayer.new(); cpu.model = model; add_child(cpu); cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, model.current_turn); cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE); cpu.set_random_seed(4407); return cpu
 
 
 func _cleanup(cpu: ChessCpuPlayer, model: ChessBoardModel) -> void:

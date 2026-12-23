@@ -1,0 +1,67 @@
+{
+  "checks": "39ff6727aa13bc591cfc6230247ede767968df2642dcc44c3efd482a2be9f613",
+  "source": "eca92fee2a0255d40bb2eff1f7639f869e794584799114fd3a302e4239f84d2d",
+  "inputs": "18facee6caaee308cbc9a529a4710372be5279e81c7f166d53090058b809ee2c",
+  "results": {
+    "italian.3": {
+      "forecast": "g1f2",
+      "public": "c3678ad58809d200eddffad0dcca1ea2de46caec0700494dad79a48007a73946",
+      "played": "g1f2",
+      "fresh_value": 20.0,
+      "forecast_value": 20.0,
+      "line": [
+        "g1f2",
+        "f6g4",
+        "f2g3"
+      ],
+      "roots": 37,
+      "comparison": "a2bb5cd91455a0aec171610fbcad790ccec808de501a85df14a55026464fce6f"
+    },
+    "italian.5": {
+      "forecast": "b3e6",
+      "public": "37ca690ad207c4c2cf5a4af5650ec43e54825f78865e9f78eb357a5818c84d30",
+      "played": "b3e6",
+      "fresh_value": 30.0,
+      "forecast_value": 30.0,
+      "line": [
+        "b3e6",
+        "g8h8",
+        "c1g5",
+        "a7f2",
+        "g1f2"
+      ],
+      "roots": 33,
+      "comparison": "ccef7250e86b343fcdcb92cea3bda3ca0397e93d49bb4357325c3c0f7c6462e7"
+    },
+    "gambit.3": {
+      "forecast": "a5c3",
+      "public": "31aa504bdab78d4f51d918105e6488b86ae7d3751bef2b336bdf27b21819d558",
+      "played": "d7f6",
+      "fresh_value": 10.0,
+      "forecast_value": -60.0,
+      "line": [
+        "d7f6",
+        "b2b4",
+        "e7b4"
+      ],
+      "roots": 41,
+      "comparison": "995c874ea98d9dd1f16b0215e24dcc8b9ad599416819def282b4d1d377fa4182"
+    },
+    "gambit.5": {
+      "forecast": "d8d4",
+      "public": "2f2455d6b6810994934ffc47c6f1b5b22b63258a62b8379e6cbffbb74b6e0e78",
+      "played": "d8a5",
+      "fresh_value": 20.0,
+      "forecast_value": -60.0,
+      "line": [
+        "d8a5",
+        "d3c2",
+        "e7b4",
+        "c2h7",
+        "g8h7"
+      ],
+      "roots": 33,
+      "comparison": "98d22515770c6de9d2ee9636208bd999f0a9dd951ef2a86ba62f79a3b35c53aa"
+    }
+  }
+}

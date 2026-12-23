@@ -1,0 +1,47 @@
+{
+  "sources": {
+    "tools/dupre_native/mobility/assessment.json": "0ba81dbb833fefa4d4c84fee3a6eff117f32c9e81d691b855d68db2ef648d03f",
+    "tools/dupre_native/mobility/design.json": "39aff9834fa602898985d4a323587616aae4abf6bfe741598280cf5fd255b7e5",
+    "tools/dupre_native/mobility/excerpts.json": "e144570b30b80bf8bffdd6300377ba25da7b3958e6d134fa17fc5c5ae925330a",
+    "tools/dupre_native/mobility/freeze.json": "00f2934712f1851ce3a1be21112a358e7ce9e7232d677ff7beec2faead02d2ae",
+    "tools/dupre_native/mobility/leaf.json": "483bff7d43321d73f7d04632c67889dbc810b720ee09c2439d51379832f3878c",
+    "tools/dupre_native/mobility/leaf.patch": "24a559bb6adb350f77ec53232ed71d193339beb547a56ea810e454d16fe2c1a4",
+    "tools/dupre_native/mobility/leaf_freeze.json": "5d72c64bc6d9e3a0b2a04472d8e16f6a1aaf1f38d42e2b9f3f69f3650b88262a",
+    "tools/dupre_native/mobility/leaf_results.json": "d4970ee7646fb2d60e5803304724c255dcaaf273f943806944eea84f75fde2b5",
+    "tools/dupre_native/mobility/lines.gd": "8087bc0f4bb4ffaf431738c63dd0f24e209804d70dbbeb0142692197db60adf1",
+    "tools/dupre_native/mobility/mirror.json": "7791630f6af8b6f8a3ded8c60fcbc1bd39c02e47fb12be9a5824970725c9d42c",
+    "tools/dupre_native/mobility/native.json": "04fa10d014eba202554d1ee83eba6dd29b5e452bc5cd7dd38eb03fee679216ce",
+    "tools/dupre_native/mobility/oracle.gd": "5d96a908b47aa297cbfe64cdeecea89beaf47a3f383e939b353dcb3e0a815d75",
+    "tools/dupre_mobility.py": "b35c6aee591f8d8be995a52e94a751fbe5f4c1f0f3d7b86dbb609db1564394c6",
+    "tools/dupre_mobility_leaf.py": "73339597fad4eabf90a2c438fa0da0688dde3db5215d99c7c086ef77a6244995",
+    "tools/probe_dupre_mobility.py": "762059ad98d61ab3931263e6bebdc0b58cfda25c298e9cac87a1d47e51d6634b",
+    "tools/probe_dupre_mobility_leaf.py": "6d809bbe255c3a35fab92b0b0b300f30d24f74b3cee57f9dc2d29bf84ceaf92b",
+    "tools/probe_dupre_mobility_mirror.py": "5038715dd8792c23b498356cced089040bc89d08790de861372dd08f8b5132f0",
+    "tools/probe_dupre_opening.py": "157887942fe97c5dc199a2f9ea2c777ceb817d3772546e9417b341026a92d4fa",
+    "tools/run_dupre_native_promotion.py": "044af86d190e1567e0da45ac05af9db84a20424f14bbbfddf768f4c87bc661f3",
+    "scripts/core/pure/classic_chess_core.gd": "559baa87804e84eb0a6effce4d6f04cd9c201c71cee4fe7e1de8e954a7687f0c",
+    "scripts/state/chess_position_presets.gd": "c4f8c44376d4ff1e1e5d0d9ae405bec01f74956f1dd958d6601baadad0e01ebc",
+    "scripts/ai/dupre_classic_core_backend.gd": "20313137cb4e843e5e1e3575fe8eec6d221f1c87f7e975567c853d96f13a861e",
+    "tools/dupre_native/opening/worker.json": "4a5c4b966cd4f1f6d0f215cafcedea448355d119cc3e9c10b82580169a08a74f",
+    "tools/dupre_native/opening/protocol.json": "1c00dfb777171af4ddabbb5b2bd0152a0e86bb324c9b62b5baea31c14fd3d0dc",
+    "tools/dupre_native/coverage/checks.json": "39ff6727aa13bc591cfc6230247ede767968df2642dcc44c3efd482a2be9f613",
+    "tools/dupre_native/exchange/checks.json": "f245977f183dd72570c5f853b182bd58aaab419d475f8283b78232abac9469c8",
+    "tools/dupre_native/exchange/ties.json": "ec30bcbe173a43249389fa61293663ed3043dc8955e2826275631be0c72efa58",
+    "tools/dupre_native/quarterly/mirror.json": "3259ee42daaaf2a1a77b33b7a09dd2619d10b0aa25a3ec6d3dd08eeeec85b640",
+    "tools/dupre_native/depth/proof.gd": "091a4cfff561ea258b83f4be2558b24afcb23e489474b7c97fa5933b09e1a793",
+    "tools/dupre_native/exchange/survival.gd": "29ddc89e965ac80c47623bbdf1bf6d62f9147f97bcf6e2a2deec1db8962e23a1"
+  },
+  "compiler": {
+    "compiler": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+    "flags": [
+      "-std=c++17",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O3"
+    ],
+    "cjson": "1.7.15",
+    "binary": "8e87fd224e54b6ce484a316b7a9ac91edb483d5944ed1a5a5d8ba2923ca6436f"
+  },
+  "baseline": "6beab01bd996927b112b570c15892a0a9d84e3e314e73885d93e18eb0f8ec1bd"
+}

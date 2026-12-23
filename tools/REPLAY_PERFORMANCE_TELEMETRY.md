@@ -8,9 +8,41 @@ New turns count `refuted_root_candidates` separately from exact or alpha-beta
 pruned roots; `refuted_outstanding_replies` counts their unexamined legal
 reply slots, **not** simulations saved relative to a timed baseline. A detailed
 candidate's `refutation` identifies a terminal root or the exact winning
-opponent action (kind, piece ID, origin, target and path). As with other
-simulation evidence, this assumes the restored RNG and modeled secondary choices.
-Older recordings do not contain these counters.
+opponent action (kind, piece ID, origin, target and path). Older recordings
+may use the restored RNG for planning or lack these counters.
+
+New Dupré searches set `chance_policy` to `public_sample_v1`. See the
+[choice tests](../docs/ai/decisions.md#choice-ownership-and-fairness).
+`selected_assumptions` summarizes observed dependencies across the selected
+candidate's root, replies and extensions. Detailed candidates use `assumptions`.
+`choices` counts prompts with multiple options by owner and kind, such as
+`white/movement_type_grant`. `samples` counts completed transitions that
+advanced each stream. One transition can include several draws.
+
+`conditional_verification` marks a completed selection with assumptions.
+`verified_conditional` and the older `verified_policy_reactions` describe
+coverage under the modeled policy. `sampled` describes a completed scenario.
+A deterministic winning continuation keeps its witness status even if
+another reply sampled a stream. A fallback keeps its original status and can
+still have assumptions. Report all of these separately. An exact root count
+measures completion under the search model. It cannot certify every secondary
+option or chance outcome. Missing fields in older data mean unknown.
+
+Dupré's `work_units_started` counts each reply or tactical extension when
+simulation begins, including any failed or interrupted attempt. The legacy
+`max_reply_leaves` setting limits that combined count. Root preparation and
+required choices carry no separate charge. `covered_reply_count` counts only
+settled reply slots, including sufficient bounds. Older recordings lack
+the work counter. Adding evaluated replies
+and completed extensions is an estimate for those runs and can exceed their
+configured cap. [Reproduction and results](../docs/ai/decisions.md#work-budget).
+
+For new Fool matches, `selected_reason` is `fool`. The same exact, refuted,
+invalid, retained-turn and incomplete counters apply. `fool_fallback` is
+unverified. The detailed profile separates `fool_reply_count` from ordinary
+forcing and quiet replies. Older Fool turns with status `none` and zero
+coverage can still contain evaluated replies. Exclude those turns from
+verification rates. [Fool results](../docs/ai/decisions.md#compulsory-replies-in-fools-king).
 
 Analyze the saved-match corpus:
 
@@ -70,7 +102,7 @@ needs those same exports to recreate the fixtures. The extracted fixture
 itself is portable: run `benchmark_dupre_fixture.gd` with its path and
 `--mode=fixed` or `--mode=recorded` without loading the source recording.
 
-Two fixed-cap trials use 48 leaves, six ordinary candidates (mandatory roots
+Two fixed-cap trials use 48 work units, six ordinary candidates (mandatory roots
 can add more), and no time deadline. Three recorded-settings trials use the
 production brain, without detailed profiling. Unlimited recorded time stays
 unlimited; the external five-minute watchdog fails the trial rather than
@@ -93,7 +125,7 @@ timer. Timing in this headless harness is not rendered FPS or device latency.
 The completed [gameplay scorecard](DUPRE_DECISION_QUALITY.md) includes the
 six-position batch commands, frozen expectations, all results, and next decision.
 
-For the decision-quality milestone in `PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt`,
+For the decision-quality milestone in [the AI roadmap](../AI_ROADMAP.md),
 use **one production search per condition**, not the scheduling probes. Start
 with a settled, non-book fixture with review context; keep the original export
 and fixture untouched. On a disposable JSON copy, set both

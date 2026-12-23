@@ -1,0 +1,718 @@
+{
+  "protocol": {
+    "sources": {
+      "tools/run_dupre_native_quarterly.py": "97d09862c3948f50ad66f5f74223010f8fb2c97fdf34a9b20816ae8ed52f6f4b",
+      "tools/dupre_native_quarterly.py": "3b7725b3e4f9a805c556971b670a51def6605c9b86843e03b6f14dc3539b11c4",
+      "tools/dupre_native/quarterly/quarterly.patch": "4fc91b512d2eae0083abb91056fd75a1635134f7234e6fa6e50a37fdfbacbb7f",
+      "tools/dupre_native/exchange/impact.patch": "ce85a3924aa63f551117ced9192e109ae27f38c8c8295eec24abe37302207787",
+      "tools/dupre_native/exchange/checks.json": "f245977f183dd72570c5f853b182bd58aaab419d475f8283b78232abac9469c8",
+      "tools/dupre_native/coverage/checks.json": "39ff6727aa13bc591cfc6230247ede767968df2642dcc44c3efd482a2be9f613",
+      "tools/dupre_native/depth/checks.json": "c285e0d6119e4aef8b21bef3b8908bc0b731eea499b29f024941a20b7f0cd1fa",
+      "tools/dupre_native_exchange.py": "827991626b11ae70845cf3b2cc54e4963d0c47d9aba6e972ef44ff064c285900",
+      "tools/dupre_exam_challenges.gd": "997dc8588a68e11bce4ef51b49c0befbbb5b74a5e25be4542dfa88206c2c2866",
+      "tools/grade_dupre_m4.py": "b2a52ecf3c100f4cceae5c6ea2072b93e1ef63ed2c49813216231fda7645d9d1",
+      "scripts/core/pure/quarterly_initiative_core_rules.gd": "d6e832a7d496181598727b38f1e625b549a57f46f8e7bd2bc62ad71f90a17b81",
+      "scripts/ai/quarterly_initiative_ai_policy.gd": "3b257c1921f75487f3247f1299ee8d64d3c9e8630121bb5a22987b7d0443e93e",
+      "tools/dupre_native/quarterly/branches.gd": "10018b3ba60ec51efbc59a538dbe3012c61c46bf29a0953af32e222cb4389d32",
+      "tools/dupre_native/quarterly/judgment.gd": "e0c9dc1b1d5e86b3176a2cd35aaf72d5015b66f8c5db837534f245970c733e94",
+      "tools/dupre_native/quarterly/proof.gd": "8f3ce2954a5946744597adcd8a844be8072f6bc208734e35123d6fa48024c150",
+      "tools/dupre_native/quarterly/player.gd": "0f57f782829ca0ecba6b5d74625d2af941978c3cf39b77014d01c24709aa76c1"
+    },
+    "inventory": "1fdf5fe68f9d8c9685536515db679d005fdc7c381b9e04ef9a4fedb4707c9774",
+    "boards": "944200acf8fe476c71732d87248e722836b22f26ac7963f1d8a85449decf59fc",
+    "book": false,
+    "work": 840,
+    "depth": [
+      3,
+      4,
+      5
+    ],
+    "seed": 90210
+  },
+  "prior": {
+    "accepted": [
+      "bones24",
+      "cannon158",
+      "cannon34",
+      "escape_black",
+      "escape_white",
+      "gambit",
+      "grant_black",
+      "grant_white",
+      "italian",
+      "knight_black",
+      "knight_white",
+      "mortar119",
+      "promotion",
+      "quarterly100",
+      "queen_black",
+      "queen_white",
+      "race"
+    ],
+    "excluded": {
+      "grant27": "unsupported piece",
+      "wraith43": "unsupported tile effects",
+      "debate33": "unsupported lunacy",
+      "giant22": "unsupported piece",
+      "slime27": "unsupported piece",
+      "charge48": "unsupported piece",
+      "fork14": "unsupported piece",
+      "queen20": "unsupported piece",
+      "win44": "unsupported piece",
+      "wraith42": "unsupported tile effects"
+    },
+    "preserved": 26,
+    "outputs": "6482efdc550d5c75e141d2e147ca757da1bd3aff35ee6822d39dfeb7e91a467c"
+  },
+  "rules": {
+    "steps": {
+      "positions": 37,
+      "sampled": 103,
+      "empty": 0,
+      "by_ply": {
+        "0": 37,
+        "-1": 34,
+        "1": 32
+      },
+      "commands": 1287,
+      "transitions": 1479,
+      "events": 7988,
+      "choices": 328,
+      "dual_prompts": 0,
+      "rejections": 48,
+      "inputs": "200b3ccb83cb2ef822315afc19f3db3e8cbe08f4b63e9503c0a6f2302eb91815",
+      "outputs": "77f62e3264523039ebc710340145670399b88a105e3e72b8f27df736a1a39489"
+    },
+    "sizes": {
+      "board_bytes": 1512,
+      "action_bytes": 8
+    },
+    "judgment": {
+      "positions": 103,
+      "scores": 618,
+      "ordered": 1151,
+      "squares": 25024,
+      "hits": 3093,
+      "threats": 6,
+      "candidates": 8,
+      "policies": 34,
+      "raise_values": 0,
+      "outputs": "a23afbe45f0e608d51d7f5ffaf54b2590bab6359f8d17aa485270fa1feecbdf2"
+    },
+    "events": {
+      "action_started": 1151,
+      "piece_moved": 1077,
+      "piece_landed": 1107,
+      "turn_changed": 1127,
+      "turn_passed": 34,
+      "action_finished": 1093,
+      "ability_committed": 44,
+      "choice_requested": 48,
+      "piece_recovered": 182,
+      "piece_captured": 26,
+      "piece_destroyed": 42,
+      "battle_finished": 10,
+      "cooldown_changed": 139,
+      "piece_damaged": 38,
+      "cooldown_ready": 40,
+      "arc_mortar_impact": 38,
+      "autonomous_entity_removed": 38,
+      "pieces_castled": 2
+    },
+    "duplicates": 106,
+    "rejected": 68
+  },
+  "searches": {
+    "boards": {
+      "grant_white": {
+        "ties": 10,
+        "work": 20697,
+        "choices": {
+          "white/movement_type_grant": 573
+        },
+        "exact": "d9353f90234ce817d34ccb35293443df94e09f0a6af6d75d638879fee0360976",
+        "moves": [
+          {
+            "line": [
+              "@h1b8"
+            ],
+            "score": 210.0
+          },
+          {
+            "line": [
+              "@h1b8",
+              "b8a6"
+            ],
+            "score": 999998.0
+          },
+          {
+            "line": [
+              "@h1b8",
+              "b8a6"
+            ],
+            "score": 999998.0
+          },
+          {
+            "line": [
+              "@h1b8",
+              "b8a6"
+            ],
+            "score": 999998.0
+          },
+          {
+            "line": [
+              "@h1b8",
+              "b8a6"
+            ],
+            "score": 999998.0
+          }
+        ]
+      },
+      "grant_black": {
+        "ties": 10,
+        "work": 19934,
+        "choices": {
+          "black/movement_type_grant": 573
+        },
+        "exact": "9f178f213909b11f53179e7acbfa97398e69897484819e2b10925e3702a586cc",
+        "moves": [
+          {
+            "line": [
+              "@h8b1"
+            ],
+            "score": 210.0
+          },
+          {
+            "line": [
+              "@h8b1",
+              "b1a3"
+            ],
+            "score": 999998.0
+          },
+          {
+            "line": [
+              "@h8b1",
+              "b1a3"
+            ],
+            "score": 999998.0
+          },
+          {
+            "line": [
+              "@h8b1",
+              "b1a3"
+            ],
+            "score": 999998.0
+          },
+          {
+            "line": [
+              "@h8b1",
+              "b1a3"
+            ],
+            "score": 999998.0
+          }
+        ]
+      },
+      "quarterly100": {
+        "ties": 10,
+        "work": 18322,
+        "choices": {},
+        "exact": "633aeb78836c3f2e8e5675fea3f49f9cf883df19467b15456c50a35d00037a92",
+        "moves": [
+          {
+            "line": [
+              "e1e2"
+            ],
+            "score": -190.0
+          },
+          {
+            "line": [
+              "e1e2",
+              "c8c4"
+            ],
+            "score": -200.0
+          },
+          {
+            "line": [
+              "e1e2",
+              "c8c7",
+              "e2e3"
+            ],
+            "score": -190.0
+          },
+          {
+            "line": [
+              "e1e2",
+              "c8c7",
+              "e2e3",
+              "c7c5"
+            ],
+            "score": -200.0
+          },
+          {
+            "line": [
+              "e1e2",
+              "c8c5",
+              "e2f3",
+              "c5e5",
+              "f3e4",
+              "e5e4"
+            ],
+            "score": -999994.0
+          }
+        ]
+      }
+    },
+    "oracles": 40,
+    "outputs": "b8242aaf4c4a772b2763c88e2fcac2fdd8705aeac1fe47d2d9ff91466cab215d",
+    "cuts": "bfd5f23b04b59a96acdcaf63dede0d5e17bea8d9bd5705461c9cf994404ceded",
+    "rejected": 3
+  },
+  "cpu": {
+    "played": 121,
+    "retained": 18,
+    "grants": {
+      "white/knight": 4,
+      "black/knight": 4,
+      "white/bishop": 2,
+      "white/rook": 1,
+      "black/bishop": 2,
+      "black/rook": 1
+    },
+    "digest": "1b2cabb62c07740da7f2b82701bd6ce289e7bcf99028c1526ea4362370cc3ce1"
+  },
+  "proof": {
+    "roots": {
+      "bones24": "8b4ac7bcae83aa104878effa2a9dd0cadedb35de958a0a354479e61a9b271115",
+      "mortar119": "fda44bb2e450ea80d6d26685cc2eaeb0761753c005184a7fefb07d1ae23a56e0",
+      "italian": "00b9ea87c36dda6869345c0b611040b2c90579aaaf69d64c3d50af0de647ead2",
+      "gambit": "5de67dff967fc5fab8518138b7991e7516264f6cd19b28b7702ec5afef7c95e6",
+      "knight_white": "90f4f984a36533f8fd17759360f4ca847bfe5737a862668b2b28683d27e2fe7b",
+      "queen_white": "6f601eb221ab297d2f94ba68dd4686cb7e285329b96120deefd574ab47ba8b97",
+      "escape_white": "39e74b19a7a1e3088d4090ee5f51124d0e51bb7d27498bf40d19664b2261d938",
+      "grant_white": "f6dfdea185273798c980a27ecc90f8f83f8d60c3d19ca3c91a13d3faee471cc8",
+      "knight_black": "30fb815d19fa00e5384e22c5d86f9633dcc36a4ebc92ef7528eabdb0a3f56a26",
+      "queen_black": "326bb09f83e5b45f3f65154fc8673821a8c64fb706dd342fcf277e01f49caaf8",
+      "escape_black": "5141e42ee9ca362f2e6e3b45daee412c6bc4525df28bc81e35c17e3003f70db6",
+      "grant_black": "6d7b00b9cad569e3c658d628819b500b8394e3eb63ed1c2fca64fd2140a87ab4",
+      "cannon158": "0a0d8f93aa8654e4e193ec114c100dba0c7627a4a5156460a6d525b0e535b985",
+      "cannon34": "3415b16a5a5220c5d1d6e6b22162410cc0b588548a382079ea96f3d41a60d14d",
+      "promotion": "6270ed43b0f615b73a5be7821c836d7b90afad6b85c740bf2c1f7cb573b11798",
+      "race": "75c05fe10b90034b7fc12c60f339a40d848592590e63e9859c67ed6c08173ab4",
+      "quarterly100": "283ef48debd12978e160ba332a5041c73dec34f0bc6854d3e104bf124507ab4f"
+    },
+    "grants": [
+      {
+        "id": "grant_white",
+        "rows": [
+          {
+            "move": "b8b7",
+            "wins": []
+          },
+          {
+            "move": "b8b6",
+            "wins": [
+              "move"
+            ]
+          },
+          {
+            "move": "b8b5",
+            "wins": []
+          },
+          {
+            "move": "b8b4",
+            "wins": []
+          },
+          {
+            "move": "b8b3",
+            "wins": []
+          },
+          {
+            "move": "b8b2",
+            "wins": []
+          },
+          {
+            "move": "b8b1",
+            "wins": []
+          },
+          {
+            "move": "b8c8",
+            "wins": []
+          },
+          {
+            "move": "b8d8",
+            "wins": []
+          },
+          {
+            "move": "b8e8",
+            "wins": []
+          },
+          {
+            "move": "b8f8",
+            "wins": []
+          },
+          {
+            "move": "b8g8",
+            "wins": []
+          },
+          {
+            "move": "b8h8",
+            "wins": []
+          },
+          {
+            "move": "b8a8",
+            "wins": [
+              "move"
+            ]
+          },
+          {
+            "move": "h1g2",
+            "wins": []
+          },
+          {
+            "move": "h1h2",
+            "wins": []
+          },
+          {
+            "move": "h1g1",
+            "wins": []
+          },
+          {
+            "move": "@h1b8",
+            "wins": [
+              "knight"
+            ]
+          }
+        ],
+        "work": 434
+      },
+      {
+        "id": "grant_black",
+        "rows": [
+          {
+            "move": "h8g8",
+            "wins": []
+          },
+          {
+            "move": "h8g7",
+            "wins": []
+          },
+          {
+            "move": "h8h7",
+            "wins": []
+          },
+          {
+            "move": "@h8b1",
+            "wins": [
+              "knight"
+            ]
+          },
+          {
+            "move": "b1b2",
+            "wins": []
+          },
+          {
+            "move": "b1b3",
+            "wins": [
+              "move"
+            ]
+          },
+          {
+            "move": "b1b4",
+            "wins": []
+          },
+          {
+            "move": "b1b5",
+            "wins": []
+          },
+          {
+            "move": "b1b6",
+            "wins": []
+          },
+          {
+            "move": "b1b7",
+            "wins": []
+          },
+          {
+            "move": "b1b8",
+            "wins": []
+          },
+          {
+            "move": "b1c1",
+            "wins": []
+          },
+          {
+            "move": "b1d1",
+            "wins": []
+          },
+          {
+            "move": "b1e1",
+            "wins": []
+          },
+          {
+            "move": "b1f1",
+            "wins": []
+          },
+          {
+            "move": "b1g1",
+            "wins": []
+          },
+          {
+            "move": "b1h1",
+            "wins": []
+          },
+          {
+            "move": "b1a1",
+            "wins": [
+              "move"
+            ]
+          }
+        ],
+        "work": 434
+      }
+    ],
+    "impact": [
+      {
+        "action": {
+          "from": [
+            7,
+            4
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              3
+            ]
+          ],
+          "piece_id": "piece_34",
+          "target": [
+            6,
+            3
+          ]
+        },
+        "survive_to_impact": -1
+      },
+      {
+        "action": {
+          "from": [
+            7,
+            4
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              4
+            ]
+          ],
+          "piece_id": "piece_34",
+          "target": [
+            6,
+            4
+          ]
+        },
+        "survive_to_impact": 1
+      },
+      {
+        "action": {
+          "from": [
+            7,
+            4
+          ],
+          "kind": 0,
+          "path": [
+            [
+              6,
+              5
+            ]
+          ],
+          "piece_id": "piece_34",
+          "target": [
+            6,
+            5
+          ]
+        },
+        "survive_to_impact": 1
+      },
+      {
+        "action": {
+          "from": [
+            7,
+            4
+          ],
+          "kind": 0,
+          "path": [
+            [
+              7,
+              3
+            ]
+          ],
+          "piece_id": "piece_34",
+          "target": [
+            7,
+            3
+          ]
+        },
+        "survive_to_impact": -1
+      },
+      {
+        "action": {
+          "from": [
+            7,
+            4
+          ],
+          "kind": 0,
+          "path": [
+            [
+              7,
+              5
+            ]
+          ],
+          "piece_id": "piece_34",
+          "target": [
+            7,
+            5
+          ]
+        },
+        "survive_to_impact": 1
+      }
+    ],
+    "loss": {
+      "id": "quarterly100",
+      "prompts": 0,
+      "rows": [
+        {
+          "action": {
+            "from": [
+              7,
+              4
+            ],
+            "kind": 0,
+            "path": [
+              [
+                6,
+                3
+              ]
+            ],
+            "piece_id": "piece_34",
+            "target": [
+              6,
+              3
+            ]
+          },
+          "move": "e1d2",
+          "proofs": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "action": {
+            "from": [
+              7,
+              4
+            ],
+            "kind": 0,
+            "path": [
+              [
+                6,
+                4
+              ]
+            ],
+            "piece_id": "piece_34",
+            "target": [
+              6,
+              4
+            ]
+          },
+          "move": "e1e2",
+          "proofs": [
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "action": {
+            "from": [
+              7,
+              4
+            ],
+            "kind": 0,
+            "path": [
+              [
+                6,
+                5
+              ]
+            ],
+            "piece_id": "piece_34",
+            "target": [
+              6,
+              5
+            ]
+          },
+          "move": "e1f2",
+          "proofs": [
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "action": {
+            "from": [
+              7,
+              4
+            ],
+            "kind": 0,
+            "path": [
+              [
+                7,
+                3
+              ]
+            ],
+            "piece_id": "piece_34",
+            "target": [
+              7,
+              3
+            ]
+          },
+          "move": "e1d1",
+          "proofs": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "action": {
+            "from": [
+              7,
+              4
+            ],
+            "kind": 0,
+            "path": [
+              [
+                7,
+                5
+              ]
+            ],
+            "piece_id": "piece_34",
+            "target": [
+              7,
+              5
+            ]
+          },
+          "move": "e1f1",
+          "proofs": [
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "work": 52277
+    }
+  }
+}

@@ -19,8 +19,8 @@ func expired() -> bool:
 func stopped() -> bool:
 	# Conservatively charge each extra resolution as a work unit when the
 	# ordinary reply/quiescence cap is enabled, as well as to the global core cap.
-	return (extra >= EXTRA_LIMIT or _dupre_budget_exhausted() or not _search_is_current() or expired()
-		or (max_reply_leaves >= 0 and extra + last_profile.quiescence_node_count + last_profile.evaluated_reply_count >= max_reply_leaves))
+	return (extra >= EXTRA_LIMIT or _budget_exhausted() or not _search_is_current() or expired()
+		or (max_reply_leaves >= 0 and extra + last_profile.work_units_started >= max_reply_leaves))
 
 func resolve_extra(s: ChessCoreState, descriptor: Dictionary) -> ChessCoreState:
 	if stopped(): return null

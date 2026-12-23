@@ -1,0 +1,252 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -19,11 +19,13 @@
+ constexpr int col(Square s) { return s % 8; }
+ 
+ enum class Side : Byte { white, black };
+-enum class Type : Byte { pawn, bone, knight, bishop, rook, queen, classic, cannon, necromancer };
++enum class Type : Byte { pawn, bone, knight, bishop, rook, queen, classic, cannon, necromancer, arakne };
+ enum class Kind : Byte { move, ability };
+ enum class Result : Byte { ongoing, white, black, draw };
+ enum class Prompt : Byte { none, promotion, raise_dead };
+-constexpr bool king(Type t) { return t == Type::classic || t == Type::cannon || t == Type::necromancer; }
++constexpr bool king(Type t) {
++    return t == Type::classic || t == Type::cannon || t == Type::necromancer || t == Type::arakne;
++}
+ constexpr std::array<Type, 4> promotions{Type::queen, Type::rook, Type::bishop, Type::knight};
+ 
+ struct Piece {
+@@ -91,15 +93,16 @@
+     }
+ };
+ 
+-// A move has exactly [to] as its path. An ability has []. The boundary
+-// rejects all other paths. Multi-step pieces are outside this slice.
++// Skitter can return to the origin or share its final square with a
++// different route, including castling. The first landing is part of identity.
+ struct Action {
+     Id id;
+     Square from, to;
+     Side side;
+     Kind kind;
++    Square via = absent;
+     bool operator==(const Action &a) const {
+-        return id == a.id && from == a.from && to == a.to && side == a.side && kind == a.kind;
++        return id == a.id && from == a.from && to == a.to && side == a.side && kind == a.kind && via == a.via;
+     }
+ };
+ 
+--- a/moves.cpp
++++ b/moves.cpp
+@@ -92,16 +92,37 @@
+             }
+         }
+         return false;
++    case Type::arakne:
+     case Type::classic:
+     case Type::cannon:
+     case Type::necromancer:
+         // HP-based combat permits moving into attacks and castling through them.
+-        for (int x = r - 1; x <= r + 1; ++x)
+-            for (int y = c - 1; y <= c + 1; ++y) if (jump(x, y)) return true;
++        for (int x = r - 1; x <= r + 1; ++x) {
++            for (int y = c - 1; y <= c + 1; ++y) {
++                if (jump(x, y)) return true;
++                if (p.type != Type::arakne || !inside(x,y) || b.at(square(x,y))) continue;
++                // The four diagonals follow each empty first landing in core order.
++                for (int i = 4; i < 8; ++i) {
++                    const int u = x + directions[i].r, v = y + directions[i].c;
++                    if (!inside(u,v)) continue;
++                    const Square to = square(u,v);
++                    if ((!b.at(to) || to == p.at) &&
++                        visit(Action{p.id, p.at, to, p.side, Kind::move, square(x,y)})) return true;
++                }
++            }
++        }
+         if (castle(b, p, 0) && move(square(r, 2))) return true;
+         if (castle(b, p, 7) && move(square(r, 6))) return true;
+         if (!b.cooldowns_disabled && (p.cooldown || p.reset_pending)) return false;
+-        if (p.type == Type::cannon) {
++        if (p.type == Type::arakne) {
++            for (int x = r - 1; x <= r + 1; ++x) {
++                for (int y = c - 1; y <= c + 1; ++y) {
++                    if (!inside(x,y)) continue;
++                    const Piece *target = b.at(square(x,y));
++                    if (target && target->side != p.side && ability(target->at)) return true;
++                }
++            }
++        } else if (p.type == Type::cannon) {
+             // A 2x2 shot uses its top-left anchor, occupied or empty.
+             for (int x = std::max(0, r - 5); x <= std::min(6, r + 5); ++x)
+                 for (int y = std::max(0, c - 5); y <= std::min(6, c + 5); ++y)
+--- a/codec.cpp
++++ b/codec.cpp
+@@ -9,7 +9,7 @@
+ namespace dupre::wire {
+ namespace {
+ constexpr const char *types[] = {"pawn", "bone_pawn", "knight", "bishop", "rook", "queen",
+-                                 "classic_king", "cannon_king", "necromancer_king"};
++                                 "classic_king", "cannon_king", "necromancer_king", "arakne_king"};
+ constexpr const char *streams[] = {"archer_volley", "lunacy", "wraith_curse_mark"};
+ constexpr const char *results[] = {"", "white", "black", "draw"};
+ 
+@@ -205,9 +205,21 @@
+         for (int i = 0; i < 4; ++i)
+             require(options.item(i).type() == promotions[i], "unexpected promotion order");
+     } else {
+-        context.fields(3);
+-        ch.primary = s.lookup(context["primary_piece_id"].text());
+-        const Piece *actor = b.find(ch.primary);
++        // Spike Burst has an action owner but no primary move in the core context.
++        const bool spike = !cJSON_GetObjectItemCaseSensitive(context.ptr, "primary_piece_id");
++        context.fields(spike ? 2 : 3);
++        const Piece *actor = nullptr;
++        if (spike) {
++            for (int i = 0; i < b.count; ++i) {
++                const auto &q = b.pieces[i];
++                if (q.type == Type::arakne && q.side == ch.actor && ch.event != absent &&
++                    std::max(std::abs(row(q.at)-row(ch.event)),std::abs(col(q.at)-col(ch.event))) == 1 &&
++                    !b.at(ch.event) && (q.reset_pending || b.cooldowns_disabled)) actor = &q;
++            }
++        } else {
++            ch.primary = s.lookup(context["primary_piece_id"].text());
++            actor = b.find(ch.primary);
++        }
+         require(v["kind"].text() == "raise_dead" && v["action_type"].text() == "raise_dead" &&
+                 p->type == Type::necromancer && ch.event != absent && actor && actor->side == ch.actor &&
+                 !context["wraith_bonus_used"].flag() && ch.sequence && ch.sequence <= b.sequence,
+@@ -326,7 +338,9 @@
+     if (action.kind == Kind::ability) {
+         require(path.size() == 0, "ability path");
+     } else {
+-        require(path.size() == 1 && path.item(0).coordinate() == action.to, "move path");
++        const int count = path.size();
++        require((count == 1 || count == 2) && path.item(count - 1).coordinate() == action.to, "move path");
++        if (count == 2) action.via = path.item(0).coordinate();
+     }
+     return action;
+ }
+@@ -423,7 +437,7 @@
+     if (ch.kind == Prompt::promotion) {
+         for (auto t : promotions) append(options, type(t));
+     } else {
+-        cJSON_AddItemToObject(context, "primary_piece_id", str(s.names.at(ch.primary)));
++        if (ch.primary) cJSON_AddItemToObject(context, "primary_piece_id", str(s.names.at(ch.primary)));
+         cJSON_AddBoolToObject(context, "wraith_bonus_used", false);
+         for (int i = 0; i < ch.count; ++i) append(options, coordinate(ch.targets[i]));
+     }
+@@ -494,6 +508,7 @@
+     Document list(array(), cJSON_Delete);
+     for (Action a : actions) {
+         auto path = array();
++        if (a.via != absent) append(path, coordinate(a.via));
+         if (a.kind == Kind::move) append(path, coordinate(a.to));
+         append(list.get(), object({{"piece_id", str(s.names.at(a.id))}, {"color", color(a.side)},
+             {"kind", num(static_cast<int>(a.kind))}, {"from", coordinate(a.from)},
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -144,7 +144,15 @@
+         const Piece mover = piece(a.from);
+         const Piece *target = b.at(a.to);
+         const bool passant = mover.type == Type::pawn && !target && col(a.from) != col(a.to);
+-        if (king(mover.type) && std::abs(col(a.from) - col(a.to)) == 2) {
++        if (a.via != absent) {
++            move(a.from, a.via);
++            if (events) event("piece_moved", {{"piece_id", Name{a.id}}, {"from", Point{a.from}}, {"to", Point{a.via}}});
++            landed(a.id, a.from, a.via);
++            if (events) event("skitter_step_started", {{"piece_id", Name{a.id}}, {"from", Point{a.via}}, {"to", Point{a.to}}});
++            move(a.via, a.to);
++            if (events) event("piece_moved", {{"piece_id", Name{a.id}}, {"from", Point{a.via}}, {"to", Point{a.to}}});
++            landed(a.id, a.via, a.to);
++        } else if (king(mover.type) && std::abs(col(a.from) - col(a.to)) == 2) {
+             const bool right = col(a.to) > col(a.from);
+             const Square start = square(row(a.from), right ? 7 : 0);
+             const Square end = square(row(a.from), right ? 5 : 3);
+@@ -218,7 +226,7 @@
+         } else if (p.reset_pending) {
+             p.reset_pending = p.initial_pending = false;
+             p.cooldown = p.type == Type::cannon ? (p.scheduled ? p.scheduled : 4) :
+-                         (p.type == Type::necromancer ? 2 : 0);
++                         (p.type == Type::necromancer ? 2 : (p.type == Type::arakne ? 1 : 0));
+             if (events) event("cooldown_changed", {{"piece_id", Name{p.id}}, {"value", int(p.cooldown)}});
+         } else if (p.initial_pending) {
+             p.initial_pending = false;
+@@ -240,7 +248,7 @@
+                 p.stunned = false;
+                 if (events) event("piece_recovered", {{"piece_id", Name{p.id}}});
+             }
+-            if (p.type == Type::cannon || p.type == Type::necromancer || (king(p.type) && p.initial_pending))
++            if (king(p.type) && (p.type != Type::classic || p.initial_pending))
+                 advance_cooldown(p);
+         }
+     }
+@@ -357,16 +365,20 @@
+     }
+ 
+     void ability(Action a) {
+-        auto &p = piece(a.from);
+-        const bool cannon = p.type == Type::cannon;
++        const Type type = piece(a.from).type;
++        const bool cannon = type == Type::cannon;
++        const bool spike = type == Type::arakne;
+         if (events) {
+             const Piece *victim = b.at(a.to);
+             event("ability_committed", {{"piece_id", Name{a.id}},
+-                {"ability_id", cannon ? "arc_mortar" : "summon_bone_pawn"},
++                {"ability_id", cannon ? "arc_mortar" : (spike ? "spike_burst" : "summon_bone_pawn")},
+                 {"target", Point{a.to}}, {"target_piece_id", Name{victim ? victim->id : Id{}}}});
+         }
+-        if (cannon) launch(p, a.to);
++        if (cannon) launch(piece(a.from), a.to);
++        else if (spike) damage(a.to, 1);
+         else summon(a.side, a.to, 0);
++        // A casualty may have shifted the caster to a different piece slot.
++        auto &p = piece(a.from);
+         p.cooldown = 0;
+         p.reset_pending = !b.cooldowns_disabled;
+         if (events) event(p.reset_pending ? "cooldown_scheduled" : "cooldown_ready", {{"piece_id", Name{a.id}}});
+@@ -374,7 +386,8 @@
+ 
+     void apply(const Command &cmd) {
+         const Side actor = b.actor;
+-        const Id primary = cmd.answer == Prompt::none ? cmd.action.id : b.choice.primary;
++        const Id primary = cmd.answer == Prompt::none ?
++            (cmd.action.kind == Kind::move ? cmd.action.id : Id{}) : b.choice.primary;
+         if (cmd.answer != Prompt::none) {
+             const Choice ch = b.choice;
+             b.choice = {};
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -134,7 +134,11 @@
+         if (k.side == b.actor || !king(k.type)) continue;
+         for (int j = 0; j < b.count; ++j) {
+             const Piece &p = b.pieces[j];
+-            if (p.side == b.actor && p.power >= k.hp && attacks(b,p,k.at)) return &k;
++            // The reference nominates Spike Burst at up to two HP. Only
++            // resolution can establish a kill (the burst deals one damage).
++            const bool spike = p.type == Type::arakne && k.hp <= 2 &&
++                               (b.cooldowns_disabled || (!p.cooldown && !p.reset_pending));
++            if (p.side == b.actor && (p.power >= k.hp || spike) && attacks(b,p,k.at)) return &k;
+         }
+         break;
+     }
+@@ -142,7 +146,8 @@
+ }
+ 
+ bool candidate(const Board &b, Action a, const Piece &k) {
+-    return a.kind == Kind::move && a.to == k.at && b.at(a.from)->power >= k.hp;
++    const Piece &p = *b.at(a.from);
++    return a.to == k.at && (a.kind == Kind::move ? p.power >= k.hp : p.type == Type::arakne && k.hp <= 2);
+ }
+ 
+ double raise_score(const Board &b, Square to) {
+@@ -152,6 +157,9 @@
+     bool enemy = false, defended = false;
+     for (int i = 0; i < b.count; ++i) {
+         const Piece &other = b.pieces[i];
++        if (other.side != p.side && other.type == Type::arakne &&
++            std::max(std::abs(row(other.at)-row(to)),std::abs(col(other.at)-col(to))) <= 1 &&
++            (b.cooldowns_disabled || (!other.cooldown && !other.reset_pending))) value -= 6;
+         if (!attacks(b,other,to)) continue;
+         if (other.side == p.side) defended = true;
+         else enemy = true;

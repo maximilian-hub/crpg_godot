@@ -10,13 +10,17 @@ func _ready() -> void:
 	results.append(await _play(&"dupre_white_vs_lemay", ChessCpuPlayer.BrainKind.DUPRE, ChessCpuPlayer.BrainKind.LEMAY, 211))
 	results.append(await _play(&"lemay_white_vs_dupre", ChessCpuPlayer.BrainKind.LEMAY, ChessCpuPlayer.BrainKind.DUPRE, 211))
 	print("DUPRE CONTROLLED GAMES: ", JSON.stringify(results))
+	for result in results:
+		if result.plies == 0 or (result.plies < MAX_PLIES and result.winner == ""):
+			printerr("DUPRE CONTROLLED GAME CHARACTERIZATION: FAIL ", result.label, " stopped after ", result.plies, " plies")
+			get_tree().quit(1)
+			return
 	print("DUPRE CONTROLLED GAME CHARACTERIZATION: PASS")
 	get_tree().quit(0)
 
 
 func _play(label: StringName, white_brain: ChessCpuPlayer.BrainKind, black_brain: ChessCpuPlayer.BrainKind, seed_value: int) -> Dictionary:
 	var model := _position()
-	add_child(model)
 	var white := _cpu(model, "white", white_brain, seed_value)
 	var black := _cpu(model, "black", black_brain, seed_value)
 	var position_keys := {}
@@ -45,9 +49,9 @@ func _play(label: StringName, white_brain: ChessCpuPlayer.BrainKind, black_brain
 		if prior.get("from", Vector2i(-1, -1)) == thought.target and prior.get("to", Vector2i(-1, -1)) == thought.piece_coordinate and prior.get("piece", "") == String(thought.piece_type_id):
 			reversals += 1
 		last_by_piece[piece_key] = {"piece": String(thought.piece_type_id), "from": thought.piece_coordinate, "to": thought.target}
-		actions.append(record)
 		if not await cpu.execute_thought():
 			break
+		actions.append(record)
 		position_keys[ChessPositionCodec.to_json(model.capture_position())] = true
 	var result := {
 		"label": String(label),
@@ -68,17 +72,20 @@ func _play(label: StringName, white_brain: ChessCpuPlayer.BrainKind, black_brain
 
 func _position() -> ChessBoardModel:
 	var model := ChessBoardModel.new()
-	model.initialize_battle()
-	for row in model.board:
-		for piece in row:
-			if piece != null: model.unregister_piece(piece)
-	model.board.clear()
-	for _row in range(8): model.board.append([null, null, null, null, null, null, null, null])
-	for piece in [
-		ClassicKing.new("white", Vector2i(7, 4)), Rook.new("white", Vector2i(7, 0)), Knight.new("white", Vector2i(7, 1)), Pawn.new("white", Vector2i(6, 0)), Pawn.new("white", Vector2i(6, 3)),
-		ClassicKing.new("black", Vector2i(0, 4)), Rook.new("black", Vector2i(0, 0)), Knight.new("black", Vector2i(0, 1)), Pawn.new("black", Vector2i(1, 0)), Pawn.new("black", Vector2i(1, 3)),
-	]: model.add_piece(piece, piece.coordinate)
-	model.current_turn = "white"
+	model.startup_mode = ChessBoardModel.StartupMode.EMPTY
+	model.diagnostic_logging_enabled = false
+	add_child(model)
+	var pos := ChessPosition.new()
+	pos.current_turn = "white"
+	for color in ["white", "black"]:
+		var home := 7 if color == "white" else 0
+		var front := 6 if color == "white" else 1
+		for item in [[&"classic_king", home, 4], [&"rook", home, 0], [&"knight", home, 1],
+				[&"pawn", front, 0], [&"pawn", front, 3]]:
+			ChessPositionPresets._add(pos, item[0], color, Vector2i(item[1], item[2]))
+			pos.pieces.back().piece_id = "piece_%d" % pos.pieces.size()
+	if not model.load_position(pos):
+		push_error("Cannot load controlled match position")
 	return model
 
 

@@ -4,9 +4,26 @@ class_name ChessGameRecordCodec
 const RecordScript = preload("res://scripts/state/chess_game_record.gd")
 const PerformanceTelemetry = preload("res://scripts/state/chess_ai_performance_telemetry.gd")
 const MAX_FRAMES := 10000
+const REPORT_FIELDS := ["category", "urgency", "observed", "expected", "reasoning"]
+
+
+static func _encode_report(index: int, note: String, details: Dictionary) -> Dictionary:
+	var entry := {"flagged_frame": index, "note": note}
+	for field in REPORT_FIELDS:
+		entry[field] = String(details.get(field, ""))
+	return entry
 
 
 static func to_dictionary(record) -> Dictionary:
+	var reports: Array[Dictionary] = []
+	for index in record.flagged_frames():
+		var entry: Dictionary = record.frame_reports[index]
+		reports.append(_encode_report(index, entry.note, entry.details))
+	# Old readers see the earliest flag, unless the original game had a
+	# standalone note. Keep that note separate from any later frame comments.
+	var primary := _encode_report(-1, record.game_report.note, record.game_report.details)
+	if not reports.is_empty() and not record.has_game_report():
+		primary = reports.front().duplicate()
 	var encoded_frames: Array[Dictionary] = []
 	for index in range(record.frames.size()):
 		var frame: Dictionary = record.frames[index]
@@ -28,15 +45,8 @@ static func to_dictionary(record) -> Dictionary:
 		"record_id": record.record_id,
 		"created_utc": record.created_utc,
 		"build": {"id": record.build_id, "engine": record.engine_version, "platform": record.platform},
-		"report": {
-			"flagged_frame": record.flagged_frame,
-			"note": record.issue_note,
-			"category": String(record.issue_report.get("category", "")),
-			"urgency": String(record.issue_report.get("urgency", "")),
-			"observed": String(record.issue_report.get("observed", "")),
-			"expected": String(record.issue_report.get("expected", "")),
-			"reasoning": String(record.issue_report.get("reasoning", "")),
-		},
+		"report": primary,
+		"reports": reports,
 		"provenance": _json_safe(record.provenance),
 		"performance_summary": PerformanceTelemetry.summarize_frames(record.frames),
 		"frames": encoded_frames,
@@ -79,19 +89,7 @@ static func from_dictionary(data: Dictionary) -> Dictionary:
 	var current_build := String(ProjectSettings.get_setting("application/config/version", "dev"))
 	if record.build_id != current_build:
 		warnings.append("Recording build '%s' differs from current build '%s'; historical reproduction is not guaranteed." % [record.build_id, current_build])
-	var report = data.get("report", {})
-	if report is Dictionary:
-		record.flagged_frame = int(report.get("flagged_frame", -1))
-		record.issue_note = String(report.get("note", ""))
-		record.issue_report = {
-			"category": String(report.get("category", "")),
-			"urgency": String(report.get("urgency", "")),
-			"observed": String(report.get("observed", report.get("note", ""))),
-			"expected": String(report.get("expected", "")),
-			"reasoning": String(report.get("reasoning", "")),
-		}
-		if record.issue_report.values().all(func(value): return String(value).is_empty()):
-			record.issue_report.clear()
+	_decode_reports(record, data, raw_frames.size(), errors)
 	var provenance = data.get("provenance", {})
 	record.provenance = provenance.duplicate(true) if provenance is Dictionary else {}
 	for index in range(raw_frames.size()):
@@ -114,8 +112,46 @@ static func from_dictionary(data: Dictionary) -> Dictionary:
 			"context": _dictionary_or_empty(raw.get("context", {})),
 		})
 	_migrate_legacy_allocator_states(record, raw_frames)
-	if record.flagged_frame >= record.frames.size(): errors.append("Flagged frame is outside the timeline.")
 	return {"record": record if errors.is_empty() else null, "errors": errors, "warnings": warnings}
+
+
+static func _decode_reports(record, data: Dictionary, count: int, errors: Array[String]) -> void:
+	var entries = data.get("reports", [])
+	if not entries is Array or entries.size() > count:
+		errors.append("Invalid frame report list.")
+		return
+	var primary = data.get("report")
+	# A positive legacy index only mirrors a list entry in new files.
+	var include_primary: bool = primary is Dictionary and (entries.is_empty() or primary.get("flagged_frame", -1) == -1)
+	if include_primary: entries = [primary] + entries
+	for i in range(entries.size()):
+		var entry = entries[i]
+		if not entry is Dictionary:
+			errors.append("Each frame report must be an object.")
+			return
+		var index = entry.get("flagged_frame", -1)
+		if not (index is int or index is float) or index != int(index) or index < (-1 if include_primary and i == 0 else 0) or index >= count:
+			errors.append("Flagged frame is outside the timeline.")
+			return
+		if record.frame_reports.has(int(index)):
+			errors.append("Duplicate report for frame %d." % (index + 1))
+			return
+		var details := {}
+		for field in REPORT_FIELDS:
+			if not entry.get(field, "") is String:
+				errors.append("Invalid report field %s." % field)
+				return
+			details[field] = entry.get(field, "")
+		if not entry.get("note", "") is String:
+			errors.append("Invalid report note.")
+			return
+		var note: String = entry.get("note", "")
+		if not entry.has("observed"): details.observed = note
+		if details.values().all(func(value): return value.is_empty()): details.clear()
+		if index < 0:
+			record.game_report = {"note": note, "details": details}
+		else:
+			record.set_frame_report(int(index), details, note)
 
 
 static func save_file(record, path: String) -> Error:

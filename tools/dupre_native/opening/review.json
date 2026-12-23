@@ -1,0 +1,275 @@
+{
+  "depths": {
+    "5": 309,
+    "0": 14,
+    "1": 3,
+    "4": 1
+  },
+  "flags": 16,
+  "clock": {
+    "6.86": {
+      "work": 5090181,
+      "depth": 4,
+      "move": "e3f2"
+    }
+  },
+  "recovered": {
+    "1.76": {
+      "played": "a8a7",
+      "new": "b8b6",
+      "work": 295864,
+      "flagged": false
+    },
+    "1.78": {
+      "played": "b8b7",
+      "new": "a7b6",
+      "work": 186495,
+      "flagged": false
+    },
+    "1.80": {
+      "played": "h8h7",
+      "new": "a7b6",
+      "work": 189989,
+      "flagged": false
+    },
+    "2.78": {
+      "played": "d8c8",
+      "new": "g7f6",
+      "work": 385608,
+      "flagged": true
+    },
+    "2.80": {
+      "played": "c8b8",
+      "new": "c7g7",
+      "work": 310772,
+      "flagged": true
+    },
+    "2.90": {
+      "played": "b8a8",
+      "new": "g7h6",
+      "work": 743012,
+      "flagged": false
+    },
+    "2.92": {
+      "played": "a8b8",
+      "new": "e7f7",
+      "work": 472411,
+      "flagged": false
+    },
+    "2.94": {
+      "played": "b8a8",
+      "new": "e7d7",
+      "work": 333354,
+      "flagged": false
+    },
+    "2.98": {
+      "played": "a8b8",
+      "new": "d6d5",
+      "work": 183303,
+      "flagged": false
+    },
+    "2.110": {
+      "played": "a7a6",
+      "new": "a7a6",
+      "work": 136440,
+      "flagged": false
+    },
+    "2.112": {
+      "played": "a8a7",
+      "new": "a8a7",
+      "work": 84379,
+      "flagged": false
+    },
+    "2.114": {
+      "played": "a7a8",
+      "new": "@a7f7",
+      "work": 96300,
+      "flagged": false
+    },
+    "2.118": {
+      "played": "a8a7",
+      "new": "b7b5",
+      "work": 33781,
+      "flagged": false
+    },
+    "5.114": {
+      "played": "d8d7",
+      "new": "g8f6",
+      "work": 189865,
+      "flagged": false
+    }
+  },
+  "unchanged": 313,
+  "fixed": "6a78443233461bafc07ef0a089c1e54a832f04e462176b435fbc61103d700f44",
+  "wide": "521d5b359002099ed043ac67f52e55ebb336cc563abcd7973ec9261d7899b740",
+  "openings": {
+    "totals": {
+      "positions": 49,
+      "multiple": 35,
+      "changed": 5,
+      "sides": {
+        "black": 49
+      }
+    },
+    "changes": [
+      {
+        "id": "1.4",
+        "side": "black",
+        "before": "a8b8",
+        "after": "g8h6",
+        "leaders": 19
+      },
+      {
+        "id": "3.4",
+        "side": "black",
+        "before": "a8b8",
+        "after": "g8h6",
+        "leaders": 18
+      },
+      {
+        "id": "4.4",
+        "side": "black",
+        "before": "a8b8",
+        "after": "g8f6",
+        "leaders": 12
+      },
+      {
+        "id": "5.4",
+        "side": "black",
+        "before": "a8b8",
+        "after": "g8f6",
+        "leaders": 14
+      },
+      {
+        "id": "6.16",
+        "side": "black",
+        "before": "a8b8",
+        "after": "g8f6",
+        "leaders": 18
+      }
+    ],
+    "decisions": "49a8cc7ff06ebd2ea5040368ed8eed27947f65d9df91fce039693a3f13a8be2c"
+  },
+  "exact_roots": 50,
+  "diagnostics": [
+    {
+      "id": "1.4",
+      "side": "black",
+      "before": "a8b8",
+      "after": "g8h6",
+      "leaders": 19
+    },
+    {
+      "id": "1.12",
+      "side": "black",
+      "before": "b4c2",
+      "after": "b4c2",
+      "leaders": 1
+    },
+    {
+      "id": "2.4",
+      "side": "black",
+      "before": "g8f6",
+      "after": "g8f6",
+      "leaders": 1
+    },
+    {
+      "id": "3.4",
+      "side": "black",
+      "before": "a8b8",
+      "after": "g8h6",
+      "leaders": 18
+    },
+    {
+      "id": "4.4",
+      "side": "black",
+      "before": "a8b8",
+      "after": "g8f6",
+      "leaders": 12
+    },
+    {
+      "id": "4.10",
+      "side": "black",
+      "before": "d7d6",
+      "after": "d7d6",
+      "leaders": 5
+    },
+    {
+      "id": "5.4",
+      "side": "black",
+      "before": "a8b8",
+      "after": "g8f6",
+      "leaders": 14
+    },
+    {
+      "id": "6.4",
+      "side": "black",
+      "before": "e7e6",
+      "after": "e7e6",
+      "leaders": 1
+    },
+    {
+      "id": "7.4",
+      "side": "black",
+      "before": "g8h6",
+      "after": "g8h6",
+      "leaders": 8
+    },
+    {
+      "id": "7.12",
+      "side": "black",
+      "before": "g8h8",
+      "after": "g8h8",
+      "leaders": 13
+    }
+  ],
+  "actions": 657,
+  "follow_up": {
+    "2.80": {
+      "legal": 82,
+      "leaders": 3,
+      "selected": "c7g7",
+      "outputs": "69e913dd12f4873e7520323557e6687fe39e238cf756669d34c23700bbd66670",
+      "best": [
+        "c7g7",
+        "@c8g5",
+        "h8e8"
+      ],
+      "scores": {
+        "c7g7": 290,
+        "h8g8": 280,
+        "c8b8": 170
+      }
+    },
+    "1.20": {
+      "legal": 18,
+      "leaders": 9,
+      "selected": "h8g8",
+      "outputs": "ff2edfe255c4f4a40311922d37040099dc8c85370696212cd3462528e238603f"
+    },
+    "1.22": {
+      "legal": 17,
+      "leaders": 2,
+      "selected": "@e8h8",
+      "outputs": "1feef5ffb2ed0f21c86fe466457a655fcdc5782ea74cc21cd6c3f7b3030d797e"
+    },
+    "2.58": {
+      "legal": 33,
+      "leaders": 26,
+      "selected": "b8c8",
+      "outputs": "9c5fc157fc5a92492cc941c4f816a7fe0a2e14c2b4044c4209ea1ebc6c702455"
+    },
+    "4.22": {
+      "legal": 25,
+      "leaders": 14,
+      "selected": "b8c8",
+      "outputs": "9a5b5a4a89e70311eedbbe3578cfeeb2a2396650d0777ea24fb10f24b0e683a9"
+    },
+    "4.24": {
+      "legal": 24,
+      "leaders": 16,
+      "selected": "c6d4",
+      "outputs": "3d3beeaed619cb868a6499101bb32fbde5d9818ef465aff0c589f5c321e8552b"
+    }
+  }
+}

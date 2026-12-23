@@ -4,6 +4,18 @@ class_name ArcherKingAiLayer
 const ArcherPolicy := preload("res://scripts/ai/archer_ai_policy.gd")
 
 
+## An occupied Archer move commits to a later shot. The pieces stay put.
+static func is_draw(model: ChessBoardModel, action: ChessPrimaryAction) -> bool:
+	if action == null or action.kind != ChessPrimaryAction.Kind.MOVE or not action.piece is ArcherKing:
+		return false
+	var target: ModelPiece = model.board[action.target.x][action.target.y]
+	return target != null and target.color != action.piece.color
+
+
+static func draw_value(archer: ArcherKing, target: ModelPiece) -> float:
+	return ArcherPolicy.draw_policy_score(target.get_position_type_id(), target.current_hp, target.is_king, archer.arrows)
+
+
 func supports(king_type: StringName) -> bool:
 	return king_type == &"archer_king"
 
@@ -23,7 +35,7 @@ func action_policy_bonus(model: ChessBoardModel, action: ChessPrimaryAction, per
 			if target != null and target.color != archer.color:
 				# The generic root scorer assumes an occupied MOVE is an immediate
 				# capture. Archer instead commits to a delayed Draw.
-				result += ArcherPolicy.draw_policy_score(target.get_position_type_id(), target.current_hp, target.is_king, archer.arrows) - ArcherPolicy.material_value(target.get_position_type_id(), target.is_king)
+				result += draw_value(archer, target) - ArcherPolicy.material_value(target.get_position_type_id(), target.is_king)
 	result += _arrow_square_action_bonus(model, action, perspective)
 	result += _pending_enemy_draw_response_bonus(model, action, perspective, tactical_map)
 	return result

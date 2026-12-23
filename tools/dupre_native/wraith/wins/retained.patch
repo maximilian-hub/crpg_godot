@@ -1,0 +1,127 @@
+--- a/search.hpp
++++ b/search.hpp
+@@ -12,6 +12,7 @@
+ struct Limits {
+     bool witness = true;
+     bool offline_wraith = false;
++    bool retained_wins = false;
+     bool exact_roots = false; // CLI diagnostic only
+     int depth = 3, work = -1;
+     Clock::time_point deadline = Clock::time_point::max();
+@@ -46,7 +47,7 @@
+ struct Extension { Total tested{}, lists{}, resolutions{}, wins{}, nonwins{}, pending{}, skipped{}; };
+ enum class Stop { none, work, clock, cancelled, unsupported };
+ enum class Selection { completed, last, fallback, refuted, partial };
+-enum class Verification { none, won, rejected };
++enum class Verification { none, won, rejected, retained_win };
+ 
+ struct Search {
+     Stop stop{};
+@@ -54,6 +55,7 @@
+     Verification verification{};
+     Counts counts;
+     Extension extension;
++    Total replay_work{};
+     Total prompts{}, choices{}, pruned{}, policy_choices{};
+     Total assumed[2][5]{}; // owner, then Prompt minus one
+     std::vector<Iteration> iterations;
+--- a/search.cpp
++++ b/search.cpp
+@@ -186,6 +186,37 @@
+         return best;
+     }
+ 
++    // Called only after all legal roots have been scored and the iteration
++    // has been published. Never use a policy answer to complete this proof.
++    bool verify_retained(const Line &line, int depth) {
++        const int extra = limits.witness && depth >= 3 ? 1 : 0;
++        if (depth < 2 || depth >= limits.depth || line.count < 2 || line.count > depth+extra ||
++            line.score != victory-line.count || refuted(line.moves[0])) return false;
++        const auto &rows = out.tables.back();
++        if (std::none_of(rows.begin(),rows.end(),[&](const Row &r) {
++            return r.bound == Bound::exact && r.plan == line.moves[0] && r.score == line.score;
++        })) return false;
++
++        // Re-resolve from the submitted board. apply charges the same budget
++        // as search and rejects unsupported transitions and stream changes.
++        Board b = root;
++        for (int i = 0; i < line.count; ++i) {
++            poll();
++            const auto &p = line.moves[i];
++            if (b.result != Result::ongoing || b.actor != root.actor || b.choice.kind != Prompt::none ||
++                p.promotion || !dupre::legal(b,p.action)) return false;
++            const Step step = apply(b,Command{p.action});
++            ++out.replay_work;
++            poll();
++            if (step.status != Status::completed || step.state.choice.kind != Prompt::none) return false;
++            b = step.state;
++        }
++        if (!won(b.result,root.actor)) return false;
++        poll();
++        out.verification = Verification::retained_win;
++        return true;
++    }
++
+     bool verify(const Line &line) {
+         if (line.score != victory-1 || line.count != 1 || line.moves[0].promotion) return false;
+         for (const Row &r : out.tables.back()) {
+@@ -270,6 +301,7 @@
+             out.selected = line;
+             out.scored = true;
+             if (depth == 1 && limits.depth > 1 && verify(line)) break;
++            if (limits.retained_wins && verify_retained(line,depth)) break;
+         }
+     }
+ };
+--- a/search_wire.hpp
++++ b/search_wire.hpp
+@@ -7,5 +7,5 @@
+ // One public position with depth, work and clock limits per call.
+ std::string think(const std::string &bytes, bool tables, Clock::time_point submitted,
+                   const std::atomic<bool> *cancel, std::atomic<bool> *searched,
+-                  bool offline_wraith = false) noexcept;
++                  bool offline_wraith = false, bool retained_wins = false) noexcept;
+ }
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -60,7 +60,8 @@
+         Document result(counts(r.counts),cJSON_Delete);
+         auto dst = result.get();
+         const char *statuses[] = {"completed","last_completed","unverified_fallback","all_refuted","partial_comparison"};
+-        const char *verification[] = {"none","won","rejected"};
++        const char *verification[] = {"none","won","rejected","retained_win"};
++        if (r.replay_work) cJSON_AddNumberToObject(dst,"replay_work",r.replay_work);
+         cJSON_AddStringToObject(dst,"status",statuses[int(r.status)]);
+         cJSON_AddStringToObject(dst,"stop",r.stop == Stop::work ? "work" : r.stop == Stop::clock ? "clock" : "");
+         cJSON_AddStringToObject(dst,"verification",verification[int(r.verification)]);
+@@ -130,7 +131,7 @@
+ 
+ std::string think(const std::string &bytes, bool tables, Clock::time_point start,
+                   const std::atomic<bool> *cancel, std::atomic<bool> *searched,
+-                  bool offline_wraith) noexcept try {
++                  bool offline_wraith, bool retained_wins) noexcept try {
+     const auto input = parse(bytes);
+     const auto v = input.get();
+     const auto exact = cJSON_GetObjectItemCaseSensitive(v,"exact");
+@@ -139,6 +140,7 @@
+         throw std::invalid_argument("request");
+     Limits limits;
+     limits.offline_wraith = offline_wraith;
++    limits.retained_wins = offline_wraith && retained_wins;
+     limits.cancel = cancel;
+     limits.searched = searched;
+     limits.depth = limit(v,"depth",1,max_depth);
+--- a/search_checks.cpp
++++ b/search_checks.cpp
+@@ -62,9 +62,9 @@
+     cJSON_ArrayForEach(item,input.get()) {
+         if (i++) std::cout << ',';
+         if (mode == "judgment") std::cout << print(judgment(item));
+-        else if (mode == "search") {
++        else if (mode == "search" || mode == "control") {
+             Document request(cJSON_Duplicate(item,true),cJSON_Delete);
+-            std::cout << think(print(request),true,Clock::now(),nullptr,nullptr,true);
++            std::cout << think(print(request),true,Clock::now(),nullptr,nullptr,true,mode == "search");
+         } else if (mode == "cancel") {
+             auto s = decode(item,false);
+             const auto ids = reserve_ids(s,32);

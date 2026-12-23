@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "seed": 90210,
+  "depth": 5,
+  "book": false,
+  "rule": "Keep the first exact leader unless it is quiet and another exact quiet leader gives the mover more minor-piece mobility. Maximize that count, retaining the original order on equal mobility. Count distinct (knight or bishop ID, target) pairs in the settled child's analysis moves, including captures and granted movement. Never count an ability. Do not replace a capture, ability, castle, multiple landing, promotion, reaction, interrupted turn, terminal score or move involving a hazard.",
+  "panel": "Each line independently starts from the normal position. The new panel is separate from the older parents, children, mirrors, tactical controls and optional public game excerpts. Group by color and king. Treat the samples as diagnostics, not a random population.",
+  "test": "At three and four plies compare the chosen score against all five-ply first moves. Count hits, gains, losses and summed regret separately by depth. For changed five-ply choices on fresh boards and mirrors give the opponent five fresh plies after each move. Compare the pair, without assuming that either is best. Report wins separately from finite scores.",
+  "advance": "Require smaller total finite regret at both depths on the fresh panel with no lost hits, no worse total or lost hit on the 63 older boards, no worsened terminal outcomes or lost tactical controls, at least one better and no worse fresh five-ply choice under the reply test. Only then consider a timed implementation. A blocked gate leaves the preview unchanged.",
+  "guards": "Require survival through two actions in the pinned-knight positions. Preserve the verified sparse defenses through six, the unique knight offer and Cannon push on public excerpts when available. Preserve non-quiet leaders, exact equality and distinct routes. Verify duplicate grants with the authoritative core.",
+  "classic_king": {
+    "closed_w": "d2d3 d7d6",
+    "edge_b": "a2a3",
+    "central_w": "d2d4 g8f6",
+    "english_b": "c2c4",
+    "fianchetto_w": "g2g3 d7d5",
+    "reti_b": "g1f3 d7d5 g2g3",
+    "hedgehog_w": "c2c4 c7c5 g1f3 b7b6",
+    "queens_b": "d2d4 d7d5 c2c4",
+    "pirc_w": "e2e4 d7d6 d2d4 g8f6",
+    "french_b": "e2e4 e7e6 d2d4 d7d5 e4e5",
+    "scotch_w": "e2e4 e7e5 g1f3 b8c6 d2d4 e5d4",
+    "spanish_b": "e2e4 e7e5 g1f3 b8c6 f1b5",
+    "four_w": "e2e4 e7e5 g1f3 b8c6 b1c3 g8f6",
+    "caro_b": "e2e4 c7c6 d2d4 d7d5 b1c3",
+    "evans_w": "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4 c5b4",
+    "offer_b": "e2e4 e7e5 f2f4",
+    "slav_w": "d2d4 d7d5 c2c4 c7c6 g1f3 g8f6",
+    "london_b": "d2d4 g8f6 c1f4 d7d5 e2e3 e7e6 g1f3",
+    "indian_w": "d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6",
+    "sicilian_b": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4",
+    "wings_w": "g2g3 g7g6 f1g2 f8g7 g1f3 g8f6 e1g1 e8g8",
+    "advance_b": "e2e4 e7e6 d2d4 d7d5 e4e5 c7c5 c2c3 b8c6 g1f3",
+    "quiet_w": "d2d4 d7d5 g1f3 g8f6 e2e3 e7e6 f1d3 f8d6 e1g1 e8g8",
+    "developed_b": "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 d2d3 d7d6 b1c3 g8f6 c1e3"
+  },
+  "quarterly_initiative_king": {
+    "space_w": "c2c4 e7e5",
+    "wing_b": "g2g3 g8f6 f1g2",
+    "tension_w": "d2d4 d7d5 c2c4 e7e6",
+    "center_b": "e2e4 c7c5 b1c3 b8c6 g1f3"
+  }
+}

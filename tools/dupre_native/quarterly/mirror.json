@@ -1,0 +1,807 @@
+{
+  "sources": {
+    "tools/dupre_native/quarterly/checks.json": "ca410eb82040b6834d456669a84bb0747d223fe16cc5a3ee7925ed0b7bd7f0c6",
+    "tools/dupre_native/quarterly/mirror.gd": "6ed26ecc2ee7eb6f4867ddaeef7161d93c3b5760fcef33402a8b9dcd0908dbbc",
+    "tools/probe_dupre_native_mirror.py": "0f521ec3d9effbaaa4f44aebb83d68741b78c03afa038142cd8c2970cdee8ca0",
+    "scripts/state/chess_position_presets.gd": "c4f8c44376d4ff1e1e5d0d9ae405bec01f74956f1dd958d6601baadad0e01ebc"
+  },
+  "seed": 90210,
+  "book": false,
+  "depth": 5,
+  "ms": 7000,
+  "plies": 16,
+  "games": {
+    "classic_king": {
+      "inputs": "78954184631cb0cbbcad04794eb4ced4072d5053901973bc40c9766fbaf68b05",
+      "game": "9d9cc4da62b2d25cfa29295bd2e4679d80a7a81ee7b59b06fd6d1bedcfa010e4",
+      "searches": "7e498cf132efb5a935c5ceec05e91466e7fe57a52e5191b5d611e5cfd579dee2",
+      "exact": "f2f0fc7b6e801088657cf146268500ce51cdcdd07383f9a6e07dd6981ff74050",
+      "turns": [
+        {
+          "ply": 1,
+          "side": "white",
+          "played": "b2b3",
+          "piece": "piece_20",
+          "choices": [],
+          "score": 10,
+          "legal": 20,
+          "forecast": [
+            "b2b3",
+            "b8c6",
+            "c1b2",
+            "a8b8",
+            "b2g7"
+          ],
+          "work": 34125,
+          "best": [
+            "b2b3",
+            "c2c3",
+            "c2c4",
+            "e2e3",
+            "e2e4",
+            "g2g3",
+            "b1c3",
+            "b1a3"
+          ]
+        },
+        {
+          "ply": 2,
+          "side": "black",
+          "played": "b8c6",
+          "piece": "piece_3",
+          "choices": [],
+          "score": 10,
+          "legal": 20,
+          "forecast": [
+            "b8c6",
+            "a2a3",
+            "c6d4",
+            "c2c3",
+            "d4e2"
+          ],
+          "work": 38904,
+          "best": [
+            "b8c6",
+            "b7b6",
+            "c7c6",
+            "c7c5",
+            "e7e6"
+          ]
+        },
+        {
+          "ply": 3,
+          "side": "white",
+          "played": "a2a3",
+          "piece": "piece_18",
+          "choices": [],
+          "score": 10,
+          "legal": 21,
+          "forecast": [
+            "a2a3",
+            "a8b8",
+            "c1b2",
+            "b8a8",
+            "b2g7"
+          ],
+          "work": 56656,
+          "best": [
+            "a2a3",
+            "a2a4",
+            "e2e3",
+            "e2e4",
+            "g2g3",
+            "h2h3",
+            "h2h4",
+            "b1c3",
+            "b1a3",
+            "c1b2",
+            "c1a3",
+            "g1h3",
+            "g1f3"
+          ]
+        },
+        {
+          "ply": 4,
+          "side": "black",
+          "played": "g8f6",
+          "piece": "piece_13",
+          "choices": [],
+          "score": 10,
+          "legal": 22,
+          "forecast": [
+            "g8f6",
+            "a3a4",
+            "c6d4",
+            "c2c3",
+            "d4e2"
+          ],
+          "work": 43770,
+          "best": [
+            "g8f6",
+            "b7b6",
+            "d7d6",
+            "d7d5",
+            "e7e6",
+            "e7e5",
+            "c6a5"
+          ]
+        },
+        {
+          "ply": 5,
+          "side": "white",
+          "played": "e2e3",
+          "piece": "piece_26",
+          "choices": [],
+          "score": 20,
+          "legal": 19,
+          "forecast": [
+            "e2e3",
+            "e7e6",
+            "d1f3",
+            "f8a3",
+            "f3f6"
+          ],
+          "work": 53266,
+          "best": [
+            "e2e3"
+          ]
+        },
+        {
+          "ply": 6,
+          "side": "black",
+          "played": "e7e6",
+          "piece": "piece_10",
+          "choices": [],
+          "score": 10,
+          "legal": 24,
+          "forecast": [
+            "e7e6",
+            "a3a4",
+            "f8c5",
+            "a4a5",
+            "c6a5"
+          ],
+          "work": 101993,
+          "best": [
+            "e7e6",
+            "e7e5",
+            "f6e4"
+          ]
+        },
+        {
+          "ply": 7,
+          "side": "white",
+          "played": "a3a4",
+          "piece": "piece_18",
+          "choices": [],
+          "score": 20,
+          "legal": 29,
+          "forecast": [
+            "a3a4",
+            "f8d6",
+            "d1f3",
+            "d6h2",
+            "f3f6"
+          ],
+          "work": 91875,
+          "best": [
+            "a3a4",
+            "b3b4",
+            "c2c4",
+            "d2d3",
+            "d2d4",
+            "g2g3",
+            "g2g4",
+            "h2h3",
+            "h2h4",
+            "a1a2",
+            "c1b2",
+            "d1e2",
+            "d1f3",
+            "g1h3"
+          ]
+        },
+        {
+          "ply": 8,
+          "side": "black",
+          "played": "f8c5",
+          "piece": "piece_11",
+          "choices": [],
+          "score": 10,
+          "legal": 31,
+          "forecast": [
+            "f8c5",
+            "a4a5",
+            "a8b8",
+            "a5a6",
+            "b7a6"
+          ],
+          "work": 108951,
+          "best": [
+            "f8c5",
+            "f8b4",
+            "c6b4",
+            "c6a5",
+            "f6e4",
+            "f6g8",
+            "f6d5"
+          ]
+        },
+        {
+          "ply": 9,
+          "side": "white",
+          "played": "a4a5",
+          "piece": "piece_18",
+          "choices": [],
+          "score": 20,
+          "legal": 32,
+          "forecast": [
+            "a4a5",
+            "c5d4",
+            "e3d4",
+            "c6d4",
+            "a5a6"
+          ],
+          "work": 101981,
+          "best": [
+            "a4a5",
+            "c2c3",
+            "c2c4",
+            "g2g3",
+            "g2g4",
+            "h2h3",
+            "h2h4",
+            "c1b2",
+            "d1e2",
+            "d1f3",
+            "g1h3"
+          ]
+        },
+        {
+          "ply": 10,
+          "side": "black",
+          "played": "a8b8",
+          "piece": "piece_1",
+          "choices": [],
+          "score": 10,
+          "legal": 36,
+          "forecast": [
+            "a8b8",
+            "c2c3",
+            "b8a8",
+            "a5a6",
+            "b7a6"
+          ],
+          "work": 131628,
+          "best": [
+            "a8b8",
+            "d8e7",
+            "e8f8",
+            "e8e7",
+            "e8g8",
+            "h8g8",
+            "h8f8",
+            "a7a6",
+            "b7b6",
+            "g7g6",
+            "g7g5",
+            "h7h6",
+            "h7h5",
+            "c6b4",
+            "e6e5",
+            "f6e4",
+            "f6g8",
+            "f6d5",
+            "c5d6",
+            "c5e7",
+            "c5f8",
+            "c5b4"
+          ]
+        },
+        {
+          "ply": 11,
+          "side": "white",
+          "played": "c2c3",
+          "piece": "piece_22",
+          "choices": [],
+          "score": 20,
+          "legal": 33,
+          "forecast": [
+            "c2c3",
+            "b8a8",
+            "d1f3",
+            "c6a5",
+            "f3f6"
+          ],
+          "work": 109385,
+          "best": [
+            "c2c3",
+            "c2c4",
+            "g2g3",
+            "g2g4",
+            "h2h3",
+            "h2h4",
+            "c1b2",
+            "d1e2",
+            "d1f3",
+            "g1h3"
+          ]
+        },
+        {
+          "ply": 12,
+          "side": "black",
+          "played": "b8a8",
+          "piece": "piece_1",
+          "choices": [],
+          "score": 10,
+          "legal": 35,
+          "forecast": [
+            "b8a8",
+            "b3b4",
+            "c5d6",
+            "a5a6",
+            "b7a6"
+          ],
+          "work": 112455,
+          "best": [
+            "b8a8",
+            "d8e7",
+            "e8f8",
+            "e8e7",
+            "e8g8",
+            "h8g8",
+            "h8f8",
+            "a7a6",
+            "b7b5",
+            "g7g6",
+            "g7g5",
+            "h7h6",
+            "h7h5",
+            "e6e5",
+            "f6e4",
+            "f6g8",
+            "f6d5"
+          ]
+        },
+        {
+          "ply": 13,
+          "side": "white",
+          "played": "c3c4",
+          "piece": "piece_22",
+          "choices": [],
+          "score": 20,
+          "legal": 32,
+          "forecast": [
+            "c3c4",
+            "c5d4",
+            "e3d4",
+            "c6d4",
+            "a5a6"
+          ],
+          "work": 104093,
+          "best": [
+            "c3c4",
+            "d2d3",
+            "d2d4",
+            "g2g3",
+            "g2g4",
+            "h2h3",
+            "h2h4",
+            "a1a2",
+            "a1a4",
+            "c1b2",
+            "d1e2",
+            "d1f3",
+            "g1h3"
+          ]
+        },
+        {
+          "ply": 14,
+          "side": "black",
+          "played": "a8b8",
+          "piece": "piece_1",
+          "choices": [],
+          "score": 10,
+          "legal": 36,
+          "forecast": [
+            "a8b8",
+            "d2d3",
+            "b8a8",
+            "a5a6",
+            "b7a6"
+          ],
+          "work": 123129,
+          "best": [
+            "a8b8",
+            "d8e7",
+            "e8f8",
+            "e8e7",
+            "e8g8",
+            "h8g8",
+            "h8f8",
+            "a7a6",
+            "b7b6",
+            "d7d6",
+            "d7d5",
+            "g7g6",
+            "g7g5",
+            "h7h6",
+            "h7h5",
+            "e6e5",
+            "f6e4",
+            "f6g8",
+            "c5d6",
+            "c5e7",
+            "c5f8",
+            "c5b4"
+          ]
+        },
+        {
+          "ply": 15,
+          "side": "white",
+          "played": "g2g3",
+          "piece": "piece_30",
+          "choices": [],
+          "score": 20,
+          "legal": 29,
+          "forecast": [
+            "g2g3",
+            "c5d4",
+            "e3d4",
+            "c6d4",
+            "a5a6"
+          ],
+          "work": 95896,
+          "best": [
+            "g2g3",
+            "g2g4",
+            "h2h3",
+            "h2h4",
+            "c1b2",
+            "d1f3",
+            "g1h3"
+          ]
+        },
+        {
+          "ply": 16,
+          "side": "black",
+          "played": "b8a8",
+          "piece": "piece_1",
+          "choices": [],
+          "score": 10,
+          "legal": 35,
+          "forecast": [
+            "b8a8",
+            "g3g4",
+            "a8b8",
+            "a5a6",
+            "b7a6"
+          ],
+          "work": 125415,
+          "best": [
+            "b8a8",
+            "d8e7",
+            "e8f8",
+            "e8e7",
+            "e8g8",
+            "h8g8",
+            "h8f8",
+            "a7a6",
+            "b7b6",
+            "d7d6",
+            "d7d5",
+            "g7g6",
+            "g7g5",
+            "h7h6",
+            "h7h5",
+            "e6e5",
+            "f6e4",
+            "f6g8",
+            "c5d6",
+            "c5e7",
+            "c5f8",
+            "c5b4"
+          ]
+        }
+      ]
+    },
+    "quarterly_initiative_king": {
+      "inputs": "7b0baaee2218dcf201b0453c2a717515a05b3d5eef4bf2399456317bf980c443",
+      "game": "fc3e44440f383633fcb690d5f2ce2d09bbfe2c5d6ca580e8ae98720eecc6875e",
+      "searches": "e3d30240084f7dd3b6902722efed3d427e3cdfc9d56b2ad0cf2ebe8d5d2d51b2",
+      "exact": null,
+      "turns": [
+        {
+          "ply": 1,
+          "side": "white",
+          "played": "b2b3",
+          "piece": "piece_20",
+          "choices": [],
+          "score": 10,
+          "legal": 25,
+          "forecast": [
+            "b2b3",
+            "b8c6",
+            "c1b2",
+            "a8b8",
+            "b2g7"
+          ],
+          "work": 51733
+        },
+        {
+          "ply": 2,
+          "side": "black",
+          "played": "b8c6",
+          "piece": "piece_3",
+          "choices": [],
+          "score": 10,
+          "legal": 25,
+          "forecast": [
+            "b8c6",
+            "a2a3",
+            "c6d4",
+            "c2c3",
+            "d4e2"
+          ],
+          "work": 110228
+        },
+        {
+          "ply": 3,
+          "side": "white",
+          "played": "a2a3",
+          "piece": "piece_18",
+          "choices": [],
+          "score": 10,
+          "legal": 26,
+          "forecast": [
+            "a2a3",
+            "a8b8",
+            "c1b2",
+            "b8a8",
+            "b2g7"
+          ],
+          "work": 271274
+        },
+        {
+          "ply": 4,
+          "side": "black",
+          "played": "g8f6",
+          "piece": "piece_13",
+          "choices": [],
+          "score": 10,
+          "legal": 27,
+          "forecast": [
+            "g8f6",
+            "a3a4",
+            "c6d4",
+            "c2c3",
+            "d4e2"
+          ],
+          "work": 200501
+        },
+        {
+          "ply": 5,
+          "side": "white",
+          "played": "e2e3",
+          "piece": "piece_26",
+          "choices": [],
+          "score": 20,
+          "legal": 24,
+          "forecast": [
+            "e2e3",
+            "e7e6",
+            "@e1f2",
+            "f8a3",
+            "f2f6"
+          ],
+          "work": 404670
+        },
+        {
+          "ply": 6,
+          "side": "black",
+          "played": "a7a6",
+          "piece": "piece_2",
+          "choices": [],
+          "score": 10,
+          "legal": 44,
+          "forecast": [
+            "a7a6",
+            "@e1a3",
+            "@e8a6",
+            "c2c4",
+            "a6c4"
+          ],
+          "work": 244481
+        },
+        {
+          "ply": 7,
+          "side": "white",
+          "played": "@e1d2=rook",
+          "piece": "piece_25",
+          "choices": [
+            {
+              "kind": "movement_type_grant",
+              "option": "rook",
+              "owner": "white"
+            }
+          ],
+          "score": 30,
+          "legal": 48,
+          "forecast": [
+            "@e1d2",
+            "d7d6",
+            "d1f3",
+            "c6d4",
+            "e3d4"
+          ],
+          "work": 237565
+        },
+        {
+          "ply": 8,
+          "side": "black",
+          "played": "@e8e7=bishop",
+          "piece": "piece_9",
+          "choices": [
+            {
+              "kind": "movement_type_grant",
+              "option": "bishop",
+              "owner": "black"
+            }
+          ],
+          "score": 10,
+          "legal": 45,
+          "forecast": [
+            "@e8e7",
+            "d2d7",
+            "c8d7",
+            "a3a4",
+            "e7b4"
+          ],
+          "work": 133898
+        },
+        {
+          "ply": 9,
+          "side": "white",
+          "played": "c1b2",
+          "piece": "piece_21",
+          "choices": [],
+          "score": 30,
+          "legal": 39,
+          "forecast": [
+            "c1b2",
+            "e7a3",
+            "d2d7",
+            "c8d7",
+            "d1d7"
+          ],
+          "work": 215348
+        },
+        {
+          "ply": 10,
+          "side": "black",
+          "played": "a8a7",
+          "piece": "piece_1",
+          "choices": [],
+          "score": 10,
+          "legal": 34,
+          "forecast": [
+            "a8a7",
+            "b2f6",
+            "e7f6",
+            "c2c3",
+            "f8a3"
+          ],
+          "work": 129164
+        },
+        {
+          "ply": 11,
+          "side": "white",
+          "played": "b2f6",
+          "piece": "piece_21",
+          "choices": [],
+          "score": 40,
+          "legal": 44,
+          "forecast": [
+            "b2f6",
+            "e7f6",
+            "d2d7",
+            "c8d7",
+            "d1d7"
+          ],
+          "work": 216950
+        },
+        {
+          "ply": 12,
+          "side": "black",
+          "played": "e7f6",
+          "piece": "piece_10",
+          "choices": [],
+          "score": 10,
+          "legal": 30,
+          "forecast": [
+            "e7f6",
+            "c2c3",
+            "f6c3",
+            "d2c3",
+            "f8a3"
+          ],
+          "work": 104919
+        },
+        {
+          "ply": 13,
+          "side": "white",
+          "played": "c2c3",
+          "piece": "piece_22",
+          "choices": [],
+          "score": 20,
+          "legal": 53,
+          "forecast": [
+            "c2c3",
+            "f6c3",
+            "d2c3",
+            "f8a3",
+            "c3c6"
+          ],
+          "work": 203599
+        },
+        {
+          "ply": 14,
+          "side": "black",
+          "played": "f6c3",
+          "piece": "piece_10",
+          "choices": [],
+          "score": 20,
+          "legal": 49,
+          "forecast": [
+            "f6c3",
+            "d2c3",
+            "d8f6",
+            "c3c6",
+            "f6a1"
+          ],
+          "work": 171383
+        },
+        {
+          "ply": 15,
+          "side": "white",
+          "played": "b1c3",
+          "piece": "piece_19",
+          "choices": [],
+          "score": 20,
+          "legal": 55,
+          "forecast": [
+            "b1c3",
+            "d7d6",
+            "d1f3",
+            "c6e5",
+            "f3f7"
+          ],
+          "work": 212599
+        },
+        {
+          "ply": 16,
+          "side": "black",
+          "played": "@e8a6=bishop",
+          "piece": "piece_9",
+          "choices": [
+            {
+              "kind": "movement_type_grant",
+              "option": "bishop",
+              "owner": "black"
+            }
+          ],
+          "score": 20,
+          "legal": 46,
+          "forecast": [
+            "@e8a6",
+            "d2d7",
+            "a6f1=queen",
+            "e1f1",
+            "c8d7"
+          ],
+          "work": 193839
+        }
+      ]
+    }
+  }
+}

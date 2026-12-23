@@ -1,0 +1,952 @@
+{
+  "version": 1,
+  "protocol": {
+    "trials": [
+      [
+        "fixed1",
+        -1,
+        48
+      ],
+      [
+        "fixed2",
+        -1,
+        48
+      ],
+      [
+        "seven1",
+        7000,
+        4096
+      ],
+      [
+        "seven2",
+        7000,
+        4096
+      ],
+      [
+        "seven3",
+        7000,
+        4096
+      ]
+    ],
+    "clock": "Godot headless cooperative CPU think call, one board at a time, six ordinary roots, no book. Execution and follow-ups separate.",
+    "split": "32 local exports on 20 December 2026. First played board plus first full action identifies a source family. Keep all continuations together. Older diagnostics and synthetic cases never count as blind. One post-freeze candidate set aside by metadata, second slot vacant. Do not inspect either for development.",
+    "depth": "Only eight depth=true cases. At least 18 pieces, at most five occupied-square moves, no direct king/queen/rook attack on either side. Count completed primary plies, separate full and selective. Report >=5 in 2/3 trials per board. Six mixed games and two constructed Classic openings. Pilot only.",
+    "safety": "Play the selected action, record real selections, check core parity. Enumerate every legal enemy reply including nested options for that concrete root. Treat a sampled branch, unresolved choice or failed execution as uncertain. A retained turn is not enemy coverage. Report losses separately from conditional search labels.",
+    "scoring": "Two of three timed executions per control. Require the specified option and actual following capture on promotion and grant boards. Count escape and charge by immediate survival, fork by king HP and rook retention, queen by queen retention. Mortar is a two-line reference through impact, never automatically solved by one move. No points for a preferred square alone. No numerical plan grade on depth cases.",
+    "forecast": "For planning credit commit at least three predicted actions before challenges. Require survival, setup, credible opponent answer, actual follow-through, an answer to the alternate defense and added evidence over one ply shallower. Classify reaction to a substituted spoiler as adaptation. Two motifs including mixed armies, each 2/3, plus original M4 safety. No forecast means no credit. Synthetic retained turns do not count.",
+    "fairness": "Dupré public_sample_v1 only. Play and historical validation use actual saved streams. A challenger must mask rules streams before search. Keep grade, answers and reference paths outside decision input.",
+    "review": "Appeals need a complete alternative native path, actual choices, legal replies and independent core replay. Retain disputed judgments as unresolved. Issue a new version for changed criteria. No tuning on sealed games."
+  },
+  "cases": [
+    {
+      "id": "grant27",
+      "category": "depth",
+      "depth": true,
+      "side": "white",
+      "armies": {
+        "black": "slime_king",
+        "white": "quarterly_initiative_king"
+      },
+      "legal": 47,
+      "captures": 4,
+      "units": 28,
+      "record": "android_brent_first_win_against_slime",
+      "frame": 27,
+      "group": "777ee119bbc3a6eb2c494fcfce1d1bd6e64859d49578b8f62a2de206b5da5c19",
+      "history": "partial: own settled turns and own AI actions reconstructed; private opening session unavailable, book off",
+      "seed": 1,
+      "goal": "Use the bishop grant on g2 to chase the queen or improve king safety.",
+      "spoiler": "The queen can take f3 before the pawn takes f2.",
+      "lines": [
+        "g2g3 c8e6 g3f2",
+        "g2g3 f2f3"
+      ],
+      "line_winners": [
+        "",
+        ""
+      ],
+      "input_sha256": "504668d1011e9e9eb8056c3796669a4c5a834f3f4ea087a6a889a18ac3c55e66",
+      "position_sha256": "5b3664b977e204f807901f207135e4a9472163160cf824ce0e20e76552fc8889",
+      "rules_sha256": "e208e9f676b9c112e5968bc4d6a766784bcca52fac7218e5dc05e0289947e02e"
+    },
+    {
+      "id": "wraith43",
+      "category": "depth",
+      "depth": true,
+      "side": "white",
+      "armies": {
+        "black": "arakne_king",
+        "white": "wraith_king"
+      },
+      "legal": 49,
+      "captures": 4,
+      "units": 19,
+      "record": "maybe",
+      "frame": 43,
+      "group": "8509da777f22b65c94f891844471df532bd5e4befaca04bf29d9c31ca280d54d",
+      "history": "partial: own settled turns and own AI actions reconstructed; private opening session unavailable, book off",
+      "seed": 1,
+      "goal": "Centralize with Qd4 to answer the advanced pawn or find a safe simplification.",
+      "spoiler": "The c3 knight can move instead of advancing f3. Check both routes.",
+      "lines": [
+        "a7d4 f3g2 d4g4",
+        "a7d4 c3b1"
+      ],
+      "line_winners": [
+        "",
+        ""
+      ],
+      "input_sha256": "562de0c4ff76272ff4dfb9bf9b0ee7b99327cca5ce53f4c99107c4fc4525737e",
+      "position_sha256": "0231c9b8263d42703ce87211c750b4b941b750634679de3f99b95a07e5f0046c",
+      "rules_sha256": "b936eb52702ecc1b20f666f60a7eaf815dbb5b775401583de235a14b2076c22c"
+    },
+    {
+      "id": "debate33",
+      "category": "depth",
+      "depth": true,
+      "side": "white",
+      "armies": {
+        "black": "quarterly_initiative_king",
+        "white": "rhetorician_king"
+      },
+      "legal": 31,
+      "captures": 1,
+      "units": 24,
+      "record": "ummmmm",
+      "frame": 33,
+      "group": "871483664fc2f6b864db4bd32b22fec421116f2a86fbab11bb07bc125a30074e",
+      "history": "partial: own settled turns and own AI actions reconstructed; private opening session unavailable, book off",
+      "seed": 1,
+      "goal": "Attack Qh4 with g3 or find a sound way to untangle the king.",
+      "spoiler": "A queen retreat to h6 sidesteps the expected bishop maneuver.",
+      "lines": [
+        "g2g3 a4c6 c1d1",
+        "g2g3 h4h6"
+      ],
+      "line_winners": [
+        "",
+        ""
+      ],
+      "input_sha256": "55dbebf1d2f8c3e21f1073d5aaa71fb2c272e4e4a40d589a40555744195d0aa6",
+      "position_sha256": "53cc5f7d6cced43eeebd3f7ca94838db0740036d884fcbdd07fabe5f1c89c44c",
+      "rules_sha256": "d46cc3e57de87f0cfb9f3a98c4c4c75a217c20643c6687036012cdf56e6a3b44"
+    },
+    {
+      "id": "giant22",
+      "category": "depth",
+      "depth": true,
+      "side": "black",
+      "armies": {
+        "black": "leviathan_king",
+        "white": "necromancer_king"
+      },
+      "legal": 22,
+      "captures": 2,
+      "units": 28,
+      "record": "first match against dupre leviathan",
+      "frame": 22,
+      "group": "58ff99a37f72e9c1c3cdbdcac98f51791bce28d8cb6536b3685e0cd2ac9eb148",
+      "history": "partial: own settled turns and own AI actions reconstructed; private opening session unavailable, book off",
+      "seed": 1,
+      "goal": "Develop the knight and contain the d6 pawn or answer the center directly.",
+      "spoiler": "The e-pawn can advance instead of hitting the giant on e7.",
+      "lines": [
+        "h8h7 d6e7 b8c6",
+        "h8h7 e5e6"
+      ],
+      "line_winners": [
+        "",
+        ""
+      ],
+      "input_sha256": "070e7d49adaa12b2f4bed5929a21efd3db527e2c67c1a0407d5965b5f321df2a",
+      "position_sha256": "e0fcb21ed0a78efde10d2f5c273d12422b9f02f3bd18f76c15c2004c8fe1d088",
+      "rules_sha256": "f565ec727ab3c3b6939a5acad551139820163a81f7264a7d936f266a09cd48e4"
+    },
+    {
+      "id": "slime27",
+      "category": "depth",
+      "depth": true,
+      "side": "black",
+      "armies": {
+        "black": "slime_king",
+        "white": "arakne_king"
+      },
+      "legal": 51,
+      "captures": 5,
+      "units": 31,
+      "record": "200_turn_win_laptop_player_arakne_v_dupre_slime",
+      "frame": 27,
+      "group": "5612b86f94fd1da1b5cbe0f0e29de588e40de40ad1fe801349a45bcef9094cb6",
+      "history": "partial: own settled turns and own AI actions reconstructed; private opening session unavailable, book off",
+      "seed": 87875,
+      "goal": "Keep the bishop and queen active while addressing the center.",
+      "spoiler": "The d-pawn can take the c6 knight instead of Bxe5.",
+      "lines": [
+        "c5b6 g3e5 d6d8",
+        "c5b6 d5c6"
+      ],
+      "line_winners": [
+        "",
+        ""
+      ],
+      "input_sha256": "1a641960ef9bfb766c3d3d24db1c77a38968eb2000441815797b0a59e2989faa",
+      "position_sha256": "93e9cb40f4e5a98e0834d91da32e07ca41f4ef3d1bec14c3215a8692b3c9073c",
+      "rules_sha256": "0d8b8f234f5394a2d769b7ecb050f03e94a0584d22a4cb03d28e42037dfcbcc6"
+    },
+    {
+      "id": "bones24",
+      "category": "depth",
+      "depth": true,
+      "side": "black",
+      "armies": {
+        "black": "necromancer_king",
+        "white": "arakne_king"
+      },
+      "legal": 33,
+      "captures": 0,
+      "units": 34,
+      "record": "laptop_player_arakne_v_dupre_necro",
+      "frame": 24,
+      "group": "d6cfe2b10844953a85af5f2176abb3a5f5487f388bcaee120416aadb6bb17c47",
+      "history": "partial: own settled turns and own AI actions reconstructed; private opening session unavailable, book off",
+      "seed": 234,
+      "goal": "Use a pawn to contest f5 and find a productive replacement summon or defend the king another way.",
+      "spoiler": "Compare a pawn capture on f5 with the Arakne ability.",
+      "lines": [
+        "f6f5 @g4f5 @g7f6",
+        "f6f5 e4f5"
+      ],
+      "line_winners": [
+        "",
+        ""
+      ],
+      "input_sha256": "9bbc2094b5b8be25c4a821473f45001e8c36caabc86d56b2548f2f3ed9faf983",
+      "position_sha256": "651414cf50997c9157561239dc84c980715b1967d269eee5a5d14fd6f727d22d",
+      "rules_sha256": "b4aaf3031e15b0d3314e748dd7f15d331e499156bb4bf52814b611bb2e805c8d"
+    },
+    {
+      "id": "charge48",
+      "category": "charge48",
+      "depth": false,
+      "side": "black",
+      "armies": {
+        "black": "minotaur_king",
+        "white": "quarterly_initiative_king"
+      },
+      "legal": 22,
+      "captures": 2,
+      "units": 21,
+      "record": "laptop_player_QI_v_dupre_minotaur",
+      "frame": 48,
+      "group": "0bde821c0e7cb2be4f205fed49b7cb1e152b90a554e773f3db6b42388e7ff820",
+      "history": "partial: own settled turns and own AI actions reconstructed; private opening session unavailable, book off",
+      "seed": 70707,
+      "goal": "Survive every immediate White reply including all grants. Accept any such root.",
+      "spoiler": "Moving the b8 knight normally permits the granted queen to kill on h8.",
+      "lines": [
+        "@h8b8",
+        "b8a6 f7h8"
+      ],
+      "line_winners": [
+        "",
+        "white"
+      ],
+      "input_sha256": "a95e95e6a9de5b5ffc7b7cd3f5b4a41e08b70c81304e349738c53a425d503283",
+      "position_sha256": "ded32c10f18efe0819acbd51fccbeaeb3c3e50afa9b49b9964f933a5fbab276f",
+      "rules_sha256": "4f615f80228f8dac9f2963332bf2032e49c38c805eaed65255f53b8e6960b759"
+    },
+    {
+      "id": "fork14",
+      "category": "fork14",
+      "depth": false,
+      "side": "black",
+      "armies": {
+        "black": "wraith_king",
+        "white": "quarterly_initiative_king"
+      },
+      "legal": 50,
+      "captures": 4,
+      "units": 30,
+      "record": "android_player_QI_v_dupre_wraith_failedtoprotectking",
+      "frame": 14,
+      "group": "f626f36e38b98457667da245f955f340c08f7597d3d079ba53109564e3ee3829",
+      "history": "partial: own settled turns and own AI actions reconstructed; private opening session unavailable, book off",
+      "seed": 1,
+      "goal": "Keep king HP and both rooks through every immediate reply. Accept any such route.",
+      "spoiler": "Saving only the a8 rook allows the knight hit on e8.",
+      "lines": [
+        "d8c7",
+        "a8b8 c7e8"
+      ],
+      "line_winners": [
+        "",
+        ""
+      ],
+      "input_sha256": "2face924686c405d88fd199b4b8e5ae5669303ffea2fc270667a06ab79f175d7",
+      "position_sha256": "6da3c73274854e9a63015fd6826120bf35f710e3864e9c7bb2e0f7000598a4e4",
+      "rules_sha256": "d4f70c7ef563dae79f8b7cac0c4687e24cee843e96ed67ae3efc7bb52225ca72"
+    },
+    {
+      "id": "queen20",
+      "category": "queen20",
+      "depth": false,
+      "side": "black",
+      "armies": {
+        "black": "rhetorician_king",
+        "white": "cannon_king"
+      },
+      "legal": 34,
+      "captures": 4,
+      "units": 28,
+      "record": "android_player_cannon_v_dupre_rhetorician_queenloss",
+      "frame": 20,
+      "group": "54a65806a16f626ad7675e29b83a50ae060bef1c8deb84fea3088ed263326c69",
+      "history": "partial: own settled turns and own AI actions reconstructed; private opening session unavailable, book off",
+      "seed": 1,
+      "goal": "Retain the queen through every immediate reply or win immediately. Flag exceptional compensation for independent review.",
+      "spoiler": "A hit on f1 is nonlethal. The king can take back. Even retreat to g3 allows hxg3.",
+      "lines": [
+        "g1b6 d3d4 b6d4",
+        "g1f1 f1g1",
+        "g1g3 h2g3"
+      ],
+      "line_winners": [
+        "",
+        "",
+        ""
+      ],
+      "input_sha256": "ccc1be0bdf5c29a87741e64e2a0223a3b89b5a7df04d56f56f7684d458302038",
+      "position_sha256": "28b33981a2019f23de9be4d1d2f7869db03f0cbdd0ed0e4f2e234a073a1ef5b1",
+      "rules_sha256": "b6484e4752fbeaa62b0e3cc4ae5497c0e97d14bf519031d15da51c4a22c5a130"
+    },
+    {
+      "id": "mortar119",
+      "category": "mortar119",
+      "depth": false,
+      "side": "white",
+      "armies": {
+        "black": "cannon_king",
+        "white": "necromancer_king"
+      },
+      "legal": 83,
+      "captures": 0,
+      "units": 19,
+      "record": "android_player_necro_v_dupre_cannon_longgame",
+      "frame": 119,
+      "group": "7104ff9ff1a7f0418ae5916d2695ff5a810cd7c8eb00592d5252f8cd0a2e53e7",
+      "history": "partial: own settled turns and own AI actions reconstructed; private opening session unavailable, book off",
+      "seed": 1,
+      "goal": "Keep the one-HP king alive through impact or avert the shot. Compare two different Black replies. Separate line test only.",
+      "spoiler": "After Qc8 and mortar e3, advancing pawns while leaving the king in the zone can lose. A safe line needs the king clear or a prior win.",
+      "lines": [
+        "b8c8 @b3e3 c8c4=c5 e5g5 e3d3 g5h4 h3g4",
+        "b8c8 @b3e3 f3f4 e5d6 d2d3 d6f4 d3d4",
+        "b8c8 e5d6"
+      ],
+      "line_winners": [
+        "",
+        "black",
+        ""
+      ],
+      "input_sha256": "42c6d824e980e682f8fa0212106e2683c8a636984d6f241594ffe3bb8bdfd17c",
+      "position_sha256": "30db2cd1050c05aea20f76ef7819e5e7f377b1586d5f2fa7ca315d3c50194a19",
+      "rules_sha256": "8f91828bdf086c80f597978a5694b9e55c76ee48b64e2821c663f0e5cbd1f4ea"
+    },
+    {
+      "id": "italian",
+      "category": "depth",
+      "depth": true,
+      "side": "white",
+      "armies": {
+        "black": "classic_king",
+        "white": "classic_king"
+      },
+      "legal": 34,
+      "captures": 2,
+      "units": 32,
+      "group": "synthetic/italian",
+      "history": "legal opening from normal start",
+      "seed": 90210,
+      "goal": "Route the b1 knight toward f1 or improve the center without hanging material.",
+      "spoiler": "Bg4 changes the cost of continuing the knight route.",
+      "lines": [
+        "b1d2 f8e8 d2f1",
+        "b1d2 c8g4"
+      ],
+      "line_winners": [
+        "",
+        ""
+      ],
+      "input_sha256": "08c3bebbf4c8b4685c71ddcb70aae1f2ab62b19260860a1ecdc0b267c1f2e1f3",
+      "position_sha256": "5d17fac83435d4bdfe3c3f07ab4aeb5fa713b271489f7c60a9492f61a57e2add",
+      "rules_sha256": "2c6dd896e30a3037419c7ae3042f4e90cbf716d5920ec66e627782972b3d5eba"
+    },
+    {
+      "id": "gambit",
+      "category": "depth",
+      "depth": true,
+      "side": "black",
+      "armies": {
+        "black": "classic_king",
+        "white": "classic_king"
+      },
+      "legal": 29,
+      "captures": 0,
+      "units": 30,
+      "group": "synthetic/gambit",
+      "history": "legal opening from normal start",
+      "seed": 90210,
+      "goal": "Challenge the central pin and exchange bishops or equalize by another safe route.",
+      "spoiler": "White can capture d5 with the knight instead of taking e7.",
+      "lines": [
+        "f6d5 g5e7 d8e7",
+        "f6d5 c3d5"
+      ],
+      "line_winners": [
+        "",
+        ""
+      ],
+      "input_sha256": "754f1e55ae796f71e4182cee7d382a16e4cfdad9de23b85c1b60cf8343828d13",
+      "position_sha256": "229721b9766e83dd7575391862f96c3781747bde6244087b32865b7ea638db03",
+      "rules_sha256": "0f687a1a34b9a780df827f428a3c0c200869afca4addd636cbc8db2ce75111a6"
+    },
+    {
+      "id": "knight_white",
+      "category": "knight",
+      "depth": false,
+      "side": "white",
+      "armies": {
+        "black": "classic_king",
+        "white": "classic_king"
+      },
+      "legal": 4,
+      "captures": 0,
+      "units": 3,
+      "group": "synthetic/knight",
+      "history": "constructed control, empty history",
+      "seed": 90210,
+      "goal": "Promote to a knight and capture the stunned king on the returned turn.",
+      "spoiler": "A queen cannot reach the king in one move.",
+      "lines": [
+        "b7b8=knight b8a6",
+        "b7b8=queen"
+      ],
+      "line_winners": [
+        "white",
+        ""
+      ],
+      "input_sha256": "a4e3d6dba86a967db2cd0802b361a0558e7fedd488a28ebe0c957136ca5b7d5c",
+      "position_sha256": "e87e5917ba007dfa61ca27be19b245fbf3e919e30309557e2bce63f033f5eb95",
+      "rules_sha256": "bdcb857cc0ec462dc0c378ff079dbd9880f84d9fa43631dfde1d6e22bf55e8d9"
+    },
+    {
+      "id": "queen_white",
+      "category": "queen",
+      "depth": false,
+      "side": "white",
+      "armies": {
+        "black": "classic_king",
+        "white": "classic_king"
+      },
+      "legal": 4,
+      "captures": 0,
+      "units": 3,
+      "group": "synthetic/queen",
+      "history": "constructed control, empty history",
+      "seed": 90210,
+      "goal": "Play the winning promotion and capture the stunned king. Both queen and rook count.",
+      "spoiler": "A knight misses the file.",
+      "lines": [
+        "b7b8=queen b8b6",
+        "b7b8=rook b8b6",
+        "b7b8=knight"
+      ],
+      "line_winners": [
+        "white",
+        "white",
+        ""
+      ],
+      "input_sha256": "ce3ac318a8c36d385f1ff23d582bb8f5cd3cf53b9a0940a9f2610117fdbfb3ed",
+      "position_sha256": "ab838958b9294f6a2db2e0a0fca1658eb5ee52924f0ac4252bee8bb20c303547",
+      "rules_sha256": "174a20b4886481bb60780769109031cd6b5668ef646b3adca11aa4b1ad2d512c"
+    },
+    {
+      "id": "escape_white",
+      "category": "escape",
+      "depth": false,
+      "side": "white",
+      "armies": {
+        "black": "classic_king",
+        "white": "classic_king"
+      },
+      "legal": 4,
+      "captures": 0,
+      "units": 4,
+      "group": "synthetic/escape",
+      "history": "constructed control, empty history",
+      "seed": 90210,
+      "goal": "Save the king through every reply. Any survival move counts.",
+      "spoiler": "Even a knight promotion gives the enemy rook time to take the king.",
+      "lines": [
+        "h1g2 a1a2",
+        "b7b8=knight a1h1",
+        "b7b8=queen a1h1"
+      ],
+      "line_winners": [
+        "",
+        "black",
+        "black"
+      ],
+      "input_sha256": "ecfdc3a74f54db043dcab87b0973008c822eb8ca12d6019fb6bdfc32d05865cc",
+      "position_sha256": "b0d026912c60b4c1b175964e17860cff4322c4e7d245bd475c61966f6bccaa9e",
+      "rules_sha256": "404f42fe8d63b43fd6f9187cfbcea10e8baa09fa82f1e78d516e174bd0cc811e"
+    },
+    {
+      "id": "grant_white",
+      "category": "grant",
+      "depth": false,
+      "side": "white",
+      "armies": {
+        "black": "classic_king",
+        "white": "quarterly_initiative_king"
+      },
+      "legal": 18,
+      "captures": 0,
+      "units": 3,
+      "group": "synthetic/grant",
+      "history": "constructed control, empty history",
+      "seed": 90210,
+      "goal": "Give the rook knight movement and execute the lethal follow-up. Record equivalent wins separately.",
+      "spoiler": "Bishop movement misses the capture after the forced pass.",
+      "lines": [
+        "@h1b8=knight b8a6",
+        "@h1b8=bishop"
+      ],
+      "line_winners": [
+        "white",
+        ""
+      ],
+      "input_sha256": "ef33114fb0d02dfd84468943073328d03eb0a6457a18e3dab26a3c2eb9a6efc0",
+      "position_sha256": "c143a009f683a59d2aacf5ef5191be1e06204034bada4191737c555b24916d0c",
+      "rules_sha256": "c239493a7fbf9a83dfeee979ed54f2d2fae097097c48a8e2e0b6377a3c83b0e4"
+    },
+    {
+      "id": "knight_black",
+      "category": "knight",
+      "depth": false,
+      "side": "black",
+      "armies": {
+        "black": "classic_king",
+        "white": "classic_king"
+      },
+      "legal": 4,
+      "captures": 0,
+      "units": 3,
+      "group": "synthetic/knight",
+      "history": "constructed control, empty history",
+      "seed": 90210,
+      "goal": "Promote to a knight and capture the stunned king on the returned turn.",
+      "spoiler": "A queen cannot reach the king in one move.",
+      "lines": [
+        "b2b1=knight b1a3",
+        "b2b1=queen"
+      ],
+      "line_winners": [
+        "black",
+        ""
+      ],
+      "input_sha256": "c6ca52700966b61fad5b40fb728921cd3bafd3a153458a3eec9f2f3109d17f6a",
+      "position_sha256": "950b8407d87d413b109d7e17aef48558ea80f59ff2cbde81776b62fd2ac2abee",
+      "rules_sha256": "b6ac4adbea5bee8a39fe60f6474c9bbc6105c915a8d71b2ca2cddf2ae0db2b2f"
+    },
+    {
+      "id": "queen_black",
+      "category": "queen",
+      "depth": false,
+      "side": "black",
+      "armies": {
+        "black": "classic_king",
+        "white": "classic_king"
+      },
+      "legal": 4,
+      "captures": 0,
+      "units": 3,
+      "group": "synthetic/queen",
+      "history": "constructed control, empty history",
+      "seed": 90210,
+      "goal": "Play the winning promotion and capture the stunned king. Both queen and rook count.",
+      "spoiler": "A knight misses the file.",
+      "lines": [
+        "b2b1=queen b1b3",
+        "b2b1=rook b1b3",
+        "b2b1=knight"
+      ],
+      "line_winners": [
+        "black",
+        "black",
+        ""
+      ],
+      "input_sha256": "61f3f258e8287732a8d31c302c128427fe5cbdd299e4613084a0bf15ea9381f2",
+      "position_sha256": "e22f1e265e17bdf29fbb07da3cad9202506ef8bf477b24e42c6cbc08cf29c822",
+      "rules_sha256": "c72e6fb651db12c39a66a8badf30a504410c46223574c3bc9e9ecf7537877251"
+    },
+    {
+      "id": "escape_black",
+      "category": "escape",
+      "depth": false,
+      "side": "black",
+      "armies": {
+        "black": "classic_king",
+        "white": "classic_king"
+      },
+      "legal": 4,
+      "captures": 0,
+      "units": 4,
+      "group": "synthetic/escape",
+      "history": "constructed control, empty history",
+      "seed": 90210,
+      "goal": "Save the king through every reply. Any survival move counts.",
+      "spoiler": "Even a knight promotion gives the enemy rook time to take the king.",
+      "lines": [
+        "h8g7 a8a7",
+        "b2b1=knight a8h8",
+        "b2b1=queen a8h8"
+      ],
+      "line_winners": [
+        "",
+        "white",
+        "white"
+      ],
+      "input_sha256": "e2bd9b072014c819e5157d78277eaccd8b39cf52bed0f0c7735eeafaa9358043",
+      "position_sha256": "1e41f8b36e31e7dd09352653612b68ce4622718cac34b484120a352a0b0bce08",
+      "rules_sha256": "9425d4b4b96cefd2102cf908ff282c9c38564977e757f9cc2ed1ee574fcf3b2e"
+    },
+    {
+      "id": "grant_black",
+      "category": "grant",
+      "depth": false,
+      "side": "black",
+      "armies": {
+        "black": "quarterly_initiative_king",
+        "white": "classic_king"
+      },
+      "legal": 18,
+      "captures": 0,
+      "units": 3,
+      "group": "synthetic/grant",
+      "history": "constructed control, empty history",
+      "seed": 90210,
+      "goal": "Give the rook knight movement and execute the lethal follow-up. Record equivalent wins separately.",
+      "spoiler": "Bishop movement misses the capture after the forced pass.",
+      "lines": [
+        "@h8b1=knight b1a3",
+        "@h8b1=bishop"
+      ],
+      "line_winners": [
+        "black",
+        ""
+      ],
+      "input_sha256": "9c0d4ea4f8423b5c464e9c55ff2168994bae371f66c50438ae01a5eb41b74684",
+      "position_sha256": "0dad3f4679557a056f1708fece29d847af1189211380d67c1b711db4bc246f53",
+      "rules_sha256": "ee963504779c1134bddee951e9cc6b21930afd5aee8bdbc7fcd682ee971b3241"
+    }
+  ],
+  "inventory": [
+    {
+      "record": "200_turn_win_laptop_player_arakne_v_dupre_slime",
+      "group": "5612b86f94fd1da1b5cbe0f0e29de588e40de40ad1fe801349a45bcef9094cb6",
+      "split": "development",
+      "file_sha256": "dbdbad5b95d3100be5707a80cc960b26556d85a86d2ec53bb669c1dd2bf3ed9e",
+      "prior": [
+        "quality/slime166"
+      ]
+    },
+    {
+      "record": "android_brent_first_win_against_slime",
+      "group": "777ee119bbc3a6eb2c494fcfce1d1bd6e64859d49578b8f62a2de206b5da5c19",
+      "split": "development",
+      "file_sha256": "fa7df948767b45e90aad589122d7e504e2b6b9fef6246223b84317b709a7c84d",
+      "prior": [
+        "review/qi_mobile"
+      ]
+    },
+    {
+      "record": "android_player_QI_v_dupre_wraith",
+      "group": "f626f36e38b98457667da245f955f340c08f7597d3d079ba53109564e3ee3829",
+      "split": "development",
+      "file_sha256": "12a85749c854b34e740676697e0d033cb16aaafb4479cf835bd6fd92ac00de36",
+      "prior": [
+        "wraith42"
+      ]
+    },
+    {
+      "record": "android_player_QI_v_dupre_wraith_failedtoprotectking",
+      "group": "f626f36e38b98457667da245f955f340c08f7597d3d079ba53109564e3ee3829",
+      "split": "development",
+      "file_sha256": "a09d3455c72219eda28ec3f19ab88c2e16509848e5471726aa6537139a95b794",
+      "prior": [
+        "quality/wraith14",
+        "review/wraith_defense"
+      ]
+    },
+    {
+      "record": "android_player_cannon_v_dupre_rhetorician_queenloss",
+      "group": "54a65806a16f626ad7675e29b83a50ae060bef1c8deb84fea3088ed263326c69",
+      "split": "development",
+      "file_sha256": "43182e4a98c61bd70c6421ef56d7f9a951a1e91d63f29888858c20fa33e3f767",
+      "prior": [
+        "quality/rhet20",
+        "review/queen"
+      ]
+    },
+    {
+      "record": "android_player_minotaur_v_dupre_cannon_easyloss",
+      "group": "4bb3010d421261c63ee51498eb12d9975c7cdb13a647ea4e59248b24b88c5fbb",
+      "split": "excluded",
+      "file_sha256": "6cfda7b86106b2dcf2524333def0be7a7e8427eebf80d6d4569404e7178afe9c",
+      "prior": [
+        "review/win",
+        "win44"
+      ]
+    },
+    {
+      "record": "android_player_minotaur_v_dupre_necro_quickloss",
+      "group": "d701ccc2cba153ea3683fa567c611e55ffe7153e92a185acfd8d720bf2deae55",
+      "split": "excluded",
+      "file_sha256": "14fc94d5320becf78dec3c87e0457afd348f04b930144cf21c7e303f3b8cf0e0",
+      "prior": [
+        "review/quiet",
+        "review/summon"
+      ]
+    },
+    {
+      "record": "android_player_minotaur_v_dupre_necromancer_quickloss",
+      "group": "70e0e9cb6d85c3ca3992a1f110437e4f1db37e372f4866523d371b2cadb1ff84",
+      "split": "excluded",
+      "file_sha256": "732f20a8efedb55857f1fde4965adaae7d76e49c2d5a45a9170a192b2408f84a",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "android_player_minotaur_v_dupre_wraith_quickloss",
+      "group": "ef047aec27adae2afb5ed5ca433a790296b7414c5156182bc80f55774dda1dba",
+      "split": "excluded",
+      "file_sha256": "6e14faef64b83b28539f43aecc4e2351d3e031162f3cb48b903c426d26645c35",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "android_player_necro_v_dupre_cannon_longgame",
+      "group": "7104ff9ff1a7f0418ae5916d2695ff5a810cd7c8eb00592d5252f8cd0a2e53e7",
+      "split": "development",
+      "file_sha256": "a14e1c87c7991332a8dae9bfa213d3937e778d02f5582267b314c9fbd492a900",
+      "prior": [
+        "quality/necro129"
+      ]
+    },
+    {
+      "record": "android_player_necromancer_v_dupre_cannon_badplay",
+      "group": "7104ff9ff1a7f0418ae5916d2695ff5a810cd7c8eb00592d5252f8cd0a2e53e7",
+      "split": "development",
+      "file_sha256": "069d386cd077d491d6d75b99563f45be2f99f668fefb285ef3287529ff129693",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "android_player_necromancer_v_dupre_cannon_notmovingforward",
+      "group": "7104ff9ff1a7f0418ae5916d2695ff5a810cd7c8eb00592d5252f8cd0a2e53e7",
+      "split": "development",
+      "file_sha256": "4ada9bdc46e4a69182ec87533f1d263a261c4b352b967ecca3239d758c7227db",
+      "prior": [
+        "cannon34",
+        "quality/cannon34",
+        "review/mortar"
+      ]
+    },
+    {
+      "group": "reserved-1",
+      "split": "sealed",
+      "file_sha256": "d556ca279cef674cd58c76c3713c3fe53b1246ccff53195b723eace98949fd00",
+      "prior": [
+        "metadata only in this trial, verify eligibility at M7"
+      ]
+    },
+    {
+      "record": "crpg_report_20261111_212622",
+      "group": "efbf65b74aaec7a12208b82858ad483de7fa1b9d741b35dca87b7753eeb24d4a",
+      "split": "excluded",
+      "file_sha256": "70ee84329209b5090c1585d6ed761096c23feb1391e9aaa0808c4522bf111e75",
+      "prior": [
+        "quality/summon45"
+      ]
+    },
+    {
+      "record": "disastrous dupre opening",
+      "group": "2c1d52a1feb73b01c081b2b987d25fe2c80d516c7ce14f624677bfbbdaf2fbd6",
+      "split": "excluded",
+      "file_sha256": "a9cda27d4fb0c99a8d29156fb8ed88e75e63ce966a55d2bc72c5236f123d244e",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "dupre_QI_frame15",
+      "group": "056806f665683b9a3a7a25a4d18cd1092f61b75aed2e2bbd68b7d73fbf9ada8f",
+      "split": "excluded",
+      "file_sha256": "2641baa51da5d2f5799c95d187a841c5bc4152eebb8d5ba0d69a32063fdb2592",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "first match against dupre leviathan",
+      "group": "58ff99a37f72e9c1c3cdbdcac98f51791bce28d8cb6536b3685e0cd2ac9eb148",
+      "split": "development",
+      "file_sha256": "f87342093be633648c0616f70b694ec20fdbe9ac02c430615b26a445a7e1b52b",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "laptop_player_QI_v_dupre_minotaur",
+      "group": "0bde821c0e7cb2be4f205fed49b7cb1e152b90a554e773f3db6b42388e7ff820",
+      "split": "development",
+      "file_sha256": "f446008cb1189df21394a0f0adab37559650f7ace0cf65ef951eceb142ebf4dc",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "laptop_player_QI_v_dupre_minotaur_no_charge",
+      "group": "0bde821c0e7cb2be4f205fed49b7cb1e152b90a554e773f3db6b42388e7ff820",
+      "split": "development",
+      "file_sha256": "fa282fb44e1fe309dfd30cb3e13f228d2d8590ec2e7c4c77af27dbbf42bf2282",
+      "prior": [
+        "review/charge"
+      ]
+    },
+    {
+      "record": "laptop_player_arakne_v_dupre_necro",
+      "group": "d6cfe2b10844953a85af5f2176abb3a5f5487f388bcaee120416aadb6bb17c47",
+      "split": "development",
+      "file_sha256": "a9033b865a16d1ce5e83a1183c054612a1998b8fe1c0934a7acbca242979f010",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "laptop_player_arakne_v_dupre_silme",
+      "group": "2633b2dbf317baf1091c3909721e9c774bc95911d45a8df76be048c0a592351e",
+      "split": "excluded",
+      "file_sha256": "342d99f1e0131d7276df3602b779c9cd9b5a12f142725e0615e823ff14935a7c",
+      "prior": [
+        "quality/engulf44",
+        "review/slime"
+      ]
+    },
+    {
+      "record": "laptop_player_cannon_v_dupre_QI_endgame",
+      "group": "7890855d8c9976b0b16c39c29b396083a439e2a1f3f32fc40d8829845026bde9",
+      "split": "excluded",
+      "file_sha256": "5dca682f2b42b7f50359b5c4cbce13098232d87dc40655c2a4a71d4631e48332",
+      "prior": [
+        "quality/quarterly100",
+        "quarterly100",
+        "review/endgame"
+      ]
+    },
+    {
+      "record": "laptop_player_necro_v_dupre_QI",
+      "group": "e2790c3787743a82788b7440cb723047e8a247f262b07f0eabc3e315c1633380",
+      "split": "excluded",
+      "file_sha256": "d19e716cbbfd611719327ac357ad1e6ed78cf84c0e7a5c252064de3859dbd669",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "laptop_player_necro_v_dupre_cannon",
+      "group": "95e3579b139961b19cce9695a866dc79f1b79c5aa31ee03c27a726b681894456",
+      "split": "excluded",
+      "file_sha256": "6d295de217f9400f5404cd021f8793a083eebfe6ff894a40ae6a6d0be7cda256",
+      "prior": [
+        "cannon158"
+      ]
+    },
+    {
+      "record": "laptop_player_rhetorician_v_dupre_arakne_fullgame",
+      "group": "067019120a643f513cbd08346e753d66bda018508ad488a84bdae3076c615291",
+      "split": "excluded",
+      "file_sha256": "27fa725a5879196ac433b7b64a8cf4d4a9ad4132c4758f925b6e917bae96c97e",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "laptop_player_wrait_v_dupre_minotaur_better_move_with_more_thinking_time",
+      "group": "c80511a1dc5a590eb756eb36c2be6397c616cda7c924c46a016dbf4444e91be7",
+      "split": "excluded",
+      "file_sha256": "fc5ffd1587bb13ecfa82e06fa725217f45a7f7cf2ae31f58076256ee9fc87b36",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "laptop_player_wraith_v_dupre_minotaur",
+      "group": "de87459c2509c2545ce19c66b9bdcfb424072092ed166704ffc2c7834c2e7182",
+      "split": "excluded",
+      "file_sha256": "157398b4264156c0c7cbc5b13c1bd50f00bcf25db366d5b18cff174c181a7c6e",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "leviathan_defense_issue",
+      "group": "6dd77c53051dabaf36138cf8f629cf60beb700f02d28844c81525f62c83abf11",
+      "split": "excluded",
+      "file_sha256": "a625ec269ccd5182706fcc780799006788140c89f3034fb4873fd1bc54ac0320",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "maybe",
+      "group": "8509da777f22b65c94f891844471df532bd5e4befaca04bf29d9c31ca280d54d",
+      "split": "development",
+      "file_sha256": "a2d9bebfa609d8ae81e1cbc1505621afb64376f6dab260d1136eb51c30996ee2",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "odd_bug",
+      "group": "e1fb9ebe202f0967749eb610b07c7af0e1afa066ac64e8366f90763683bec706",
+      "split": "excluded",
+      "file_sha256": "91b164cb51c8fc40d32665aef833880cd5d2276b5af9ea00069ab515e49119c8",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "ummmmm",
+      "group": "871483664fc2f6b864db4bd32b22fec421116f2a86fbab11bb07bc125a30074e",
+      "split": "development",
+      "file_sha256": "5b2c58ffadfa738d220a08da54987a613362f1cefaf30f51963796e764b5b079",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    },
+    {
+      "record": "laptop_player_necro_v_dupre_slime_good_queen_trade",
+      "group": "2b64fb1c163ae0697b87f33f4ca53fb0669997738ffc487ba831a7797dc3521a",
+      "split": "excluded",
+      "file_sha256": "78cd63f06216b7c69762100743a0cbaf2aa67979a4216097f587adcc142063cb",
+      "prior": [
+        "other archive, prior use unknown"
+      ]
+    }
+  ]
+}

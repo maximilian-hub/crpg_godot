@@ -4,20 +4,56 @@ python3 tools/review_dupre_matches.py --godot /path/to/Godot --out /tmp/dupre-re
 Results are one JSON file per trial; use a fresh directory for each build.
 """
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
 import subprocess
 
 
+# Start of the new Android review process. Game creation is preserved on
+# copy and export, unlike file timestamps. Godot writes UTC without a suffix.
+ANDROID_REVIEW_START = datetime(2026, 12, 21, 3, 24, tzinfo=timezone.utc)
+
+
 def key(action):
     return tuple(json.dumps(action[k], separators=(",", ":")) for k in ("kind", "from", "target", "path"))
+
+
+def archive_notes(record, stem=""):
+    """Archive the earlier Android collection, including later copies."""
+    platform = (record.get("build") or {}).get("platform", "")
+    android = str(platform).strip().casefold() == "android"
+    if not android and not stem.casefold().startswith("android_"):
+        return False
+    try:
+        created = datetime.fromisoformat(str(record.get("created_utc", "")).replace("Z", "+00:00"))
+    except ValueError:
+        return True  # Undated legacy Android exports stay archived.
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    return created < ANDROID_REVIEW_START
+
+
+def frame_reports(record, stem=""):
+    """Unreviewed leads only. An annotation is never a target move."""
+    if archive_notes(record, stem):
+        return []
+    if record.get("reports"):
+        return record["reports"]
+    legacy = record.get("report") or {}
+    return [legacy] if legacy.get("flagged_frame", -1) >= 0 else []
 
 
 def inventory(folder):
     records, rows, decisions = {}, [], set()
     for file in sorted(folder.glob("*.crpggame")):
         data = json.loads(file.read_text())
+        archived = archive_notes(data, file.stem)
+        if archived:
+            # Suppress both the original single note and its multi-frame
+            # replacement in the in-memory records as well as inventory.json.
+            data = dict(data, report={}, reports=[])
         records[file.stem] = data
         prefix = hashlib.sha256()
         ids, configs, ai_turns = [], set(), 0
@@ -32,7 +68,9 @@ def inventory(folder):
                 cfg = (ai["color"], c.get("ai_sides"), c.get("dupre_settings", {}).get(ai["color"]))
                 configs.add(json.dumps(cfg, sort_keys=True))
                 decisions.add((ids[-1], ai["color"]))
-        rows.append(dict(file=file.name, prefixes=ids, report=data["report"], platform=data["build"]["platform"],
+        rows.append(dict(file=file.name, prefixes=ids, report=data.get("report", {}), reports=frame_reports(data,file.stem),
+                         annotation_status="archived" if archived else "unreviewed",
+                         platform=(data.get("build") or {}).get("platform","unknown"),
                          configs=sorted(configs), ai_turns=ai_turns, summary=data.get("performance_summary", {}),
                          kings=[(p["color"], p["type"]) for p in data["frames"][-1]["position"]["pieces"] if "king" in p["type"]]))
     for row in rows:

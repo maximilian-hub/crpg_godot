@@ -1,0 +1,84 @@
+{
+  "counts": {
+    "italian": {
+      "roots": 34,
+      "transitions": 37,
+      "options": 0,
+      "rejections": 2,
+      "events": 189
+    },
+    "cannon158": {
+      "roots": 14,
+      "transitions": 51,
+      "options": 18,
+      "rejections": 5,
+      "events": 359
+    },
+    "net_1_white": {
+      "roots": 9,
+      "transitions": 16,
+      "options": 0,
+      "rejections": 2,
+      "events": 83
+    },
+    "net_1_black": {
+      "roots": 9,
+      "transitions": 16,
+      "options": 0,
+      "rejections": 2,
+      "events": 83
+    },
+    "net_2_white": {
+      "roots": 9,
+      "transitions": 16,
+      "options": 0,
+      "rejections": 2,
+      "events": 82
+    },
+    "net_2_black": {
+      "roots": 9,
+      "transitions": 16,
+      "options": 0,
+      "rejections": 2,
+      "events": 82
+    },
+    "knight_white": {
+      "roots": 4,
+      "transitions": 15,
+      "options": 9,
+      "rejections": 4,
+      "events": 79
+    },
+    "knight_black": {
+      "roots": 4,
+      "transitions": 15,
+      "options": 9,
+      "rejections": 4,
+      "events": 79
+    }
+  },
+  "legal": {
+    "states": 149,
+    "routes": 4075,
+    "abilities": 897,
+    "prompts": 3,
+    "finished": 5,
+    "inputs": "de3746cdf55cd6496452aad3a8485b6fd1292bbd76f18b4a6a83df0e23bf2563",
+    "expected": "0a20ee89b7b4366dcc1c660ea972c61c6f9242771020cc1639adf1685b68119f"
+  },
+  "requests": "e5959db7e0ed01e1b68bc345ec402c890767f5b803ea25287af6d9a04f81fd15",
+  "rules": "535aabb1d7816184e2cebe809ee684a6d18f5d446dcc460e5043943e0a0fcee5",
+  "search": "7594c0ab317b162792fbf656d04efde9b16173af022863695bddd448a3e10ae4",
+  "protocol": "ae27ea76cc81de258f102f3f0b329e654daa86688b2a6af5f3240fbb6591d73a",
+  "reference": "1420f3af0b1f4ebfdb64c13aa35d2ba0e8ff8a817874c387c561bad7f561a2f0",
+  "scripts": "f22deb4c160736e89d92b89a81fbba98de9097abda7af5937f7e70831b24fd32",
+  "sources": {
+    "tools/check_dupre_native.py": "d0f3c385c2436e90a63aa7589422e00b90b290fca9246aaa99d3a98c542a3118",
+    "tools/dupre_native/rules.gd": "2c3efe18256835a4a2d9ca278baf64e37fbc075ddd5cc1f6721c5f9eb1125ec0",
+    "tools/dupre_repeat_census.gd": "77ab5f2567bd92010045e1d97b819360530ca09a70d7abde62689b00e27c56ed",
+    "tools/dupre_combined_results.json": "6adc852a91803b757ed6dc64d5922e229fb8737e61c3638e8e9d7f8a7eede449",
+    "tools/dupre_danger_window_results.json": "3f39112ab46aee08fce74f2aa690b71bfb35a78e1cd7b1bd2271939869ca2b22",
+    "tools/dupre_native/scope.json": "82f4d5c7f1479c03f9de21389df9704e1e0db5ee2b9bd9c8549282868a4b969c"
+  },
+  "pack": "c1abf5afcac5d5fedcc94a6418413abc6e08923319176c2c4f95a3141e27faaa"
+}

@@ -1,0 +1,27 @@
+{
+  "question": "Does considering both players' mobility at the search horizon outperform the original ordering on equal-value lines?",
+  "scope": "A separate offline trial after the failed root preference. No root preference or change of move order. The 28 earlier positions are now development data. Freeze 16 additional positions, eight per color, before either engine scores them.",
+  "rule": "For nonterminal leaves multiply the original score by ten and add own minus opposing minor-piece destinations, saturating at plus or minus 49. Distinct primary scores differ by at least 100 on this scale. Keep terminal and witness scores unchanged. Verify the chosen primary score and route against the original full-window table at each depth.",
+  "assessment": "Repeat the depth 3 and 4 comparisons to the original five-ply table, and the five fresh opposing plies after changed depth 5 choices on the new 16, earlier 28 and mirrors. Measure resolved commands with normal alpha-beta. Compare both sides' counts against Godot. Preserve known tactical defenses.",
+  "gate": "Require lower total regret at both short depths on the new 16 with no lost hits. Require no lost hits or increased total regret on the earlier 28 or 63 at either depth. Require at least one better and no worse outcome on the new 16 at depth 5 under fresh defense. Reject any lost proven tactic or worsened terminal. Keep timing and game integration separate.",
+  "classic_king": {
+    "flank_w": "b2b4 e7e5",
+    "dutch_b": "d2d4 f7f5 g2g3",
+    "vienna_w": "e2e4 e7e5 b1c3 b8c6",
+    "scandi_b": "e2e4 d7d5 e4d5 d8d5 b1c3",
+    "center_w": "e2e4 e7e5 d2d4 e5d4 d1d4 b8c6",
+    "birds_b": "f2f4 d7d5 g1f3",
+    "benoni_w": "d2d4 g8f6 c2c4 c7c5 d4d5 e7e6",
+    "gambit_b": "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4",
+    "nimzo_w": "d2d4 g8f6 c2c4 e7e6 b1c3 f8b4",
+    "exchange_b": "d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c4d5",
+    "buildup_w": "g1f3 g8f6 g2g3 d7d5 f1g2 c7c6 e1g1 c8f5",
+    "castled_b": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1"
+  },
+  "quarterly_initiative_king": {
+    "diagonal_w": "g2g3 d7d6 f1g2 e7e5",
+    "knight_b": "b1c3 d7d5 e2e4",
+    "files_w": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6",
+    "quiet_b": "d2d4 d7d5 e2e3 g8f6 f1d3"
+  }
+}

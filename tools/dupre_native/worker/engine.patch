@@ -1,0 +1,98 @@
+--- a/bridge.cpp
++++ b/bridge.cpp
+@@ -1,7 +1,7 @@
+ // Offline macOS load/transfer experiment only. Built against the running
+ // engine's own C ABI. No Godot objects are retained across calls.
+ #include "gdextension_interface.h"
+-#include <string>
++#include "worker.hpp"
+ 
+ namespace {
+ GDExtensionInterfaceGetProcAddress get_proc;
+@@ -36,9 +36,9 @@
+     const auto n = encode(source, nullptr, 0);
+     std::string bytes(n, '\0');
+     encode(source, bytes.data(), n);
+-    // Force a real round trip through a native buffer, including UTF-8.
++    bytes = dupre::worker::command(bytes);
+     api<GDExtensionInterfaceStringNewWithUtf8CharsAndLen2>("string_new_with_utf8_chars_and_len2")(
+-        dest, bytes.data(), n);
++        dest, bytes.data(), bytes.size());
+ }
+ 
+ void call(void *, GDExtensionClassInstancePtr, const GDExtensionConstVariantPtr *args,
+@@ -71,7 +71,7 @@
+ 
+ void initialize(void *, GDExtensionInitializationLevel level) {
+     if (level != GDEXTENSION_INITIALIZATION_SCENE) return;
+-    Name probe("DupreTransferProbe"), parent("RefCounted"), empty(""), method("transfer"), param("payload");
++    Name probe("DupreWorkerProbe"), parent("RefCounted"), empty(""), method("command"), param("payload");
+     GDExtensionClassCreationInfo5 info{};
+     info.is_abstract = true;
+     info.is_exposed = true;
+@@ -99,7 +99,8 @@
+ 
+ void deinitialize(void *, GDExtensionInitializationLevel level) {
+     if (level != GDEXTENSION_INITIALIZATION_SCENE) return;
+-    Name probe("DupreTransferProbe");
++    dupre::worker::shutdown();
++    Name probe("DupreWorkerProbe");
+     api<GDExtensionInterfaceClassdbUnregisterExtensionClass>("classdb_unregister_extension_class")(library, probe.data);
+ }
+ } // namespace
+--- a/search.hpp
++++ b/search.hpp
+@@ -15,6 +15,7 @@
+     int depth = 3, work = -1;
+     Clock::time_point deadline = Clock::time_point::max();
+     const std::atomic<bool> *cancel = nullptr;
++    std::atomic<bool> *searched = nullptr;
+ };
+ 
+ struct Plan {
+--- a/search.cpp
++++ b/search.cpp
+@@ -48,6 +48,7 @@
+         ++out.counts.resolutions;
+         if (cmd.answer != Prompt::none) ++out.choices;
+         Step step = resolve(b,cmd,ids);
++        if (limits.searched && out.counts.resolutions == 1) *limits.searched = true;
+         if ((step.status != Status::completed && step.status != Status::pending) ||
+             step.state.streams != root.streams) throw Stop::unsupported;
+         return step;
+--- a/search_wire.hpp
++++ b/search_wire.hpp
+@@ -1,8 +1,10 @@
+ #pragma once
+ 
++#include "search.hpp"
+ #include <string>
+ 
+ namespace dupre::wire {
+ // One public position with depth, work and clock limits per call.
+-std::string think(const std::string &bytes, bool tables = false) noexcept;
++std::string think(const std::string &bytes, bool tables, Clock::time_point submitted,
++                  const std::atomic<bool> *cancel, std::atomic<bool> *searched) noexcept;
+ }
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -126,8 +126,8 @@
+ };
+ } // namespace
+ 
+-std::string think(const std::string &bytes, bool tables) noexcept try {
+-    const auto start = Clock::now();
++std::string think(const std::string &bytes, bool tables, Clock::time_point start,
++                  const std::atomic<bool> *cancel, std::atomic<bool> *searched) noexcept try {
+     const auto input = parse(bytes);
+     const auto v = input.get();
+     const auto exact = cJSON_GetObjectItemCaseSensitive(v,"exact");
+@@ -135,6 +135,8 @@
+         (exact && (!tables || !cJSON_IsBool(exact))) || !cJSON_IsBool(field(v,"witness")))
+         throw std::invalid_argument("request");
+     Limits limits;
++    limits.cancel = cancel;
++    limits.searched = searched;
+     limits.depth = limit(v,"depth",1,max_depth);
+     limits.witness = cJSON_IsTrue(field(v,"witness"));
+     limits.exact_roots = exact && cJSON_IsTrue(exact);

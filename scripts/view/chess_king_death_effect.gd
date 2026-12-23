@@ -50,8 +50,7 @@ func play() -> void:
 	if running or finished:
 		return
 	running = true
-	if not is_instance_valid(piece) or not is_instance_valid(piece.sprite):
-		_finish()
+	if not _has_target():
 		return
 	base_piece_position = piece.position
 	tremor_strength = 1.0
@@ -63,12 +62,16 @@ func play() -> void:
 	for blink in range(profile.red_blink_count):
 		sprite.material = red_flash_material
 		await _wait(profile.blink_on_duration)
+		if not _has_target(): return
 		if blink < profile.red_blink_count - 1:
 			sprite.material = original_material
 			await _wait(profile.blink_off_duration)
+			if not _has_target(): return
 	# The final blink remains red during the authored pre-death tension hold.
 	await _wait(profile.pre_death_hold_duration)
+	if not _has_target(): return
 	death_beat_reached.emit()
+	if not _has_target(): return
 	if is_instance_valid(screen_shake):
 		screen_shake.play(profile.screen_shake)
 	_play_sound()
@@ -76,16 +79,8 @@ func play() -> void:
 	discharge_active = true
 	_spawn_discharge_marker()
 	_release_result_after_delay()
-	var transition_material := ShaderMaterial.new()
-	transition_material.shader = DEATH_TRANSITION_SHADER
-	transition_material.set_shader_parameter("stone_progress", 0.0)
-	sprite.material = transition_material
-	sprite.self_modulate = Color.WHITE
-	var death_tween := create_tween()
-	death_tween.set_parallel(true)
-	death_tween.tween_method(func(value: float): transition_material.set_shader_parameter("stone_progress", value), 0.0, 1.0, profile.stone_fade_duration)
-	death_tween.tween_method(func(value: float): tremor_strength = value, 1.0, 0.0, profile.tremor_slowdown_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await death_tween.finished
+	await _start_stone_fade(sprite)
+	if not _has_target(): return
 	tremor_strength = 0.0
 	piece.position = base_piece_position
 	var stone_material := ShaderMaterial.new()
@@ -101,18 +96,54 @@ func play() -> void:
 	_finish()
 
 
+# The scene tree owns this tween. Keeping a reference in the waiting
+# coroutine would retain both on a reset that cancels the tween.
+func _start_stone_fade(sprite: Sprite2D) -> Signal:
+	var transition_material := ShaderMaterial.new()
+	transition_material.shader = DEATH_TRANSITION_SHADER
+	transition_material.set_shader_parameter("stone_progress", 0.0)
+	sprite.material = transition_material
+	sprite.self_modulate = Color.WHITE
+	var death_tween := create_tween()
+	death_tween.set_parallel(true)
+	death_tween.tween_method(func(value: float): transition_material.set_shader_parameter("stone_progress", value), 0.0, 1.0, profile.stone_fade_duration)
+	death_tween.tween_method(func(value: float): tremor_strength = value, 1.0, 0.0, profile.tremor_slowdown_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	return death_tween.finished
+
+
 func _release_result_after_delay() -> void:
-	await _wait(profile.result_delay)
+	if profile.result_delay > 0.0:
+		get_tree().create_timer(profile.result_delay).timeout.connect(_release_result, CONNECT_ONE_SHOT)
+	else:
+		_release_result()
+
+
+func _release_result() -> void:
 	if result_ready:
 		return
 	result_ready = true
 	result_ready_for_display.emit()
 
 
+# A sandbox rebuild frees the piece while this effect is still a child of
+# the board. A timer can resume before the next process tick.
+func _has_target() -> bool:
+	if not running: return false
+	if is_instance_valid(piece) and is_instance_valid(piece.sprite): return true
+	_finish()
+	return false
+
+
 func _process(delta: float) -> void:
 	if not running:
 		return
-	if is_instance_valid(piece) and tremor_strength > 0.0:
+	if not is_instance_valid(piece):
+		# Hide immediately, but let play() finish its current wait and unwind
+		# before freeing the node that owns the coroutine.
+		hide()
+		set_process(false)
+		return
+	if tremor_strength > 0.0:
 		tremor_elapsed += delta
 		var interval := maxf(profile.tremor_interval / maxf(tremor_strength, 0.08), 0.01)
 		var next_tick := int(floor(tremor_elapsed / interval))
@@ -266,5 +297,7 @@ func _finish() -> void:
 	set_process(false)
 	if is_instance_valid(piece):
 		piece.position = base_piece_position
+	# Release any presentation waiting for a king that has since disappeared.
+	_release_result()
 	completed.emit()
 	queue_free()

@@ -1,5 +1,7 @@
 # M4 — forecast a plan, then play the follow-up
 
+**Scoring update.** The archived results below use [M4 v1](dupre_m4_protocol_v1.json). New runs use [M4 v2](dupre_m4_protocol.json) with the same positions. The Wraith sacrifice remains unresolved. Check immediate king safety, then report queen retention and material separately. See the [reassessment](../docs/ai/horizon.md#reassessment-under-m4-v2) and [evidence policy](../AI_ROADMAP.md#which-evidence-counts).
+
 **Offline experiment only.** Run from the game root with Python 3 and the desktop Godot executable:
 
 ```sh
@@ -8,7 +10,7 @@ python3 -B tools/run_dupre_m4.py --godot "/path/to/Godot" --out /tmp/dupre-m4-ne
 
 Use an empty output directory. The default runs the uncapped Cannon comparison, 21 serial timed decisions, M3 oracle/interrupt regressions and independent grades. The same phases can be run separately with `--stage decisions`, `checks`, and `grade`. The decision phase writes each native primary-action line, bounds, work and per-depth predictions **before** the grader introduces any future action. Follow-ups have their own 7 seconds, not time borrowed from the initial move. The grader checks its credit policy against refuted lines, hindsight-only answers, unchanged shallow plans and fallbacks.
 
-Inputs: six frozen M1 diagnostics plus the separately frozen corrected race. No holdouts. Frozen [protocol](dupre_m4_protocol.json); same cheap score, tactical ordering, authoritative legal primary moves, RNG and secondary-choice policy as M3. Depth means **completed primary plies**, not reactions or partially visited leaves. These are synchronous headless Mac measurements, not sandbox frame timings, human-choice proofs or mobile results. The challenger doesn't use private opening history.
+Inputs: six frozen M1 diagnostics plus the separately frozen corrected race. No holdouts. Frozen [protocol](dupre_m4_protocol_v1.json); same cheap score, tactical ordering, authoritative legal primary moves, RNG and secondary-choice policy as M3. Depth means **completed primary plies**, not reactions or partially visited leaves. These are synchronous headless Mac measurements, not sandbox frame timings, human-choice proofs or mobile results. The challenger doesn't use private opening history.
 
 ## Seven-second outcomes
 

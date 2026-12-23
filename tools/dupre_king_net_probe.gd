@@ -74,14 +74,14 @@ func _mark_refuted(record: Dictionary, score: float, witness: Dictionary) -> voi
 	super._mark_refuted(record, score, witness)
 
 func _evaluate_core_state(s: ChessCoreState, ceiling: ReplyCeiling = null, line: CollateralRescue.ExchangeLine = null) -> float:
-	if enabled and active_reply and not _dupre_budget_exhausted() and eligible(s, player.controlled_color):
+	if enabled and active_reply and not _budget_exhausted() and eligible(s, player.controlled_color):
 		var proof := await examine(s, player.controlled_color, LEAF_LIMIT)
 		if watching: watched.outcome = proof.status
 		if proof.status == "loss":
 			loss = proof
 			_last_evaluation_complete = true
 			return -1000000.0
-		if _dupre_budget_exhausted() or not _search_is_current():
+		if _budget_exhausted() or not _search_is_current():
 			_last_evaluation_complete = false
 			return 0.0
 	return await super._evaluate_core_state(s, ceiling, line)
@@ -95,7 +95,7 @@ static func eligible(s: ChessCoreState, side: String) -> bool:
 
 func _stopped() -> bool:
 	# A headless standalone certificate test needn't create a live player.
-	return remaining <= 0 or (player != null and (_dupre_budget_exhausted() or not _search_is_current()))
+	return remaining <= 0 or (player != null and (_budget_exhausted() or not _search_is_current()))
 
 func _step(s: ChessCoreState, a: ChessCoreAction) -> ChessCoreState:
 	remaining -= 1

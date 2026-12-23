@@ -1,0 +1,46 @@
+--- a/scripts/core/pure/classic_chess_core.gd
++++ b/scripts/core/pure/classic_chess_core.gd
+@@ -733,6 +733,11 @@
+ 	# whose movement history starts unset. This is significant for promoted rooks.
+ 	promoted.has_moved = false
+ 	state.add_piece(promoted)
++	# Promotion replaces the piece ID, but an existing Wraith keeps pursuing
++	# the same unit. Keep its position, activation timer and summon order.
++	for entity in state.autonomous_entities:
++		if entity.type_id == &"wraith" and entity.target_piece_id == old_id:
++			entity.target_piece_id = promoted.piece_id
+ 	state.pending_choice = null
+ 	_append_event(result.events, emit_events, &"piece_promoted", {"old_piece_id": old_id, "new_piece_id": promoted.piece_id, "piece_type": option, "coordinate": coordinate})
+ 	var deferred_cooldown_id := String(state.resolution_context.get("deferred_ability_cooldown_piece_id", ""))
+--- a/scripts/core/classic_core_live_bridge.gd
++++ b/scripts/core/classic_core_live_bridge.gd
+@@ -905,6 +905,11 @@
+ 	model.retire_piece(pawn)
+ 	model.inject_dependencies(promoted)
+ 	model.board[pawn.coordinate.x][pawn.coordinate.y] = promoted
++	# Publish the authoritative target before promotion listeners run.
++	for entity in after.autonomous_entities:
++		if entity.type_id == &"wraith" and entity.target_piece_id == promoted.piece_id:
++			var projected := _model_entity(entity.entity_id)
++			if projected != null: projected.target_piece_id = promoted.piece_id
+ 	var completion := CompletionGate.new()
+ 	model.piece_promotion_committed.emit(pawn, promoted, completion)
+ 	completion.close()
+--- a/scripts/state/chess_position_codec.gd
++++ b/scripts/state/chess_position_codec.gd
+@@ -34,9 +34,12 @@
+ 	for effect in sorted_effects:
+ 		effect_dicts.append({"id": effect.effect_id, "type": String(effect.type_id), "coordinate": [effect.coordinate.x, effect.coordinate.y], "owner_color": effect.owner_color, "source_piece_id": effect.source_piece_id, "custom": effect.custom_state.duplicate(true)})
+ 	var entity_dicts: Array[Dictionary] = []
+-	var sorted_entities := position.autonomous_entities.duplicate()
+-	sorted_entities.sort_custom(func(a: ChessAutonomousEntityState, b: ChessAutonomousEntityState): return a.entity_id < b.entity_id)
+-	for entity in sorted_entities:
++	# Wraiths activate and are replaced in summon order. Sorting their IDs
++	# as text puts entity_10 ahead of entity_9 and changes legal targets.
++	var entities := position.autonomous_entities.duplicate()
++	if not entities.any(func(e: ChessAutonomousEntityState): return e.type_id == &"wraith"):
++		entities.sort_custom(func(a: ChessAutonomousEntityState, b: ChessAutonomousEntityState): return a.entity_id < b.entity_id)
++	for entity in entities:
+ 		entity_dicts.append({"id": entity.entity_id, "type": String(entity.type_id), "coordinate": [entity.coordinate.x, entity.coordinate.y], "owner_color": entity.owner_color, "source_piece_id": entity.source_piece_id, "target_piece_id": entity.target_piece_id, "custom": entity.custom_state.duplicate(true)})
+ 	var data := {
+ 		"schema": "crpg_chess_position", "version": position.schema_version,

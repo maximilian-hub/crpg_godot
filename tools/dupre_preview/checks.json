@@ -1,0 +1,650 @@
+{
+  "files": {
+    "Play Experimental Dupre.command": "18fe1c88e3e6f70782c4e1a7181aedb81eaa324512c7fbd22205e4794e6ddd98",
+    "tools/install_dupre_preview.py": "28d217a3af27111d14bd53295b47ddb462ecc3dfd911cc3b412a2d9e84dfb9a8",
+    "tools/test_dupre_preview.py": "3fb98e341befcfd9d6fc3106f2de4782166c9d65a2c8fb462a8acbef9582ac88",
+    "tools/dupre_native/worker/checks.json": "8d6dc8040a0b2e2c9fe78812395ac13a963dcefbb91461eb0be293116d8f1a85",
+    "tools/dupre_preview/preview.tscn": "e5efdee1a6e1a8f8594e1d649e6c3f70204668fdbdfcabccf5eef219dcdc9b4a",
+    "tools/dupre_preview/check.gd": "b454f859b1415f80fbaec17fe8f26255cf25cd1d09617161e1acf9bb7433af15",
+    "tools/dupre_preview/preview.gd": "e96d089fe50dd37921f70c8305fe64c86027df174dec96c8568c1d558ce4f584",
+    "tools/dupre_preview/reset_check.gd": "75cd98f284e4e5be468988638d919c8273f003caf9cfd78106ad4c27f75cd0ae",
+    "tools/dupre_preview/runtime.gd": "e29e4360065f580a2e98189b60fa61faf00c15de1dbd9d48a73be309e5d9e3a6"
+  },
+  "inputs": "e8570cf341e44b390668ba64f8794df26ed9d1af2193321ab63f6e2e43ca81d5",
+  "resets": [
+    {
+      "memory": 404949355,
+      "nodes": 1826,
+      "off_us": 9931,
+      "orphans": 32.0
+    },
+    {
+      "memory": 404835579,
+      "nodes": 1826,
+      "off_us": 3281,
+      "orphans": 32.0
+    },
+    {
+      "memory": 404949375,
+      "nodes": 1826,
+      "off_us": 12688,
+      "orphans": 32.0
+    },
+    {
+      "memory": 404837355,
+      "nodes": 1826,
+      "off_us": 4987,
+      "orphans": 32.0
+    },
+    {
+      "memory": 404984823,
+      "nodes": 1826,
+      "off_us": 147975,
+      "orphans": 32.0
+    },
+    {
+      "memory": 404985483,
+      "nodes": 1826,
+      "off_us": 4681,
+      "orphans": 32.0
+    },
+    {
+      "memory": 404986271,
+      "nodes": 1826,
+      "off_us": 4133,
+      "orphans": 32.0
+    },
+    {
+      "memory": 404986931,
+      "nodes": 1826,
+      "off_us": 3854,
+      "orphans": 32.0
+    },
+    {
+      "memory": 404987591,
+      "nodes": 1826,
+      "off_us": 6593,
+      "orphans": 32.0
+    },
+    {
+      "memory": 404988251,
+      "nodes": 1826,
+      "off_us": 3910,
+      "orphans": 32.0
+    },
+    {
+      "memory": 404988911,
+      "nodes": 1826,
+      "off_us": 7542,
+      "orphans": 32.0
+    },
+    {
+      "memory": 404989827,
+      "nodes": 1826,
+      "off_us": 4058,
+      "orphans": 32.0
+    }
+  ],
+  "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+  "rendered": true,
+  "resolution": [
+    2560,
+    1600
+  ],
+  "decisions": [
+    {
+      "action": {
+        "color": "black",
+        "from": [
+          0,
+          1
+        ],
+        "kind": 0,
+        "path": [
+          [
+            2,
+            2
+          ]
+        ],
+        "piece_id": "piece_2",
+        "piece_type": "knight",
+        "target": [
+          2,
+          2
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "depth": 5,
+        "elapsed_us": 109391,
+        "fallback": "",
+        "nodes": 43573,
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development",
+        "work": 43569
+      },
+      "selections": []
+    },
+    {
+      "action": {
+        "color": "white",
+        "from": [
+          6,
+          1
+        ],
+        "kind": 0,
+        "path": [
+          [
+            5,
+            1
+          ]
+        ],
+        "piece_id": "piece_20",
+        "piece_type": "pawn",
+        "target": [
+          5,
+          1
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "depth": 5,
+        "elapsed_us": 69748,
+        "fallback": "",
+        "nodes": 34130,
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development",
+        "work": 34125
+      },
+      "selections": []
+    },
+    {
+      "action": {
+        "color": "white",
+        "from": [
+          6,
+          1
+        ],
+        "kind": 0,
+        "path": [
+          [
+            5,
+            1
+          ]
+        ],
+        "piece_id": "piece_20",
+        "piece_type": "pawn",
+        "target": [
+          5,
+          1
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "depth": 5,
+        "elapsed_us": 139494,
+        "fallback": "",
+        "nodes": 34130,
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development",
+        "work": 34125
+      },
+      "selections": []
+    },
+    {
+      "action": {
+        "color": "black",
+        "from": [
+          0,
+          1
+        ],
+        "kind": 0,
+        "path": [
+          [
+            2,
+            2
+          ]
+        ],
+        "piece_id": "piece_3",
+        "piece_type": "knight",
+        "target": [
+          2,
+          2
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "depth": 5,
+        "elapsed_us": 90644,
+        "fallback": "",
+        "nodes": 38909,
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development",
+        "work": 38904
+      },
+      "selections": []
+    },
+    {
+      "action": {
+        "color": "white",
+        "from": [
+          6,
+          0
+        ],
+        "kind": 0,
+        "path": [
+          [
+            5,
+            0
+          ]
+        ],
+        "piece_id": "piece_18",
+        "piece_type": "pawn",
+        "target": [
+          5,
+          0
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "depth": 5,
+        "elapsed_us": 138658,
+        "fallback": "",
+        "nodes": 56661,
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development",
+        "work": 56656
+      },
+      "selections": []
+    },
+    {
+      "action": {
+        "color": "black",
+        "from": [
+          0,
+          6
+        ],
+        "kind": 0,
+        "path": [
+          [
+            2,
+            5
+          ]
+        ],
+        "piece_id": "piece_13",
+        "piece_type": "knight",
+        "target": [
+          2,
+          5
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "depth": 5,
+        "elapsed_us": 107530,
+        "fallback": "",
+        "nodes": 43775,
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development",
+        "work": 43770
+      },
+      "selections": []
+    },
+    {
+      "action": {
+        "color": "black",
+        "from": [
+          3,
+          2
+        ],
+        "kind": 0,
+        "path": [
+          [
+            2,
+            1
+          ]
+        ],
+        "piece_id": "piece_6",
+        "piece_type": "bishop",
+        "target": [
+          2,
+          1
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "depth": 0,
+        "elapsed_us": 983421,
+        "fallback": "unsupported king",
+        "player": "regular",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "regular",
+        "study": "development"
+      },
+      "selections": []
+    },
+    {
+      "mortar": {
+        "depth": 5,
+        "elapsed_us": 1568291,
+        "fallback": "",
+        "player": "worker",
+        "stop": ""
+      }
+    },
+    {
+      "action": {
+        "color": "white",
+        "from": [
+          5,
+          1
+        ],
+        "kind": 0,
+        "path": [
+          [
+            4,
+            0
+          ]
+        ],
+        "piece_id": "piece_27",
+        "piece_type": "bishop",
+        "target": [
+          4,
+          0
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "depth": 0,
+        "elapsed_us": 23734,
+        "fallback": "unsupported",
+        "nodes": 0,
+        "player": "emergency",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "unsupported",
+        "study": "development",
+        "work": 0
+      },
+      "selections": []
+    },
+    {
+      "action": {
+        "color": "black",
+        "from": [
+          6,
+          1
+        ],
+        "kind": 0,
+        "path": [
+          [
+            7,
+            1
+          ]
+        ],
+        "piece_id": "piece_2",
+        "piece_type": "pawn",
+        "target": [
+          7,
+          1
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "depth": 5,
+        "elapsed_us": 20076,
+        "fallback": "",
+        "nodes": 5908,
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development",
+        "work": 6389
+      },
+      "selections": [
+        {
+          "kind": "promotion",
+          "option": "knight"
+        }
+      ]
+    },
+    {
+      "action": {
+        "color": "black",
+        "from": [
+          7,
+          1
+        ],
+        "kind": 0,
+        "path": [
+          [
+            5,
+            0
+          ]
+        ],
+        "piece_id": "piece_37",
+        "piece_type": "knight",
+        "target": [
+          5,
+          0
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "depth": 1,
+        "elapsed_us": 11910,
+        "fallback": "",
+        "nodes": 7,
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development",
+        "work": 7
+      },
+      "winner": "black"
+    },
+    {
+      "action": {
+        "color": "white",
+        "from": [
+          7,
+          7
+        ],
+        "kind": 1,
+        "path": [],
+        "piece_id": "piece_1",
+        "piece_type": "quarterly_initiative_king",
+        "target": [
+          0,
+          1
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "depth": 5,
+        "elapsed_us": 58482,
+        "fallback": "",
+        "nodes": 18751,
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development",
+        "work": 20697
+      },
+      "selections": [
+        {
+          "kind": "movement_type_grant",
+          "option": "knight"
+        }
+      ]
+    },
+    {
+      "action": {
+        "color": "white",
+        "from": [
+          0,
+          1
+        ],
+        "kind": 0,
+        "path": [
+          [
+            2,
+            0
+          ]
+        ],
+        "piece_id": "piece_2",
+        "piece_type": "rook",
+        "target": [
+          2,
+          0
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "depth": 1,
+        "elapsed_us": 15635,
+        "fallback": "",
+        "nodes": 21,
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development",
+        "work": 21
+      },
+      "winner": "white"
+    },
+    {
+      "action": {
+        "color": "white",
+        "from": [
+          1,
+          1
+        ],
+        "kind": 0,
+        "path": [
+          [
+            0,
+            1
+          ]
+        ],
+        "piece_id": "piece_2",
+        "piece_type": "pawn",
+        "target": [
+          0,
+          1
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "choice_owner": "human",
+        "depth": 5,
+        "elapsed_us": 32964,
+        "fallback": "",
+        "nodes": 5606,
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development",
+        "work": 6191
+      },
+      "selections": [
+        {
+          "kind": "promotion",
+          "option": "rook"
+        }
+      ]
+    },
+    {
+      "action": {
+        "color": "white",
+        "from": [
+          7,
+          7
+        ],
+        "kind": 1,
+        "path": [],
+        "piece_id": "piece_1",
+        "piece_type": "quarterly_initiative_king",
+        "target": [
+          0,
+          1
+        ]
+      },
+      "decision": {
+        "build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+        "choice_owner": "human",
+        "depth": 5,
+        "elapsed_us": 46776,
+        "fallback": "",
+        "nodes": 18751,
+        "player": "worker",
+        "rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+        "stop": "completed",
+        "study": "development",
+        "work": 20697
+      },
+      "selections": [
+        {
+          "kind": "movement_type_grant",
+          "option": "bishop"
+        }
+      ]
+    }
+  ],
+  "intervals": {
+    "grant_white": {
+      "samples": 339,
+      "max_us": 28389,
+      "median_us": 16662,
+      "over_50ms": 0
+    },
+    "human and automatic": {
+      "samples": 159,
+      "max_us": 28388,
+      "median_us": 16677,
+      "over_50ms": 0
+    },
+    "idle": {
+      "samples": 20,
+      "max_us": 17414,
+      "median_us": 16570.5,
+      "over_50ms": 0
+    },
+    "knight_black": {
+      "samples": 416,
+      "max_us": 22550,
+      "median_us": 16673.0,
+      "over_50ms": 0
+    },
+    "mirror": {
+      "samples": 345,
+      "max_us": 27249,
+      "median_us": 16679,
+      "over_50ms": 0
+    },
+    "mortar": {
+      "samples": 95,
+      "max_us": 20383,
+      "median_us": 16653,
+      "over_50ms": 0
+    },
+    "white": {
+      "samples": 80,
+      "max_us": 28617,
+      "median_us": 16667.5,
+      "over_50ms": 0
+    }
+  },
+  "raw": "62891cec4b43440dadd348d9bece54468a8fa64f5ac5862f6d03f45592925897"
+}

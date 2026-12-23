@@ -8,7 +8,7 @@ from pathlib import Path
 
 from compare_dupre_quiet_checks import TARGET, CONTROLS, TRANSFER
 from review_dupre_fallback import identity, selected
-from review_dupre_matches import fixture
+from review_dupre_matches import archive_notes, fixture, frame_reports
 from review_dupre_quality import engine
 from summarize_dupre_quality import notation
 
@@ -17,7 +17,7 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def cohort():
+def cohort(folder=Path("saved_matches")):
     known = set([TARGET, *CONTROLS, *TRANSFER])
     for c in json.loads(Path("tools/dupre_quality_cases.json").read_bytes()):
         known.add(f"{c['record']}.{c['frame']}")
@@ -27,10 +27,16 @@ def cohort():
     pool = defaultdict(list)
     seen = set()
     counts = Counter()
-    for path in sorted(Path("saved_matches").glob("*.crpggame")):
+    for path in sorted(folder.glob("*.crpggame")):
         counts["exports"] += 1
         game = json.loads(path.read_bytes())
+        # Hidden annotations must not promote marked turns into the ordinary
+        # quality sample. Frozen technical studies still replay by name.
+        if archive_notes(game, path.stem):
+            counts["archived"] += 1
+            continue
         frames = game["frames"]
+        flagged = {report["flagged_frame"] for report in frame_reports(game, path.stem)}
         start = 0
         for end, last in enumerate(frames):
             if last["kind"] != "gameplay":
@@ -53,7 +59,7 @@ def cohort():
                 if ai.get("performance", {}).get("book_hit") is not False or "rng_state" not in (ai.get("pre_decision_context") or {}): continue
                 outcome = "win" if side == battle["result"] else "loss"
                 counts["low_hp_"+outcome] += 1
-                if end-i <= 4 or game["report"].get("flagged_frame") == i or f"{path.stem}.{i}" in known: continue
+                if end-i <= 4 or i in flagged or f"{path.stem}.{i}" in known: continue
                 key = digest(prev)
                 if key in seen: continue  # Conservative even if recorded policy history differs.
                 seen.add(key)

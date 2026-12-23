@@ -466,12 +466,19 @@ func set_active_ability_cooldowns_disabled(disabled: bool) -> void:
 			if piece is KingPiece:
 				(piece as KingPiece).set_cooldown(0)
 
+## Captures and transformations can still be referenced by in-flight signals.
+## Detach from gameplay but keep ownership until replacement or disposal.
+func retire_piece(piece: ModelPiece) -> void:
+	if is_instance_valid(piece) and piece.model == self:
+		piece.model = null
+
+
+## Only for pieces freed or transferred by the caller.
 func unregister_piece(piece: ModelPiece) -> void:
 	if not is_instance_valid(piece):
 		return
 	_owned_pieces.erase(piece.get_instance_id())
-	if piece.model == self:
-		piece.model = null
+	retire_piece(piece)
 
 
 func _dispose_owned_pieces() -> int:
@@ -686,6 +693,13 @@ func submit_active_ability(king: KingPiece, target: Vector2i) -> bool:
 	primary_action_committed.emit(ActionCodec.describe(ChessPrimaryAction.new(ChessPrimaryAction.Kind.ACTIVE_ABILITY, king, target)))
 	return await _classic_core_bridge.submit_active_ability(king, target) if _classic_core_bridge != null else false
 
+## Small snapshot for comparing simulation outcomes without serializing every piece.
+func capture_random_states() -> Dictionary:
+	if _classic_core_bridge != null and _classic_core_bridge.active and _classic_core_bridge.state != null:
+		return _classic_core_bridge.state.random_states.duplicate()
+	return _projected_random_states.duplicate()
+
+
 func set_lunacy_random_seed(seed: int) -> void:
 	_projected_random_states[&"lunacy"] = ClassicChessCore.seeded_random_state(seed)
 	if _classic_core_bridge != null and _classic_core_bridge.state != null:
@@ -832,7 +846,7 @@ func destroy_piece(piece: ModelPiece, nullify_square: bool):
 	# Only nullify if requested AND the piece is actually where we think it is
 	if nullify_square:
 		clear_live_piece(piece)
-	unregister_piece(piece)
+	retire_piece(piece)
 
 func transform_piece(piece: ModelPiece, transformed_type: StringName, present_promotion := false) -> void:
 	if not is_instance_valid(piece):
@@ -846,7 +860,7 @@ func transform_piece(piece: ModelPiece, transformed_type: StringName, present_pr
 	var transformed_piece := ChessPieceCatalog.create_piece(transformed_type, piece.color, Vector2i(r, c))
 	if transformed_piece == null:
 		return
-	unregister_piece(piece)
+	retire_piece(piece)
 	inject_dependencies(transformed_piece)
 	board[r][c] = transformed_piece
 	if present_promotion:

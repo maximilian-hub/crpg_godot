@@ -1,0 +1,173 @@
+{
+  "advance": false,
+  "children": {
+    "3": {
+      "totals": {
+        "positions": 63,
+        "multiple": 46,
+        "changed": 0,
+        "sides": {
+          "black": 34,
+          "white": 29
+        },
+        "old": {
+          "hits": 52,
+          "gap": 190
+        },
+        "new": {
+          "hits": 52,
+          "gap": 190
+        },
+        "gains": 0,
+        "losses": 0,
+        "lost_hits": 0
+      },
+      "changes": [],
+      "decisions": "513aeaf5540f1a62b83e737dc24fd4d25e7d14874ac49580e388f78c60c2725d"
+    },
+    "4": {
+      "totals": {
+        "positions": 63,
+        "multiple": 38,
+        "changed": 0,
+        "sides": {
+          "black": 34,
+          "white": 29
+        },
+        "old": {
+          "hits": 50,
+          "gap": 200
+        },
+        "new": {
+          "hits": 50,
+          "gap": 200
+        },
+        "gains": 0,
+        "losses": 0,
+        "lost_hits": 0
+      },
+      "changes": [],
+      "decisions": "bd8b6ce0dcc6f4057e222e766ea7d3d24a1d23bba8213610c3ae353ac7d07623"
+    }
+  },
+  "parents": {
+    "italian": {
+      "id": "italian",
+      "side": "white",
+      "before": "f3g5",
+      "after": "c1g5",
+      "leaders": 2,
+      "old_gap": 10,
+      "new_gap": 0
+    },
+    "gambit": {
+      "id": "gambit",
+      "side": "black",
+      "before": "b7b5",
+      "after": "b7b5",
+      "leaders": 4,
+      "old_gap": 0,
+      "new_gap": 0
+    }
+  },
+  "mirrors": {
+    "classic_king": {
+      "totals": {
+        "positions": 16,
+        "multiple": 15,
+        "changed": 7,
+        "sides": {
+          "white": 8,
+          "black": 8
+        }
+      },
+      "changes": [
+        {
+          "id": "classic_king.0",
+          "side": "white",
+          "before": "b2b3",
+          "after": "b1c3",
+          "leaders": 8
+        },
+        {
+          "id": "classic_king.2",
+          "side": "white",
+          "before": "a2a3",
+          "after": "b1c3",
+          "leaders": 13
+        },
+        {
+          "id": "classic_king.6",
+          "side": "white",
+          "before": "a3a4",
+          "after": "c1b2",
+          "leaders": 14
+        },
+        {
+          "id": "classic_king.8",
+          "side": "white",
+          "before": "a4a5",
+          "after": "c1b2",
+          "leaders": 11
+        },
+        {
+          "id": "classic_king.10",
+          "side": "white",
+          "before": "c2c3",
+          "after": "c1b2",
+          "leaders": 10
+        },
+        {
+          "id": "classic_king.12",
+          "side": "white",
+          "before": "c3c4",
+          "after": "c1b2",
+          "leaders": 13
+        },
+        {
+          "id": "classic_king.14",
+          "side": "white",
+          "before": "g2g3",
+          "after": "c1b2",
+          "leaders": 7
+        }
+      ],
+      "decisions": "19e86d8a4b456a0ba5d6a0819f91016ff648561d160d56b3a9bc86bded7cfcf4"
+    },
+    "quarterly_initiative_king": {
+      "totals": {
+        "positions": 16,
+        "multiple": 10,
+        "changed": 3,
+        "sides": {
+          "white": 8,
+          "black": 8
+        }
+      },
+      "changes": [
+        {
+          "id": "quarterly_initiative_king.0",
+          "side": "white",
+          "before": "b2b3",
+          "after": "b1c3",
+          "leaders": 8
+        },
+        {
+          "id": "quarterly_initiative_king.2",
+          "side": "white",
+          "before": "a2a3",
+          "after": "b1c3",
+          "leaders": 13
+        },
+        {
+          "id": "quarterly_initiative_king.4",
+          "side": "white",
+          "before": "e2e3",
+          "after": "b1c3",
+          "leaders": 2
+        }
+      ],
+      "decisions": "a5109f358bc928dce2fe7592624a9282b015ad5544f99d26e0ee0a2bc476b9f0"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "baseline": "Verified coverage player, witness on. Preserve the first two iterations and charge every additional command.",
+  "arms": {"0": "coverage", "1": "one recapture", "2": "up to two recaptures", "3": "up to two captures including other squares and quiet predecessors"},
+  "first_move": "For both openings, grade decisions at depths 3 through 5 against the archived full-window comparison with five fresh replies. Grade all 63 first children at depths 3 and 4 against a separate depth 5 search with every root exact. Report mean gap to best, ties, improvements, regressions and worst misses separately. No opening square earns automatic credit.",
+  "tactics": "Preserve the 14 packed objectives and 10 other depth controls. Separate previous queen losses and Italian continuations from root quality. Include poison, sacrifice, damage, hold, promotion, retained turns, airborne shot, forced move, interruption and rejected branches. Verify changes in forced wins or losses independently through Godot.",
+  "selection": "Keep the witness player by default. To advance an arm require a better independently checked first choice, no lost tactical objectives, lower aggregate child gap at both horizons and no extra five-ply deadline misses. A longer forecast earns zero credit on its own.",
+  "timing": "Recheck the best qualifying arm or the most informative diagnostic against the control. Alternate order. Use two work trials at 840, three serial clock trials at 7000 ms, uncapped controls at 3, 4 and 5, public CPU, no book. Keep proof, fixed work, speed, coverage, and partial M4 separate."
+}

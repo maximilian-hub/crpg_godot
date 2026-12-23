@@ -1,0 +1,144 @@
+{
+  "protocol": {
+    "sources": {
+      "tools/dupre_native/moves.cpp": "1c994e3a04f74da49e357d1540b77ad328c76a400e62028d5540cd2092bb0cf4",
+      "tools/dupre_native/codec.cpp": "337bcbdb6d9dbd3d193eafd293e625040dabebc4770c0c8d646e22433107fc62",
+      "tools/dupre_native/resolve.cpp": "5737912e2ab1cf5f50c246acb1d3a3f9c9fb1178642c89e9da9ed2969093824f",
+      "tools/dupre_native/judgment.cpp": "7cf0769a71fedf2617be65b9f14b3ece4d404574c39472724521f3c39f7844ae",
+      "tools/dupre_native/search.cpp": "e2020ec3f2cb29e43e3d42c62ca66d15816946370cf7770dac2084b702d1198c",
+      "tools/dupre_native/search_wire.cpp": "5c27876156b6b480b1de2779719a087781ad58fdf200d55787266ab88bf11aff",
+      "tools/dupre_native/search_checks.cpp": "4f2a7f6fe84e90bf3369c54b96cde6c6eed4a4276d068d0b893444a0a8a63fc8",
+      "tools/dupre_native/board.hpp": "3e3e2992ac5e11e80ee11d041d220b1c47401e3340bedd1aad076f57d77bc85f",
+      "tools/dupre_native/codec.hpp": "d98c7406044bd930dc057158a76455dbac7d730191e80d5a26239673a6afeb53",
+      "tools/dupre_native/resolve.hpp": "a8ccab5d580b24644af3f3d22c77d6e17ab3f2bc4dcddf05aa29e0bfe21ffd0f",
+      "tools/dupre_native/judgment.hpp": "872076c2ec2e3820de8a95a1d71375db7c98be7e0bc2c68b8ecf8af35b455f3f",
+      "tools/dupre_native/search.hpp": "a0c28980bd22eed98e9268afd276cc62ce2f3968a35e8a63809add81930bb70f",
+      "tools/dupre_native/search_json.hpp": "67f64a7689c63c87b51c457f6fc9d8b08f591452e0d817926721c5e0e5121a5c",
+      "tools/dupre_native/search_wire.hpp": "1d3369a0d428dc9b48325b55c30581b2bba703253299e1c721e6508bb80848ea",
+      "tools/dupre_native/bridge.cpp": "9d5dd47b640e68ad26c670abf99085dc6a169603b539e4605271d49619591241",
+      "tools/dupre_native/rules.gd": "2c3efe18256835a4a2d9ca278baf64e37fbc075ddd5cc1f6721c5f9eb1125ec0",
+      "tools/dupre_native/scope.json": "82f4d5c7f1479c03f9de21389df9704e1e0db5ee2b9bd9c8549282868a4b969c",
+      "tools/dupre_native/generator_settlement.json": "feeb0d4b9f08edfd54b0bd8328a22343c68358123f2260d2eb404bb250ba0c05",
+      "tools/dupre_native/settlement.json": "5d9a3908331666a863126ee0818fda8ad115775d9dd34cc89395e5a31cb4877e",
+      "tools/dupre_native/judgment_oracle.gd": "23c0d964dc8a7ef729a297409fb55d3e34c24e647f36af7a9cd39ac7ecab0366",
+      "tools/dupre_native/search_oracle.gd": "37d4a3651af9fb53abf13231086ae159ba3b0dec700ff779e187e4b383dc40d9",
+      "tools/dupre_native/generator_oracle.gd": "7be2fbee633259cd14b6d2f856b2788da21d4db24373a744e4cfb2334232d2e9",
+      "tools/dupre_native/settlement_oracle.gd": "0b1925aa4b23939a8dab97803aa5ed6ddef2f0ac0fc6d79e1fb3435eb65474c0",
+      "tools/dupre_native/player.gd": "d1189fa21a4c6fa199162416cc0ea104bbfeb75a1c66a4a41ed2b1f03aa46656",
+      "tools/dupre_native/handoff.gd": "354fe61368f3632fc971813d3880cea53c44087a55202703a9335fa4a43cc70a",
+      "tools/dupre_native_extension.py": "9fb40ae959957ebf16f48ccb498e747c017b04f141dbd044c83d4f76316e88a7",
+      "tools/run_dupre_native_search.py": "97cd6560b739e0f920883c4e1ae5dbf50b28ac493e9b54f274181df945f2ea55",
+      "tools/run_dupre_native_generator.py": "21041fcb7056bbbb809289bc7a8a57abb254140ef3bcad785b031e631cb250b2",
+      "tools/run_dupre_native_settlement.py": "7fb72d24887c40be3dd4c3a7507cab1dc2c851b90e04f6b1476281661c04e89e",
+      "tools/check_dupre_native.py": "d0f3c385c2436e90a63aa7589422e00b90b290fca9246aaa99d3a98c542a3118",
+      "tools/dupre_native_controls.py": "6197bb9fef33b7c5a866ff28fb411b12f38566158a0abeaa2a8e17eb741540b5",
+      "tools/dupre_supplement.py": "5ff0df715b922b60fd9503b26d1cd35ec8cde6ba04ea5555a202ffdc264da958",
+      "tools/dupre_supplement.gd": "636b89e5e0f3f9d098f985cdabfa757e119838976cdd1f62723f6e4b7d51c090",
+      "tools/dupre_challenger.gd": "3a55c05e1da6e0bfbb080595220951fe7d6de289bb7bf722d6457764f5003c1a",
+      "tools/dupre_pair_probe.gd": "f8398118bc8b57d9d2ebf3d2f7d89179e750ebba1f8d8e84021a63dcb3cab8e3",
+      "tools/dupre_win_probe.gd": "2519969ad1d38824ea78c057db36951be7e5326602f17587666dde79f4c3ac58",
+      "tools/dupre_combined_probe.gd": "b06dd0530cf31a921c637221cbfe52dc90f412c476cfb82c6a944dfeb13935f8",
+      "tools/dupre_promotion_probe.gd": "6d74e87757129b77ae3017c8e10d5f0383f1ad22a928cdc54bd15d43902af5df",
+      "tools/dupre_danger_probe.gd": "07713fd4ca4446adebc87e4099b3f78ee1eaa126a5126906fb28884c0a174a06",
+      "tools/dupre_danger_window.gd": "cfda376dc67c19c07af153aca8b20a121f13ffcf80b033ba0f02c1a680eb43f1",
+      "tools/dupre_depth_ladder.gd": "21fc318833d8c21d9d630bdf79fa739b75dc92e22569fdbfb63187eb22f050dd",
+      "tools/dupre_terminal_leaf.gd": "06062618354fe9d5630a74838fe61095b55af84a15d526703e0add30e5506aa9",
+      "tools/dupre_native/conformance.json": "6eebb85d94c475efa8c9689475b4979a75660b1ce00aee11c81ae0588a238ae1",
+      "tools/dupre_native/reference.json": "e593add89390eee6706847e66fe10c1a59fb186365c364c0c9c4f41b003dcae9"
+    },
+    "runtime": "b10f37942a4d9f1a715e598c743b358c81d59b9c40b7ba66101b68f768549774",
+    "requests": "449e43bf86669c57d959938c9c6809864f20fe43b20b4ffd8a2a25252ca2e0a6"
+  },
+  "builds": {
+    "release": {
+      "compiler": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+      "flags": [
+        "-std=c++17",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O3"
+      ],
+      "cjson": "1.7.15",
+      "binary": "8dabfe34bdb638ff63a5fc262ac03e05478f3b4582993512db75c337412cbf43"
+    },
+    "sanitized": {
+      "compiler": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+      "flags": [
+        "-std=c++17",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=all",
+        "-fno-omit-frame-pointer"
+      ],
+      "cjson": "1.7.15",
+      "binary": "a8d46d8f0e161a740da11b12f74c611e7030540ca7da53519740923bc81181e1"
+    },
+    "extension": {
+      "godot": "4.5.2.stable.official.6ce3de25a",
+      "compiler": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+      "flags": [
+        "-std=c++17",
+        "-O3",
+        "-Wall",
+        "-Wextra",
+        "-Werror"
+      ],
+      "host": "macOS-12.6.5-x86_64-i386-64bit",
+      "cjson": "1.7.15",
+      "archs": [
+        "x86_64"
+      ],
+      "library": "1fc83e5b942de3276edd50c2b17353612132f007e2bd96e450ac0e055b84a1cd",
+      "adapter": "920f6b686a307086c30af50ce7e76140a31c35ce8a7521b031cd1c8de8842e29",
+      "abi": "a40ac4fca0f526910bd0e6afc6da6c169f50801c84d4e29c4ce2891cadc7b550"
+    }
+  },
+  "checks": {
+    "judgment": {
+      "inputs": "af1dbc18a340d829a8d8a1b934817ad743e6c1f8f6ba950e418b640399646d18",
+      "positions": 551,
+      "scores": 3306,
+      "ordered": 16733,
+      "squares": 602176,
+      "hits": 31545,
+      "threats": 109,
+      "candidates": 137,
+      "policies": 13,
+      "raise_values": 72,
+      "outputs": "ca4ec7757017652ddad3d8c1d4d93585c13192602bcd087e6c3fbf4bc4ccf2c6"
+    },
+    "guards": {
+      "cancelled": 8,
+      "clock": 8,
+      "rejected": 7
+    },
+    "search": {
+      "outputs": "d2a26d097e08af0746f597a9b5d0cc2a4b9a0df888956468d6d2d00ba92fda90",
+      "queries": 54,
+      "oracle": "f2dcfff2d121bdc179d60f7099534787786cffd1ddb64a8ad27a487edd0b3e9f",
+      "tables": 111,
+      "rows": 770,
+      "status": {
+        "completed": 13,
+        "last_completed": 24,
+        "unverified_fallback": 13,
+        "partial_comparison": 4
+      },
+      "work": 10840
+    },
+    "cpu": {
+      "outputs": "7594c0ab317b162792fbf656d04efde9b16173af022863695bddd448a3e10ae4",
+      "retained": {
+        "knight_white": "c322326bf21246a399619615a7db745c859024e30cd61735bfa3aefa281a74c1",
+        "knight_black": "7ea9766460ecc27e11772c65c01a6c74416e3102bb311554222069d4d9fe6128"
+      },
+      "blocked": 12,
+      "interrupted": 5
+    }
+  }
+}

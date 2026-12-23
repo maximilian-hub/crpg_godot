@@ -28,6 +28,32 @@ const RHETORICIAN_SOCRATIC_TURN_VALUE := 8.0
 enum SummonUse { ACTIVE_EXTENSION, REPLY_CLASS, RAISE_DEAD }
 
 
+## One per candidate, including replies and tactical extensions. Count decisions
+## separately from the legacy reaction counters. A single legal option is forced.
+class Assumptions:
+	var choices := {}
+	var samples := {}
+	var sampled_steps := 0
+
+	func choice(kind: StringName, owner: String, count: int) -> void:
+		if count <= 1: return
+		var key := owner + "/" + String(kind)
+		choices[key] = int(choices.get(key, 0)) + 1
+
+	func observe_streams(before: Dictionary, after: Dictionary) -> void:
+		if before == after: return
+		sampled_steps += 1
+		for stream in after:
+			if before.get(stream) != after[stream]:
+				samples[stream] = int(samples.get(stream, 0)) + 1
+
+	func conditional() -> bool:
+		return not choices.is_empty() or not samples.is_empty()
+
+	func summary() -> Dictionary:
+		return {"choices": choices.duplicate(), "samples": samples.duplicate()}
+
+
 # Owned by one reply-list build, not by the board or the brain. The settled
 # child is read-only throughout that build, including between batch yields.
 class SummonReplyFacts:
@@ -62,7 +88,8 @@ static func describe(action: ChessCoreAction) -> Dictionary:
 	}
 
 
-static func resolve(state: ChessCoreState, descriptor: Dictionary, timer: ChessCorePerformanceMetrics = null) -> ChessCoreStepResult:
+static func resolve(state: ChessCoreState, descriptor: Dictionary, timer: ChessCorePerformanceMetrics = null,
+		assumptions: Assumptions = null) -> ChessCoreStepResult:
 	var started := Time.get_ticks_usec() if timer != null else 0
 	var action := action_for_descriptor(state, descriptor)
 	if timer != null: timer.end_span(&"descriptor", started)
@@ -74,31 +101,31 @@ static func resolve(state: ChessCoreState, descriptor: Dictionary, timer: ChessC
 	while result.status == ChessCoreStepResult.Status.PENDING_CHOICE:
 		if result.choice == null: return ChessCoreStepResult.rejected(state, "Pure simulation exposed an empty choice.")
 		if timer != null: started = Time.get_ticks_usec()
-		var option
-		if result.choice.kind == &"promotion":
-			if &"queen" not in result.choice.options: return ChessCoreStepResult.rejected(state, "Dupre's Queen promotion is unavailable.")
-			option = &"queen"
-		elif result.choice.kind == &"raise_dead":
-			var caller := result.state.piece_by_id(result.choice.piece_id)
-			if caller != null: reaction_colors.append(caller.color)
-			option = _best_raise_dead_target(result.state, result.choice)
-			if option == null: return ChessCoreStepResult.rejected(state, "Dupre could not settle Raise Dead.")
-		elif result.choice.kind == &"movement_type_grant":
-			option = _best_quarterly_grant(result.state, result.choice)
-			if option == null: return ChessCoreStepResult.rejected(state, "Dupre could not settle Stakeholder Pandering.")
-		elif result.choice.kind in [&"split", &"engulf_release"]:
-			option = _best_slime_choice(result.state, result.choice)
-			if option == null: return ChessCoreStepResult.rejected(state, "Dupre could not settle the Slime choice.")
-			if result.choice.kind == &"split": reaction_colors.append(result.state.piece_by_id(result.choice.piece_id).color)
-		else:
-			return ChessCoreStepResult.rejected(state, "Dupre does not support this pure-core choice.")
+		var caller := result.state.piece_by_id(result.choice.piece_id)
+		if caller == null: return ChessCoreStepResult.rejected(state, "Missing decision owner.")
+		var option = policy_option(result.state, result.choice)
+		if option == null: return ChessCoreStepResult.rejected(state, "Dupre could not settle %s." % result.choice.kind)
+		if result.choice.kind in [&"raise_dead", &"split"]: reaction_colors.append(caller.color)
+		if assumptions != null:
+			assumptions.choice(result.choice.kind, caller.color, result.choice.options.size())
 		if timer != null:
 			timer.end_span(result.choice.kind, started)
 			started = Time.get_ticks_usec()
 		result = ClassicChessCore.resolve_choice(result.state, option, false)
 		if timer != null: timer.end_span(&"choice_core", started)
 	result.resolved_reaction_colors.assign(reaction_colors)
+	if assumptions != null and result.status == ChessCoreStepResult.Status.COMPLETED:
+		assumptions.observe_streams(state.random_states, result.state.random_states)
 	return result
+
+
+static func policy_option(state: ChessCoreState, choice: ChessCoreChoice):
+	match choice.kind:
+		&"promotion": return &"queen" if &"queen" in choice.options else null
+		&"raise_dead": return _best_raise_dead_target(state, choice)
+		&"movement_type_grant": return _best_quarterly_grant(state, choice)
+		&"split", &"engulf_release": return _best_slime_choice(state, choice)
+	return null
 
 
 static func ordered_replies(state: ChessCoreState, trace := Callable(), reuse_summon_facts := true) -> Array[Dictionary]:

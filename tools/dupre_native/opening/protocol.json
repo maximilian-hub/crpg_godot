@@ -1,0 +1,32 @@
+{
+  "question": "Among confirmed tied leaders, does developing an untouched minor improve opening decisions?",
+  "rule": "When the first exact leader is a quiet one-step route, prefer the first quiet leader moving an unmoved bishop or knight off its home rank. Preserve the remaining order. Quiet means a normal move to an empty square without promotion, castling or en passant.",
+  "comparison": "No changes to ranking, depth, evaluation, search order, abilities or prompts. Reopen all windows offline. Exclude incomplete tables. Retain distinct command identities and both sides.",
+  "primary": "On the frozen Italian and Gambit children at depths 3 and 4 report changed choices, gains, losses, hits and total shortfall against the exact five-ply scores. Require smaller total shortfall at both depths and no lost hits before advancing.",
+  "diagnostics": "Both 16-ply mirrors, both original opening parents and turns through ply 16 in the seven development recordings. Count unique public roots. No strength inference from replayed positions.",
+  "old_build": "670f67004692921f0c00772a395c2d9e05793544f3fe21c59859bd19f7ae202e",
+  "public_roots": "da63e02ab9d5fc80f7bf65bd86f79c7393c8055fb8ec13857f4b93d99fc7d468",
+  "blind": "43f59f2d03a596214c9f17b5fa6f8c660af6d3436d7bf5febbe74888c6a456c1",
+  "search_work": 10000000,
+  "opening_exact_work": 4500000,
+  "records": [
+    "ec333a189f8b13614fbe15ee2708ba33e4fe802593ffea857dfaf18fa3cf4b26",
+    "a03c8a4788daf772fad5623ed6d62cd5ed3e9386ef056831aee06ef7b376ae65",
+    "c5c1d3815deffbc13e6c7219894cc4e29709fecfcd739712bace9741bf7c6c1c",
+    "3cfda0e758a0769c5b8b9c369402983079e41293ac38a85250fbc8ffde83a2a5",
+    "8b59c86447e340f1f3b095e4af351c0ce5fa741f73414186dbd4f099692d51d8",
+    "3dd91dbf38b4f30fd8b8c96048e79e000d52d0bb5b09b7bd30f87489faf5f6d7",
+    "bd76ddbdb9bc5435b67e0000177375b6397f3ae3d67d6e9f3587f4d75a52b7dd"
+  ],
+  "old_rules": "a70216287a5f271a4dcfa5f42695ad9a1589b2431a7432b744100b2d0533ac2f",
+  "sources": {
+    "tools/run_dupre_native_promotion.py": "044af86d190e1567e0da45ac05af9db84a20424f14bbbfddf768f4c87bc661f3",
+    "tools/probe_dupre_opening.py": "157887942fe97c5dc199a2f9ea2c777ceb817d3772546e9417b341026a92d4fa",
+    "tools/review_dupre_preview.py": "cb0cbc3f0c4bade6e571da44afe0d8a6e9a471e82691c347d6a66e63c851a908",
+    "tools/dupre_native/opening/promotion.patch": "0ee3a17ee14cbfd2ea5811322cc1229a66de87ba48bc657a5c883d4ef549231f",
+    "tools/dupre_native/opening/review.gd": "a9dd9cac0adaa11727ad9b2660cfa3d8b1e2ea6f09ed84f2c02c392e0535041f",
+    "tools/dupre_native/opening/review.json": "49a67d27668167ac04955ba769252a8b3edf7e93960ba9da820c8b3bd837e5f8",
+    "tools/dupre_native/opening/opening.json": "2d81190b6114143aa1275d3a26e1844f0e02b3cce664b6c0c9d4d4ded7f71f89",
+    "tools/dupre_native/opening/worker.json": "4a5c4b966cd4f1f6d0f215cafcedea448355d119cc3e9c10b82580169a08a74f"
+  }
+}

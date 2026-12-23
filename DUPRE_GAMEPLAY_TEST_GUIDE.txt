@@ -14,21 +14,27 @@ are technically legal and safe, but feel pointless, unnatural, frustrating, or
 unfun. A small number of clearly explained examples is more useful than a large
 pile of unexplained game files.
 
-How we use reports: the existing Android collection is useful for replaying
-mechanics, timing and finding interesting positions. Treat its unreviewed
-move judgments as leads, not blunder labels or reasons to tune Dupre. Prefer
-a player-reviewed alternative and an actual punishing reply for quality
-decisions, on any platform. A failed attack in the recorded game can still
-have been a reasonable gamble. A good sacrifice is worth flagging too.
+New Android and laptop notes are welcome. Max will also review new Android
+annotations independently. Earlier Android notes stay archived. The games
+remain available for replay, rules checks and timing.
+
+You can flag a position without knowing the best move. For example,
+“I took the knight and couldn't see what Dupre got for it. Did I miss
+a threat?” is enough. We can test accepting the sacrifice, declining it
+and other moves neither player considered.
 
 Do We Need New Games Right Now?
 -------------------------------
 
-No new batch is needed to start the planning roadmap. Watching an old replay shows
-what Dupre did THEN. For analysis we can give TODAY'S Dupre the settled
-position just before that move and ask again. If the old blunder is gone,
-that's a useful success to protect. If rules have changed or some match
-history is missing, we'll label the comparison, not assume it's a repeat.
+The engineering plan is in AI_ROADMAP.md. No new batch is needed. For the
+final blind comparison, the development team will reserve two future complete
+games with distinct histories and non-book decisions. Keep those separate
+from games reviewed during development.
+
+An old replay shows what Dupre did at the time. We can give today's Dupre
+the position just before that move and ask again. If the old blunder is gone,
+that's a useful success to protect. We'll flag changes in the rules or any
+missing match history that could affect the comparison.
 
 Play at your usual settings. You don't need to replay a game at several
 speeds or leave your device thinking overnight; we can do that part offline.
@@ -66,11 +72,22 @@ annotate technical slowdowns; a varied collection supplies the comparison data.
 What Notes to Leave
 -------------------
 
-In the sandbox, navigate to the settled frame that shows the move you mean
-(usually just AFTER Dupre played it), check the recorded action, and choose Flag Frame.
-Use Report Issue to attach the notes below directly to the exported game. The
-report screen automatically includes the exact frame, round, matchup, AI brain,
-seed, and recorded action.
+After Dupre makes an interesting move, open Record / Replay (Record on mobile)
+and choose Add Comment. Check the frame, round and recorded action at the top.
+Write what happened and choose Keep & Continue to go back to the game. Repeat
+on as many frames as you like. The Record button counts marked frames. The
+game keeps these comments in memory.
+
+In a hurry? Use Flag Frame to bookmark a move. Use Edit flagged frame to add
+or change its comment later without moving the live board. To delete a comment,
+open it, choose Remove Comment and confirm. Undo and redo keep your notes. Making
+a different move after undo discards the replaced moves and their comments.
+
+When you're finished, choose Save Report once (or Share Report on Android)
+before resetting, loading another game or leaving. The one .crpggame file
+contains the full timeline and every marked frame, even if the final move
+has no comment. Open it to start at the first flag and use Jump to flagged
+frame to review the others.
 
 Fill in the report fields as follows:
 
@@ -116,9 +133,8 @@ Example:
 Short notes are completely fine. Do not alter the position to make it cleaner—
 the original game record is the most useful evidence.
 
-Use Save Game or Share Game when you simply want to exchange an interesting
-match for fun. Both deliberately export a clean recording without a flagged
-turn or issue report. On Android, Save uses the system document picker and
+Use Save Game or Share Game for a clean copy without flags or comments.
+On Android, Save uses the system document picker and
 Share sends a real .crpggame attachment through the share sheet. Imported games
 can be watched continuously, paused after the current turn finishes animating,
 or stepped backward and forward by turn.
@@ -141,7 +157,8 @@ What's Most Useful to Send Next?
 * For the current trade study, one reviewed pair is more helpful than a batch:
   one queen/rook offer you thought was worth the king damage, and one where
   you could take the piece and escape. Flag the decision; say what you would
-  play after taking it or why you couldn't safely take it. Either platform is fine.
+  play after taking it or why you couldn't safely take it. Either platform
+  is fine.
 
 One original .crpggame with a flagged turn and a sentence about the alternative
 and its consequence is enough. Either color and either result are useful.

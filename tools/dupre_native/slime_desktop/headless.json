@@ -1,0 +1,105 @@
+{
+  "inputs": "aa7104df985d4c38b840c09ffbca35bef728259d8567bc15cb2da4b06428989d",
+  "sources": "ada0fd9d3bb13565025da12d5bc191179d641b80b38a3fee4336333ab420f274",
+  "decisions": "713a56093b36c46e28a2a1b31e9a3d719c8fe1803afcfb9da0e4f7c45d260712",
+  "intervals": {
+    "grant27": {
+      "samples": 48,
+      "median_us": 6874.5,
+      "max_us": 11482,
+      "over_50ms": 0
+    },
+    "handoff": {
+      "samples": 3828,
+      "median_us": 6849.0,
+      "max_us": 86806,
+      "over_50ms": 1
+    },
+    "idle": {
+      "samples": 65,
+      "median_us": 6872,
+      "max_us": 7711,
+      "over_50ms": 0
+    },
+    "mortar119": {
+      "samples": 145,
+      "median_us": 6866,
+      "max_us": 9299,
+      "over_50ms": 0
+    },
+    "slime27": {
+      "samples": 38,
+      "median_us": 6891.0,
+      "max_us": 14842,
+      "over_50ms": 0
+    },
+    "step.dual.black": {
+      "samples": 1258,
+      "median_us": 6848.5,
+      "max_us": 17974,
+      "over_50ms": 0
+    },
+    "step.dual.white": {
+      "samples": 1259,
+      "median_us": 6839,
+      "max_us": 8977,
+      "over_50ms": 0
+    },
+    "step.hostile.black": {
+      "samples": 564,
+      "median_us": 6861.5,
+      "max_us": 11141,
+      "over_50ms": 0
+    },
+    "step.hostile.white": {
+      "samples": 558,
+      "median_us": 6830.5,
+      "max_us": 50004,
+      "over_50ms": 1
+    },
+    "step.impact.black": {
+      "samples": 281,
+      "median_us": 6872,
+      "max_us": 10366,
+      "over_50ms": 0
+    },
+    "step.impact.white": {
+      "samples": 281,
+      "median_us": 6850,
+      "max_us": 9568,
+      "over_50ms": 0
+    },
+    "step.mixed_first.white": {
+      "samples": 622,
+      "median_us": 6864.0,
+      "max_us": 14087,
+      "over_50ms": 0
+    },
+    "step.wraith42": {
+      "samples": 201,
+      "median_us": 6900,
+      "max_us": 21708,
+      "over_50ms": 0
+    },
+    "timed.grant27": {
+      "samples": 180,
+      "median_us": 6886.0,
+      "max_us": 13954,
+      "over_50ms": 0
+    },
+    "timed.mortar119": {
+      "samples": 340,
+      "median_us": 6822.0,
+      "max_us": 12522,
+      "over_50ms": 0
+    },
+    "timed.slime27": {
+      "samples": 166,
+      "median_us": 6856.0,
+      "max_us": 177278,
+      "over_50ms": 2
+    }
+  },
+  "raw": "09b7d38068413d7a64b2278cc86f67447b5120e54f899730564be32765729dbb",
+  "longest_think_us": 1007113
+}

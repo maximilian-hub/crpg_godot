@@ -1,5 +1,7 @@
 # Dupre: representative decision review, December 2026
 
+**Current policy.** [Earlier Android notes are archived in place](../AI_ROADMAP.md#which-evidence-counts). The inventory accepts new Android and laptop annotations for review. It filters old Android single notes and multi-frame reports by original game creation time. Earlier inventories and comments below describe historical reviews. Keep replay paths intact. Use independent rules checks and fresh reviews for quality decisions.
+
 ## Follow-up: Quarterly's Philidor recovery (display frame 15)
 
 In `dupre_QI_frame15.crpggame`, zero-based action 14, Black developed the f8 bishop to e7 in reach of White's f6 pawn. This was **not** a search timeout: the record shows a book hit, four previously played book moves and zero replies. The saved position, recorded RNG, Philidor family and fifth-move recovery recommendations reproduce …Be7 on the pre-fix brain. It was the only usable recommendation, scored −1.5 against a −2.0 book cutoff. A defender on e7 was enough to pass the undefended-piece check.

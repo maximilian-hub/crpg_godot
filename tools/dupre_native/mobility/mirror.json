@@ -1,0 +1,60 @@
+{
+  "played": {
+    "control": [
+      "b2b3",
+      "b8c6",
+      "a2a3",
+      "g8f6",
+      "e2e3",
+      "e7e6",
+      "a3a4",
+      "f8c5",
+      "a4a5",
+      "a8b8",
+      "c2c3",
+      "b8a8",
+      "c3c4",
+      "a8b8",
+      "g2g3",
+      "b8a8"
+    ],
+    "root": [
+      "e2e3",
+      "e7e6",
+      "b1c3",
+      "b8c6",
+      "f1d3",
+      "d8g5",
+      "h2h4",
+      "g5e5",
+      "g1f3",
+      "e5f6",
+      "f3g5",
+      "f8b4",
+      "g5h7",
+      "f6h6",
+      "d1g4",
+      "f7f5"
+    ],
+    "leaf": [
+      "e2e3",
+      "e7e6",
+      "d1g4",
+      "b8c6",
+      "f1b5",
+      "a7a6",
+      "b5e2",
+      "g7g6",
+      "g4a4",
+      "d8g5",
+      "b1c3",
+      "f8b4",
+      "e2f3",
+      "d7d5",
+      "c3b5",
+      "g5e5"
+    ]
+  },
+  "games": "52499f62cfe73b4dace1a0e38be5101c8b9b4fef848e9a3fe157168dfae1b732",
+  "replay": "1f3408b01f711a2fe5ed5de772a278af9ae5ef9f75ad59672caf9efcd768cd55"
+}

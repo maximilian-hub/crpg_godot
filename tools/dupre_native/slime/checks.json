@@ -1,0 +1,997 @@
+{
+  "build": {
+    "original": "8c90e78cc7ce8f1090db2f76b7789a4ce737c2b1ba5a3c9d946f2d767e0c4e77",
+    "staged": "103f7ea9aaf2d8e15d05b8df6a832fa376d6d1d7126783497fcfbccbfa710572",
+    "godot": "4.5.2.stable.official.6ce3de25a",
+    "compiler": "Apple clang version 14.0.0 (clang-1400.0.29.202)"
+  },
+  "rules": {
+    "inputs": "d24fec2ae5fd26aab5a9763543c5bee2043e896c184fba6feeb482ba6e347890",
+    "transcript": "bc545f693fbe8182fd25e90e6bb70e90a9ab3550e51abe6f2dc7e46fdfe29d12",
+    "boards": 50,
+    "roots": 612,
+    "transitions": 1780,
+    "events": {
+      "action_started": 612,
+      "piece_moved": 546,
+      "piece_landed": 595,
+      "turn_changed": 1634,
+      "action_finished": 1570,
+      "piece_captured": 37,
+      "piece_destroyed": 113,
+      "pieces_castled": 6,
+      "ability_committed": 55,
+      "piece_engulfed": 11,
+      "engulf_timer_changed": 217,
+      "cooldown_scheduled": 9,
+      "battle_finished": 10,
+      "piece_damaged": 22,
+      "cooldown_ready": 4,
+      "piece_released": 430,
+      "reaction_selection_preparing": 152,
+      "reaction_selection_requested": 152,
+      "reaction_selection_committed": 976,
+      "reaction_selection_resolved": 976,
+      "reaction_finished": 902,
+      "cooldown_changed": 18,
+      "choice_requested": 48,
+      "piece_promoted": 192,
+      "reaction_queued": 14,
+      "piece_summoned": 588,
+      "skitter_step_started": 52
+    },
+    "pending": {
+      "engulf_release": 66,
+      "promotion": 48,
+      "split": 88
+    },
+    "rejected": 404,
+    "resumed": 200,
+    "sizes": {
+      "board_bytes": 1560,
+      "action_bytes": 8
+    },
+    "generator": {
+      "states": 1764,
+      "actions": 18461,
+      "abilities": 1937,
+      "inputs": "5081f4327a495f5eb50645819ccf77f749653f092ea363938e4d92f3b8699b70",
+      "ordered_actions": "21e31227a1bb8715124815a0017a60b3d1d166619c669e2efa3f7b4f81df049d"
+    },
+    "judgment": {
+      "positions": 1764,
+      "scores": 10584,
+      "ordered": 18461,
+      "squares": 615168,
+      "hits": 47154,
+      "threats": 284,
+      "candidates": 340,
+      "policies": 202,
+      "raise_values": 0,
+      "outputs": "497c01d8dfcc771d169e5bc8e2e2f736c292504e4f9e9814cfe76ed5c0845e62"
+    },
+    "authored": "f88fe3e43a0aaa10a9edbf023e1588f22ce96b7abf3f6c8ffaa31c93a7562922",
+    "branches": {
+      "white": {
+        "paths": 56,
+        "repeated": 3,
+        "release": 17,
+        "promotion_owner": "black"
+      },
+      "black": {
+        "paths": 56,
+        "repeated": 3,
+        "release": 17,
+        "promotion_owner": "white"
+      }
+    }
+  },
+  "search": {
+    "oracles": 68,
+    "inputs": "b56b38aa142ea08ab12275c7692854562c9685bde1cdefe41c720d89f52f76f2",
+    "results": "93f7ac91d0835ffa95e722cd8ef2c06a69d68fb708aad41b785839aa8ae6dc40",
+    "rejected": 12,
+    "overflow": [
+      1,
+      "unsupported"
+    ],
+    "full": {
+      "grant27": {
+        "legal": 47,
+        "ties": 17,
+        "work": 210464,
+        "assumptions": {
+          "white/movement_type_grant": 29594,
+          "black/split": 1324,
+          "black/engulf_release": 145
+        },
+        "result": "daf8ba97bd3f832d698e97a46930d44a9fb9f8406bb414f7aa5dafad22b76cc1",
+        "exact": "2ca3f02b5f2c1dd632ca990ee3e903e31d2846655f47a2520d8a3dcfaad627bb",
+        "lines": [
+          {
+            "score": -160.0,
+            "moves": [
+              "c3d4"
+            ]
+          },
+          {
+            "score": -200.0,
+            "moves": [
+              "c3d4",
+              "f2f3"
+            ]
+          },
+          {
+            "score": -110.0,
+            "moves": [
+              "g2g3",
+              "f2f3",
+              "d1f3"
+            ]
+          },
+          {
+            "score": -140.0,
+            "moves": [
+              "g2g3",
+              "c8e6",
+              "g3f2",
+              "e6d5"
+            ]
+          },
+          {
+            "score": -110.0,
+            "moves": [
+              "g2g3",
+              "f2f3",
+              "d1f3",
+              "d4c3",
+              "f3f5"
+            ]
+          }
+        ]
+      },
+      "slime27": {
+        "legal": 51,
+        "ties": 9,
+        "work": 145161,
+        "assumptions": {
+          "black/split": 388,
+          "black/engulf_release": 102
+        },
+        "result": "a5339fd5cd057414d83c18874dd19ca68180c95b6d72993be35f15549c39b549",
+        "exact": "0716e806fbfca4758182ffc56839884f15f4615a0a32976935ef6f8b78f7b3dd",
+        "lines": [
+          {
+            "score": 270.0,
+            "moves": [
+              "g4f3"
+            ]
+          },
+          {
+            "score": 240.0,
+            "moves": [
+              "g4f3",
+              "d5c6"
+            ]
+          },
+          {
+            "score": 270.0,
+            "moves": [
+              "c6a5",
+              "c4c5",
+              "d6c5"
+            ]
+          },
+          {
+            "score": 220.0,
+            "moves": [
+              "g4f3",
+              "g2f3",
+              "f6e4",
+              "d5c6"
+            ]
+          },
+          {
+            "score": 260.0,
+            "moves": [
+              "c5b6",
+              "d5c6",
+              "d6c6",
+              "c4-c5-b4",
+              "c6c3"
+            ]
+          }
+        ]
+      }
+    },
+    "queen": {
+      "cycle_white1": {
+        "depths": [
+          {
+            "contact": 310.0,
+            "engulf": 310.0,
+            "played": "e4e5"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 310.0,
+            "played": "e4e5"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 310.0,
+            "played": "e4e5"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 220.0,
+            "played": "e4e5"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 310.0,
+            "played": "e4e5"
+          }
+        ],
+        "work": 7334,
+        "output": "9ccc2d725c32223a90d9c4d4e9965101305457996eb33819b256d1a47b747d9a"
+      },
+      "cycle_white2": {
+        "depths": [
+          {
+            "contact": 220.0,
+            "engulf": 310.0,
+            "played": "@e4e5"
+          },
+          {
+            "contact": 220.0,
+            "engulf": 310.0,
+            "played": "@e4e5"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 310.0,
+            "played": "e4e5"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 220.0,
+            "played": "e4e5"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 220.0,
+            "played": "e4e5"
+          }
+        ],
+        "work": 11500,
+        "output": "11540f2496b4e2662045465085912c40796ef10f4f2593fe69e759fc9762f05c"
+      },
+      "cycle_black1": {
+        "depths": [
+          {
+            "contact": 310.0,
+            "engulf": 310.0,
+            "played": "e5e4"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 310.0,
+            "played": "e5e4"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 310.0,
+            "played": "e5e4"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 220.0,
+            "played": "e5e4"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 310.0,
+            "played": "e5e4"
+          }
+        ],
+        "work": 6835,
+        "output": "a82d028aa27ed44a80d4b999723e2667f584d1a12e59c0af792e544e4c547f7d"
+      },
+      "cycle_black2": {
+        "depths": [
+          {
+            "contact": 220.0,
+            "engulf": 310.0,
+            "played": "@e5e4"
+          },
+          {
+            "contact": 220.0,
+            "engulf": 310.0,
+            "played": "@e5e4"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 310.0,
+            "played": "e5e4"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 220.0,
+            "played": "e5e4"
+          },
+          {
+            "contact": 310.0,
+            "engulf": 220.0,
+            "played": "e5e4"
+          }
+        ],
+        "work": 11196,
+        "output": "6ae36c318b6e6f461512e8604a460123693a069388d13b229a50f1483deaabfd"
+      }
+    }
+  },
+  "regression": {
+    "inventory": 27,
+    "prior": 17,
+    "accepted": [
+      "bones24",
+      "cannon158",
+      "cannon34",
+      "escape_black",
+      "escape_white",
+      "gambit",
+      "grant27",
+      "grant_black",
+      "grant_white",
+      "italian",
+      "knight_black",
+      "knight_white",
+      "mortar119",
+      "promotion",
+      "quarterly100",
+      "queen_black",
+      "queen_white",
+      "race",
+      "slime27"
+    ],
+    "results": "32a70dc18c3063076819fa9b6c292e5658b0902c5b61f02269c9515a2261f134",
+    "playtests": {
+      "count": 327,
+      "results": "6a78443233461bafc07ef0a089c1e54a832f04e462176b435fbc61103d700f44"
+    }
+  },
+  "cpu": {
+    "handovers": [
+      {
+        "choices": [
+          "queen"
+        ],
+        "id": "spit_white.normal",
+        "owner": "black",
+        "withheld": false
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "spit_white.original",
+        "owner": "black",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "spit_white.cancel",
+        "owner": "black",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "spit_white.disable",
+        "owner": "black",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "spit_white.side",
+        "owner": "black",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "spit_white.brain",
+        "owner": "black",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "spit_white.seed",
+        "owner": "black",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "queen"
+        ],
+        "id": "forced_white.normal",
+        "owner": "black",
+        "withheld": false
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "forced_white.original",
+        "owner": "black",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "forced_white.cancel",
+        "owner": "black",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "forced_white.disable",
+        "owner": "black",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "forced_white.side",
+        "owner": "black",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "forced_white.brain",
+        "owner": "black",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "forced_white.seed",
+        "owner": "black",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "queen"
+        ],
+        "id": "spit_black.normal",
+        "owner": "white",
+        "withheld": false
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "spit_black.original",
+        "owner": "white",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "spit_black.cancel",
+        "owner": "white",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "spit_black.disable",
+        "owner": "white",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "spit_black.side",
+        "owner": "white",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "spit_black.brain",
+        "owner": "white",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "spit_black.seed",
+        "owner": "white",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "queen"
+        ],
+        "id": "forced_black.normal",
+        "owner": "white",
+        "withheld": false
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "forced_black.original",
+        "owner": "white",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "forced_black.cancel",
+        "owner": "white",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "forced_black.disable",
+        "owner": "white",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "forced_black.side",
+        "owner": "white",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "forced_black.brain",
+        "owner": "white",
+        "withheld": true
+      },
+      {
+        "choices": [
+          "rook"
+        ],
+        "id": "forced_black.seed",
+        "owner": "white",
+        "withheld": true
+      }
+    ],
+    "batches": [
+      {
+        "grant27.0": {
+          "move": "g2g3",
+          "us": 377064,
+          "work": 210464,
+          "choices": [],
+          "decision": "daf8ba97bd3f832d698e97a46930d44a9fb9f8406bb414f7aa5dafad22b76cc1"
+        },
+        "slime27.0": {
+          "move": "c5b6",
+          "us": 241013,
+          "work": 145161,
+          "choices": [],
+          "decision": "a5339fd5cd057414d83c18874dd19ca68180c95b6d72993be35f15549c39b549"
+        },
+        "release_white.0": {
+          "move": "a8b8=d3",
+          "us": 11373,
+          "work": 778,
+          "choices": [
+            {
+              "kind": "engulf_release",
+              "option": [
+                5,
+                3
+              ],
+              "owner": "white"
+            }
+          ],
+          "decision": "2da6ed5f37d36ca581a46c0afac03141795ad46bb6e7fb38d8b979880d67c08c"
+        },
+        "spit_white.0": {
+          "move": "@e2e3",
+          "us": 16004,
+          "work": 1170,
+          "choices": [],
+          "decision": "98c835c5f76751220af5d207cb75b92cf59b745ec7318840edd223222f1e5012"
+        },
+        "forced_white.0": {
+          "move": "a8b8=e1=queen",
+          "us": 14293,
+          "work": 1068,
+          "choices": [
+            {
+              "kind": "engulf_release",
+              "option": [
+                7,
+                4
+              ],
+              "owner": "white"
+            },
+            {
+              "kind": "promotion",
+              "option": "queen",
+              "owner": "black"
+            }
+          ],
+          "decision": "cc316df941bd3435f43b217a2eb846fdece8c4a521a69981f3b951a1990b3642"
+        },
+        "split_white.0": {
+          "move": "h4e4=d5=f4",
+          "us": 14284,
+          "work": 5676,
+          "choices": [
+            {
+              "kind": "split",
+              "option": [
+                3,
+                3
+              ],
+              "owner": "white"
+            },
+            {
+              "kind": "split",
+              "option": [
+                4,
+                5
+              ],
+              "owner": "white"
+            }
+          ],
+          "decision": "5b1ed78ae5091e9b5a7e15dd90ed802d6ad49010bc5f664de8eb48199e10e31f"
+        },
+        "release_black.0": {
+          "move": "a1a2=d6",
+          "us": 13259,
+          "work": 781,
+          "choices": [
+            {
+              "kind": "engulf_release",
+              "option": [
+                2,
+                3
+              ],
+              "owner": "black"
+            }
+          ],
+          "decision": "d2f2e9f163eaccf4560a11ce03600755e15842b7f2fda1dddfd5591d50e41748"
+        },
+        "spit_black.0": {
+          "move": "@e7d7",
+          "us": 11509,
+          "work": 4075,
+          "choices": [],
+          "decision": "d0112f3e01daa762366ac9824238a2f1b92a32b8bac28ad0343b8028e20d0526"
+        },
+        "forced_black.0": {
+          "move": "a1a2=e8=queen",
+          "us": 12274,
+          "work": 1068,
+          "choices": [
+            {
+              "kind": "engulf_release",
+              "option": [
+                0,
+                4
+              ],
+              "owner": "black"
+            },
+            {
+              "kind": "promotion",
+              "option": "queen",
+              "owner": "white"
+            }
+          ],
+          "decision": "019238b6a1b3aa8d56b67b64ba9b9565201a10de2f9b8d4f015db1c6e600322f"
+        },
+        "split_black.0": {
+          "move": "h5e5=f5=d4",
+          "us": 16693,
+          "work": 5987,
+          "choices": [
+            {
+              "kind": "split",
+              "option": [
+                3,
+                5
+              ],
+              "owner": "black"
+            },
+            {
+              "kind": "split",
+              "option": [
+                4,
+                3
+              ],
+              "owner": "black"
+            }
+          ],
+          "decision": "d1d0fc18c1b8517838666abed1bda91111ff0c8494bfcc8bbef38f4da6a078ae"
+        },
+        "slime27.1": {
+          "move": "c5b6",
+          "us": 224710,
+          "work": 145161,
+          "choices": [],
+          "decision": "a5339fd5cd057414d83c18874dd19ca68180c95b6d72993be35f15549c39b549"
+        },
+        "grant27.1": {
+          "move": "g2g3",
+          "us": 320774,
+          "work": 210464,
+          "choices": [],
+          "decision": "daf8ba97bd3f832d698e97a46930d44a9fb9f8406bb414f7aa5dafad22b76cc1"
+        },
+        "grant27.2": {
+          "move": "g2g3",
+          "us": 306558,
+          "work": 210464,
+          "choices": [],
+          "decision": "daf8ba97bd3f832d698e97a46930d44a9fb9f8406bb414f7aa5dafad22b76cc1"
+        },
+        "slime27.2": {
+          "move": "c5b6",
+          "us": 227940,
+          "work": 145161,
+          "choices": [],
+          "decision": "a5339fd5cd057414d83c18874dd19ca68180c95b6d72993be35f15549c39b549"
+        }
+      },
+      {
+        "grant27.0": {
+          "move": "g2g3",
+          "us": 334949,
+          "work": 210464,
+          "choices": [],
+          "decision": "daf8ba97bd3f832d698e97a46930d44a9fb9f8406bb414f7aa5dafad22b76cc1"
+        },
+        "slime27.0": {
+          "move": "c5b6",
+          "us": 251332,
+          "work": 145161,
+          "choices": [],
+          "decision": "a5339fd5cd057414d83c18874dd19ca68180c95b6d72993be35f15549c39b549"
+        },
+        "release_white.0": {
+          "move": "a8b8=d3",
+          "us": 15222,
+          "work": 778,
+          "choices": [
+            {
+              "kind": "engulf_release",
+              "option": [
+                5,
+                3
+              ],
+              "owner": "white"
+            }
+          ],
+          "decision": "2da6ed5f37d36ca581a46c0afac03141795ad46bb6e7fb38d8b979880d67c08c"
+        },
+        "spit_white.0": {
+          "move": "@e2e3",
+          "us": 14724,
+          "work": 1170,
+          "choices": [],
+          "decision": "98c835c5f76751220af5d207cb75b92cf59b745ec7318840edd223222f1e5012"
+        },
+        "forced_white.0": {
+          "move": "a8b8=e1=queen",
+          "us": 11891,
+          "work": 1068,
+          "choices": [
+            {
+              "kind": "engulf_release",
+              "option": [
+                7,
+                4
+              ],
+              "owner": "white"
+            },
+            {
+              "kind": "promotion",
+              "option": "queen",
+              "owner": "black"
+            }
+          ],
+          "decision": "cc316df941bd3435f43b217a2eb846fdece8c4a521a69981f3b951a1990b3642"
+        },
+        "split_white.0": {
+          "move": "h4e4=d5=f4",
+          "us": 16463,
+          "work": 5676,
+          "choices": [
+            {
+              "kind": "split",
+              "option": [
+                3,
+                3
+              ],
+              "owner": "white"
+            },
+            {
+              "kind": "split",
+              "option": [
+                4,
+                5
+              ],
+              "owner": "white"
+            }
+          ],
+          "decision": "5b1ed78ae5091e9b5a7e15dd90ed802d6ad49010bc5f664de8eb48199e10e31f"
+        },
+        "release_black.0": {
+          "move": "a1a2=d6",
+          "us": 12448,
+          "work": 781,
+          "choices": [
+            {
+              "kind": "engulf_release",
+              "option": [
+                2,
+                3
+              ],
+              "owner": "black"
+            }
+          ],
+          "decision": "d2f2e9f163eaccf4560a11ce03600755e15842b7f2fda1dddfd5591d50e41748"
+        },
+        "spit_black.0": {
+          "move": "@e7d7",
+          "us": 12399,
+          "work": 4075,
+          "choices": [],
+          "decision": "d0112f3e01daa762366ac9824238a2f1b92a32b8bac28ad0343b8028e20d0526"
+        },
+        "forced_black.0": {
+          "move": "a1a2=e8=queen",
+          "us": 13244,
+          "work": 1068,
+          "choices": [
+            {
+              "kind": "engulf_release",
+              "option": [
+                0,
+                4
+              ],
+              "owner": "black"
+            },
+            {
+              "kind": "promotion",
+              "option": "queen",
+              "owner": "white"
+            }
+          ],
+          "decision": "019238b6a1b3aa8d56b67b64ba9b9565201a10de2f9b8d4f015db1c6e600322f"
+        },
+        "split_black.0": {
+          "move": "h5e5=f5=d4",
+          "us": 12218,
+          "work": 5987,
+          "choices": [
+            {
+              "kind": "split",
+              "option": [
+                3,
+                5
+              ],
+              "owner": "black"
+            },
+            {
+              "kind": "split",
+              "option": [
+                4,
+                3
+              ],
+              "owner": "black"
+            }
+          ],
+          "decision": "d1d0fc18c1b8517838666abed1bda91111ff0c8494bfcc8bbef38f4da6a078ae"
+        },
+        "slime27.1": {
+          "move": "c5b6",
+          "us": 225565,
+          "work": 145161,
+          "choices": [],
+          "decision": "a5339fd5cd057414d83c18874dd19ca68180c95b6d72993be35f15549c39b549"
+        },
+        "grant27.1": {
+          "move": "g2g3",
+          "us": 574578,
+          "work": 210464,
+          "choices": [],
+          "decision": "daf8ba97bd3f832d698e97a46930d44a9fb9f8406bb414f7aa5dafad22b76cc1"
+        },
+        "grant27.2": {
+          "move": "g2g3",
+          "us": 589219,
+          "work": 210464,
+          "choices": [],
+          "decision": "daf8ba97bd3f832d698e97a46930d44a9fb9f8406bb414f7aa5dafad22b76cc1"
+        },
+        "slime27.2": {
+          "move": "c5b6",
+          "us": 251226,
+          "work": 145161,
+          "choices": [],
+          "decision": "a5339fd5cd057414d83c18874dd19ca68180c95b6d72993be35f15549c39b549"
+        }
+      }
+    ],
+    "survival": {
+      "grant27": {
+        "roots": 47,
+        "safe": 47,
+        "proof": "2c6df46edf29b7f675042fdb4d5ec4a3f1c7c4216b059c84025be19dc6ebfac8"
+      },
+      "slime27": {
+        "roots": 51,
+        "safe": 51,
+        "proof": "e606d1034f3a04e619f0dba9490dce8e9f7d2fcf6876e90e2699b215379aeac3"
+      }
+    }
+  },
+  "sources": {
+    "tools/run_dupre_native_slime.py": "f87a3f9dd6805fd1ec50579fadc588fb0af07dfdcbe7b0e1ef5199275c7f4d80",
+    "tools/dupre_native_slime.py": "ebae98e39b7bc604b776665ebee625ecd4179bf5e17f492d8c8463be06d330fe",
+    "tools/run_dupre_native_promotion.py": "044af86d190e1567e0da45ac05af9db84a20424f14bbbfddf768f4c87bc661f3",
+    "tools/run_dupre_native_settlement.py": "7fb72d24887c40be3dd4c3a7507cab1dc2c851b90e04f6b1476281661c04e89e",
+    "tools/run_dupre_native_search.py": "97cd6560b739e0f920883c4e1ae5dbf50b28ac493e9b54f274181df945f2ea55",
+    "tools/dupre_native_depth.py": "e5c7b007a4d998a9cf052d472caacfbca1ac778d9161344f34e7ebd58d11720d",
+    "tools/dupre_native_coverage.py": "7bc8ed141947d23e449d4008061c515c1816c88e3dabac31bdf899765e73ec7d",
+    "tools/dupre_native_controls.py": "6197bb9fef33b7c5a866ff28fb411b12f38566158a0abeaa2a8e17eb741540b5",
+    "scripts/core/pure/slime_core_rules.gd": "3e608dbb076f346171da3e76ffe10162b3268eed5d03dde4c0ee0660590d781a",
+    "scripts/core/pure/classic_chess_core.gd": "559baa87804e84eb0a6effce4d6f04cd9c201c71cee4fe7e1de8e954a7687f0c",
+    "scripts/ai/slime_ai_policy.gd": "dd2b5bc1a8d6505f36823393f00209112204bbc34915df3450d4d3c20f7ff4f9",
+    "scripts/ai/slime_split_policy.gd": "2e08f09b844608618ab9e3c7f6d40fcacbd43663bcef80ad3b8364a8ad125750",
+    "scripts/ai/dupre_classic_core_backend.gd": "20313137cb4e843e5e1e3575fe8eec6d221f1c87f7e975567c853d96f13a861e",
+    "tools/dupre_native/rules.gd": "2c3efe18256835a4a2d9ca278baf64e37fbc075ddd5cc1f6721c5f9eb1125ec0",
+    "tools/dupre_native/judgment_oracle.gd": "23c0d964dc8a7ef729a297409fb55d3e34c24e647f36af7a9cd39ac7ecab0366",
+    "tools/dupre_native/worker/cpu.gd": "8f2488c5ba10f597953c9415fc1c4aa81e722662944e8e232d3f5bb12575b593",
+    "tools/dupre_native/worker/player.gd": "eadf8ea4976569e0fc94952310a624dad2a7ac87cb841f8986ce96aca65b8a85",
+    "tools/dupre_native/worker/ticket.gd": "ff9c54d3c16e4efdb8c31c62d12514dc02f4babc9d0b929b542cf2a941984c2e",
+    "tools/dupre_native/opening/promotion.patch": "0ee3a17ee14cbfd2ea5811322cc1229a66de87ba48bc657a5c883d4ef549231f",
+    "tools/dupre_native/opening/worker.json": "4a5c4b966cd4f1f6d0f215cafcedea448355d119cc3e9c10b82580169a08a74f",
+    "tools/dupre_native/quarterly/checks.json": "ca410eb82040b6834d456669a84bb0747d223fe16cc5a3ee7925ed0b7bd7f0c6",
+    "tools/dupre_native/depth/oracle.gd": "6c350c22d5eed1a1a3f6eefb67d25ddd1dadd155d1503df1360db7193909273b",
+    "tools/dupre_native/depth/proof.gd": "091a4cfff561ea258b83f4be2558b24afcb23e489474b7c97fa5933b09e1a793",
+    "tools/dupre_native/slime/cpu.gd": "75fd7d1057c3c5265032f28457934500a3f9438c2aa434833db15503997ac1af",
+    "tools/dupre_native/slime/handover.gd": "95ae8a127b06ed120529b415a8b52b7bb138f5127ea4bc22f04bac9f6ac35fbd",
+    "tools/dupre_native/slime/judgment.gd": "c103e03275da74888e4712d17df10aea5a37e0a2e1ffb8185a03d58bdc17524e",
+    "tools/dupre_native/slime/oracle.gd": "f9121ef71429e4ab317543eb7dbc7a62212520099a9355066a526a543f5dfd5a",
+    "tools/dupre_native/slime/player.gd": "ba68fae5d47f06d64e98b7163db2e86385c5964733d0660db245c6f97d258a16",
+    "tools/dupre_native/slime/slime.patch": "c07bd5760e501d07f071516fc6e96218e8a8bcbb7e559dc73c5fc9d545ea89ce"
+  }
+}

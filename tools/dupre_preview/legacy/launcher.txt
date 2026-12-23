@@ -1,0 +1,10 @@
+#!/bin/zsh
+# Development-only sandbox, using the same local Godot as the verified player.
+set -eu
+cd "${0:A:h}"
+engine="${GODOT:-$PWD/../Godot 4.5.2.app/Contents/MacOS/Godot}"
+if [[ ! -x "$engine" ]]; then
+    echo "Set GODOT to the Godot 4.5.2 executable or run tools/dupre_preview/preview.tscn from the editor."
+    exit 1
+fi
+exec "$engine" --path "$PWD" res://tools/dupre_preview/preview.tscn

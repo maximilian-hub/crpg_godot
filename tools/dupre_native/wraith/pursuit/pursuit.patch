@@ -1,0 +1,631 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -113,12 +113,17 @@
+     Prompt kind() const { return priority == Priority::split ? Prompt::split : Prompt::raise_dead; }
+ };
+ 
++// Resume after the primary action, end-of-turn pursuits or turn-entry impacts.
++enum class Phase : Byte { primary, pursuit, entry };
++
+ struct Choice {
+     Prompt kind{};
+     Id caller{}, primary{}, recipient{};
+     Side owner{}, actor{};
+     std::uint32_t sequence{};
+-    bool switched{}, promoted{};
++    Phase phase{};
++    bool promoted{};
++    bool switched() const { return phase == Phase::entry; }
+     Square event = absent;
+     Byte remaining = 1;
+     Square previous = absent;
+--- a/resolve.hpp
++++ b/resolve.hpp
+@@ -5,10 +5,10 @@
+ 
+ namespace dupre {
+ // Every branch shares the same immutable ID table. Preallocate pairs of
+-// piece/entity names once per request, selected by the board's own counter.
++// piece/entity names plus an effect pool for Wraith boards only.
+ struct IdSupply {
+     std::uint32_t first;
+-    Id base, pairs;
++    Id base, pairs, effects;
+ };
+ 
+ struct Command {
+--- a/codec.cpp
++++ b/codec.cpp
+@@ -285,8 +285,8 @@
+     require(p && p->side == ch.owner, "wrong prompt owner");
+     // Only the detailed replay driver imports interrupted states. Require a
+     // completed move with a surviving primary and the full turn-entry context.
+-    ch.switched = ch.actor != b.actor;
+-    if (ch.switched) {
++    if (ch.actor != b.actor) ch.phase = Phase::entry;
++    if (ch.switched()) {
+         context.fields(6);
+         ch.primary = s.lookup(context["primary_piece_id"].text());
+         const auto *source = b.find(ch.primary);
+@@ -299,14 +299,14 @@
+     const auto options = v["options"];
+     if (split || kind == "engulf_release") {
+         require(p->type == Type::slime && p->at == ch.event && p->hp && ch.sequence &&
+-                (ch.switched || ch.sequence == b.sequence) && v["action_type"].text() == kind &&
++                (ch.switched() || ch.sequence == b.sequence) && v["action_type"].text() == kind &&
+                 !context["wraith_bonus_used"].flag(), "invalid Slime prompt");
+         if (cJSON_GetObjectItemCaseSensitive(context.ptr, "primary_piece_id")) {
+             ch.primary = s.lookup(context["primary_piece_id"].text());
+             const auto *source = b.find(ch.primary);
+             require(source && source->side == ch.actor, "invalid Slime primary");
+         }
+-        if (!ch.switched) context.fields(ch.primary ? 3 : 2);
++        if (!ch.switched()) context.fields(ch.primary ? 3 : 2);
+         ch.kind = split ? Prompt::split : Prompt::release;
+         ch.count = vacancies(b,p->at,ch.targets);
+         require(ch.count && options.size() == ch.count, "invalid Slime option count");
+@@ -362,7 +362,7 @@
+     } else {
+         // Spike Burst has an action owner but no primary move in the core context.
+         const bool spike = !cJSON_GetObjectItemCaseSensitive(context.ptr, "primary_piece_id");
+-        if (!ch.switched) context.fields(spike ? 2 : 3);
++        if (!ch.switched()) context.fields(spike ? 2 : 3);
+         const Piece *actor = nullptr;
+         if (spike) {
+             for (int i = 0; i < b.count; ++i) {
+@@ -436,7 +436,7 @@
+     b.passes = d["passes"].number(0, 6);
+     b.sequence = d["sequence"].number();
+     read_choice(s, d["choice"], d["context"]);
+-    if (b.choice.switched) return read_interrupted_queue(s, d["queue"]);
++    if (b.choice.switched()) return read_interrupted_queue(s, d["queue"]);
+     require(d["queue"].size() <= 1, "unsupported queue");
+     if (d["queue"].size()) {
+         auto &ch = b.choice;
+@@ -573,13 +573,17 @@
+ }
+ 
+ IdSupply reserve_ids(Snapshot &s, Id pairs) {
+-    require(s.names.size() + 2 * pairs <= std::numeric_limits<Id>::max(), "ID range too large");
+-    const IdSupply ids{s.board.next_id, static_cast<Id>(s.names.size()), pairs};
++    const bool effects = s.board.pursuit.present();
++    require(s.names.size() + (effects ? 3 : 2) * pairs <= std::numeric_limits<Id>::max(), "ID range too large");
++    const IdSupply ids{s.board.next_id, static_cast<Id>(s.names.size()), pairs,
++                       static_cast<Id>(effects ? s.names.size() + 2*pairs : 0)};
+     for (int i = 0; i < pairs; ++i) {
+         const std::string suffix = std::to_string(ids.first + i);
+         require(s.intern("piece_" + suffix) == ids.base + 2*i &&
+                 s.intern("entity_" + suffix) == ids.base + 2*i + 1, "generated ID collides");
+     }
++    if (effects) for (int i = 0; i < pairs; ++i)
++        require(s.intern("effect_" + std::to_string(ids.first + i)) == ids.effects + i, "effect ID collides");
+     return ids;
+ }
+ 
+@@ -651,9 +655,9 @@
+     } else {
+         if (ch.primary) cJSON_AddItemToObject(context, "primary_piece_id", str(s.names.at(ch.primary)));
+         if (!ch.promoted) cJSON_AddBoolToObject(context, "wraith_bonus_used", false);
+-        if (ch.switched) {
+-            cJSON_AddBoolToObject(context, "completion_interrupted", true);
+-            cJSON_AddBoolToObject(context, "turn_switched", true);
++        if (ch.phase != Phase::primary) {
++            if (!s.board.passes) cJSON_AddBoolToObject(context, "completion_interrupted", true);
++            if (ch.switched()) cJSON_AddBoolToObject(context, "turn_switched", true);
+             cJSON_AddBoolToObject(context, "wraith_phase_resolved", true);
+         }
+         for (int i = 0; i < ch.count; ++i) append(options, coordinate(ch.targets[i]));
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -2,6 +2,7 @@
+ #include <algorithm>
+ #include <cstdlib>
+ #include <stdexcept>
++#include <utility>
+ 
+ namespace dupre {
+ namespace {
+@@ -26,17 +27,71 @@
+     return std::find(ch.targets.begin(), ch.targets.begin() + ch.count, cmd.target) != ch.targets.begin() + ch.count;
+ }
+ 
++// Search just the marked squares, backwards from the target. Each edge
++// entering a mark saves one activation, never a step. Resolve equal tails
++// in board coordinate order, regardless of who created the marks or when.
++int distance(Square a, Square b) {
++    return std::max(std::abs(row(a)-row(b)), std::abs(col(a)-col(b)));
++}
++
++Square next_square(const Pursuit &p, Square from, Square target) {
++    using Cost = std::pair<int,int>;
++    const int direct = distance(from,target);
++    Square waypoint = target;
++    if (direct > 1) {
++        std::array<Cost,64> tail;
++        std::array<Square,64> pending;
++        int n = 0;
++        for (Square s = 0; s < 64; ++s) if (p.marks[s] && s != from && s != target) {
++            const int d = distance(s,target);
++            tail[s] = {d,d};
++            pending[n++] = s;
++        }
++        Cost best{direct,direct};
++        while (n) {
++            int i = 0;
++            for (int j = 1; j < n; ++j) {
++                const Square a = pending[i], c = pending[j];
++                if (tail[c] < tail[a] || (tail[c] == tail[a] && c < a)) i = j;
++            }
++            const Square mark = pending[i];
++            if (tail[mark] >= best) break;
++            pending[i] = pending[--n];
++            auto via = [&](Square s) {
++                const int steps = distance(s,mark);
++                return Cost{steps - 1 + tail[mark].first, steps + tail[mark].second};
++            };
++            const Cost candidate = via(from);
++            if (candidate < best) {
++                best = candidate;
++                waypoint = mark;
++            }
++            for (int j = 0; j < n; ++j) {
++                const Square s = pending[j];
++                tail[s] = std::min(tail[s],via(s));
++            }
++        }
++    }
++    auto step = [](int a, int b) { return a + (a < b) - (a > b); };
++    return square(step(row(from),row(waypoint)), step(col(from),col(waypoint)));
++}
++
+ struct Resolver {
+     Board &b;
+     const IdSupply &ids;
+     Events *events;
+     Side action_owner{}; // unchanged by a turn-entry impact
+ 
+-    Id allocate(bool entity = false) {
++    enum class Identity { piece, entity, effect };
++    Id allocate(Identity kind = Identity::piece) {
+         const auto offset = b.next_id - ids.first;
+         if (offset >= ids.pairs || b.next_id >= 0x7fffffff) throw Unsupported{};
+         ++b.next_id;
+-        return static_cast<Id>(ids.base + 2 * offset + entity);
++        if (kind == Identity::effect) {
++            if (!ids.effects) throw Unsupported{};
++            return static_cast<Id>(ids.effects + offset);
++        }
++        return static_cast<Id>(ids.base + 2 * offset + (kind == Identity::entity));
+     }
+ 
+     Piece &piece(Square sq) {
+@@ -147,7 +202,9 @@
+                 {"from", Point{a.from}}, {"to", Point{a.to}}, {"snapshot", cargo.piece}});
+             event("engulf_timer_changed", {{"piece_id", Name{a.id}}, {"turns", 2}});
+         }
+-        schedule(piece(a.to));
++        contact(a.id,a.to);
++        if (b.at(a.to)) schedule(piece(a.to));
++        else if (events) event(b.cooldowns_disabled ? "cooldown_ready" : "cooldown_scheduled", {{"piece_id", Name{a.id}}});
+     }
+ 
+     // Reinsert the original piece at the end of core order. It keeps
+@@ -167,6 +224,8 @@
+     }
+ 
+     void after_release(Square to, Id primary) {
++        contact(piece(to).id,to);
++        if (!b.at(to)) return;
+         const Piece &p = piece(to);
+         if (!last_rank(p)) return;
+         if (p.type == Type::bone || p.type == Type::slime_pawn) destroy(to);
+@@ -218,14 +277,140 @@
+         }
+     }
+ 
++    void mark(Side owner, Square at, Id entity = 0) {
++        auto &p = b.pursuit;
++        if (!p.source(owner)) return;
++        const bool refresh = p.marks[at] != 0;
++        if (!refresh) p.marks[at] = allocate(Identity::effect);
++        const auto mask = std::uint64_t{1} << at;
++        if (owner == Side::black) p.black_marks |= mask;
++        else p.black_marks &= ~mask;
++        if (events) event(refresh ? "tile_effect_refreshed" : "tile_effect_added",
++            {{"effect_id", Name{p.marks[at]}}, {"type_id", "cursed_mark"}, {"coordinate", Point{at}},
++             {"owner_color", owner}, {"source_piece_id", Name{p.source(owner)}},
++             {"spawn_reason", entity ? "wraith_projectile_capture" : "allied_capture"}, {"entity_id", Name{entity}}});
++    }
++
++    Side mark_owner(Square at) const {
++        return (b.pursuit.black_marks >> at) & 1 ? Side::black : Side::white;
++    }
++
++    bool consume(Square at) {
++        auto &p = b.pursuit;
++        if (!p.marks[at]) return false;
++        if (events) event("tile_effect_removed", {{"effect_id", Name{p.marks[at]}}, {"type_id", "cursed_mark"},
++            {"coordinate", Point{at}}, {"source_piece_id", Name{p.source(mark_owner(at))}}});
++        p.marks[at] = 0;
++        p.black_marks &= ~(std::uint64_t{1} << at);
++        return true;
++    }
++
++    void dismiss(int index, const char *reason) {
++        auto &p = b.pursuit;
++        if (events) event("autonomous_entity_removed", {{"entity_id", Name{p.shots[index].id}}, {"reason", reason}});
++        --p.count;
++        for (int i = index; i < p.count; ++i) p.shots[i] = p.shots[i+1];
++        p.shots[p.count] = {};
++    }
++
++    void lost(const Piece &victim) {
++        auto &p = b.pursuit;
++        if (victim.type == Type::wraith) {
++            // IDs are interned in input order, then allocated monotonically.
++            // Source death emits removals in that order, not square order.
++            std::array<Square,64> removed;
++            int n = 0;
++            for (Square s = 0; s < 64; ++s)
++                if (p.marks[s] && mark_owner(s) == victim.side) removed[n++] = s;
++            if (events) std::sort(removed.begin(),removed.begin()+n,
++                [&](Square a, Square c) { return p.marks[a] < p.marks[c]; });
++            for (int i = 0; i < n; ++i) consume(removed[i]);
++            p.sources[static_cast<int>(victim.side)] = 0;
++        }
++        const Id held = victim.type == Type::slime ? b.cargo(victim.side).piece.id : 0;
++        for (int i = 0; i < p.count;) {
++            const auto &w = p.shots[i];
++            if (victim.type == Type::wraith && w.owner == victim.side) dismiss(i,"source_destroyed");
++            else if (w.target == victim.id || w.target == held) dismiss(i,"target_destroyed");
++            else ++i;
++        }
++    }
++
++    std::uint32_t next_due() const {
++        if (b.turn > 0x7ffffffc) throw Unsupported{};
++        return b.turn + 3;
++    }
++
++    void pursue(Action a) {
++        auto &p = b.pursuit;
++        int oldest = -1;
++        for (int i = 0; i < p.count; ++i) if (p.shots[i].owner == a.side) {
++            if (oldest >= 0) {
++                dismiss(oldest,"replaced");
++                break;
++            }
++            oldest = i;
++        }
++        if (p.count == p.shots.size()) throw Unsupported{};
++        auto &w = p.shots[p.count++];
++        w = {next_due(), allocate(Identity::entity), piece(a.to).id, a.from, a.side, b.mortar_count};
++        if (events) event("autonomous_entity_added", {{"entity_id", Name{w.id}}, {"type_id", "wraith"},
++            {"coordinate", Point{w.at}}, {"owner_color", w.owner}, {"source_piece_id", Name{a.id}},
++            {"target_piece_id", Name{w.target}}, {"next_move_turn", w.due}});
++    }
++
++    void hit(int index) {
++        // A lethal hit removes the pursuit (and possibly others) inside
++        // destroy(). Keep a copy for attribution after array compaction.
++        const Wraith w = b.pursuit.shots[index];
++        damage(w.at,1);
++        if (b.at(w.at)) dismiss(index,"reached_target");
++        else mark(w.owner,w.at,w.id);
++    }
++
++    void contact(Id mover, Square at) {
++        const auto &p = b.pursuit;
++        for (int i = 0; i < p.count; ++i) if (p.shots[i].target == mover && p.shots[i].at == at) {
++            hit(i);
++            return; // unique target across the two armies
++        }
++    }
++
++    void advance_wraiths(Side owner) {
++        auto &p = b.pursuit;
++        for (int i = 0; i < p.count && !b.defeats;) {
++            auto &w = p.shots[i];
++            if (w.owner != owner || w.due > b.turn) { ++i; continue; }
++            const Piece *target = b.find(w.target);
++            if (!target) {
++                if (b.cargo(other(owner)).piece.id != w.target) throw Unsupported{};
++                ++i; // stored targets retain their original deadline
++                continue;
++            }
++            w.due = next_due();
++            for (;;) {
++                const Square from = w.at;
++                w.at = next_square(p,from,target->at);
++                if (events && from != w.at) event("autonomous_entity_moved",
++                    {{"entity_id", Name{w.id}}, {"from", Point{from}}, {"to", Point{w.at}}});
++                if (w.at == target->at) {
++                    hit(i);
++                    break; // next shot now occupies this index
++                }
++                if (!consume(w.at)) { ++i; break; }
++            }
++        }
++    }
++
+     void destroy(Square sq, bool announce = true) {
+         const Piece victim = piece(sq);
+         if (king(victim.type)) {
+             if (b.defeats == 2) throw Unsupported{};
+             b.defeated[b.defeats++] = victim.side;
+         }
+-        if (victim.type == Type::slime) b.cargo(victim.side) = {};
+         queue_raise(victim);
++        if (b.pursuit.present()) lost(victim);
++        if (victim.type == Type::slime) b.cargo(victim.side) = {};
+         remove(sq);
+         if (events && announce)
+             event("piece_destroyed", {{"piece_id", Name{victim.id}}, {"coordinate", Point{sq}}});
+@@ -256,6 +441,11 @@
+             move(a.from, a.via);
+             if (events) event("piece_moved", {{"piece_id", Name{a.id}}, {"from", Point{a.from}}, {"to", Point{a.via}}});
+             landed(a.id, a.from, a.via);
++            contact(a.id,a.via);
++            if (!b.at(a.via)) {
++                b.last = {a.id, mover.type, a.side, a.from, a.via};
++                return;
++            }
+             if (events) event("skitter_step_started", {{"piece_id", Name{a.id}}, {"from", Point{a.via}}, {"to", Point{a.to}}});
+             move(a.via, a.to);
+             if (events) event("piece_moved", {{"piece_id", Name{a.id}}, {"from", Point{a.via}}, {"to", Point{a.to}}});
+@@ -271,6 +461,7 @@
+                 {"king_from", Point{a.from}}, {"king_to", Point{a.to}}, {"rook_from", Point{start}}, {"rook_to", Point{end}}});
+             landed(rook, start, end);
+             landed(a.id, a.from, a.to);
++            contact(rook,end);
+         } else if (passant || (target && target->hp <= mover.power)) {
+             const Square captured = passant ? square(row(a.from), col(a.to)) : a.to;
+             const Id victim = piece(captured).id;
+@@ -282,6 +473,7 @@
+                 event("piece_destroyed", {{"piece_id", Name{victim}}, {"coordinate", Point{captured}}});
+             }
+             landed(a.id, a.from, a.to);
++            mark(a.side,captured);
+         } else if (target) {
+             damage(a.to, mover.power);
+         } else {
+@@ -289,6 +481,7 @@
+             if (events) event("piece_moved", {{"piece_id", Name{a.id}}, {"from", Point{a.from}}, {"to", Point{a.to}}});
+             landed(a.id, a.from, a.to);
+         }
++        if (b.pursuit.count && b.at(a.to) && b.at(a.to)->id == a.id) contact(a.id,a.to);
+         // The recorded target can be different from the final square.
+         b.last = {a.id, mover.type, a.side, a.from, a.to};
+         if (mover.type != Type::pawn && mover.type != Type::bone && mover.type != Type::slime_pawn) return;
+@@ -311,6 +504,8 @@
+         const Square at = pawn->at;
+         remove(at);
+         const auto &replacement = add(type, ch.owner, at);
++        for (int i = 0; i < b.pursuit.count; ++i)
++            if (b.pursuit.shots[i].target == ch.caller) b.pursuit.shots[i].target = replacement.id;
+         if (events) event("piece_promoted", {{"old_piece_id", Name{ch.caller}},
+             {"new_piece_id", Name{replacement.id}}, {"piece_type", type}, {"coordinate", Point{at}}});
+     }
+@@ -366,8 +561,20 @@
+         }
+     }
+ 
+-    void finish(Side actor, Id primary, bool resume, bool promoted) {
+-        bool switched = resume;
++    void finish(Side actor, Id primary, Phase phase, bool promoted) {
++        // A pursuit reaction pauses before the switch. A mortar reaction
++        // pauses after it. Both resume once the last answer has been given.
++        bool switched = phase == Phase::entry;
++        bool interrupted = phase != Phase::primary && !b.passes;
++        if (phase == Phase::primary && b.pursuit.count) {
++            advance_wraiths(actor);
++            if (battle()) return;
++            if (b.queued) {
++                prepare_reaction(primary,actor,Phase::pursuit,promoted);
++                if (b.choice.kind != Prompt::none) return;
++                interrupted = true;
++            }
++        }
+         for (;;) {
+             if (!switched) {
+                 switch_turn();
+@@ -375,19 +582,21 @@
+                 if (battle()) return;
+                 if (b.queued) {
+                     // Pass-entry reactions use a different action owner.
+-                    if (b.passes || resume) throw Unsupported{};
+-                    prepare_reaction(primary, actor, true, promoted);
++                    if (b.passes) throw Unsupported{};
++                    prepare_reaction(primary,actor,Phase::entry,promoted);
+                     if (b.choice.kind != Prompt::none) return;
+-                    resume = true;
++                    interrupted = true;
+                 }
+             }
+             // The core checks forced release once, before its pass loop.
+-            if (!b.passes) {
++            if (!b.passes || phase == Phase::pursuit) {
++                phase = Phase::primary;
+                 force_release();
+                 if (b.choice.kind != Prompt::none) return;
+             }
+             switched = false;
+             if (has_action(b)) break;
++            interrupted = false; // A forced pass replaces the action context.
+             ++b.passes;
+             if (events) event("turn_passed", {{"color", b.actor}, {"count", int(b.passes)}});
+             if (b.passes >= 6) {
+@@ -395,12 +604,26 @@
+                 if (events) event("battle_finished", {{"result", "draw"}});
+                 return;
+             }
++            if (b.pursuit.count) {
++                action_owner = b.actor;
++                advance_wraiths(b.actor);
++                if (battle()) return;
++                if (b.queued) {
++                    // A pass starts a new action context. Finish the prior
++                    // action now, then resume the passing side after its prompt.
++                    prepare_reaction(0,b.actor,Phase::pursuit,false);
++                    if (b.choice.kind != Prompt::none) {
++                        if (events) event("action_finished", {{"color", actor}});
++                        return;
++                    }
++                }
++            }
+         }
+         b.passes = 0;
+         if (events) event("action_finished", {{"color", actor}});
+         // Godot's interrupted completion emits a second finish notification
+         // when the queue drains. It does not advance the turn a second time.
+-        if (events && resume) event("action_finished", {{"color", actor}});
++        if (events && interrupted) event("action_finished", {{"color", actor}});
+     }
+ 
+     void summon(Side side, Square target, Byte sickness, Type type = Type::bone) {
+@@ -423,7 +646,7 @@
+             {"event_coordinate", Point{ch.event}}, {"sequence", ch.sequence}, {"resolved", resolved}});
+     }
+ 
+-    void prepare_reaction(Id primary, Side actor, bool switched, bool promoted) {
++    void prepare_reaction(Id primary, Side actor, Phase phase, bool promoted) {
+         // Godot leaves insertion order visible while promotion is pending.
+         // Order only when draining, including the tail visible at each prompt.
+         if (b.queued > 1) {
+@@ -449,7 +672,7 @@
+             ch.owner = p->side;
+             ch.primary = primary;
+             ch.actor = actor;
+-            ch.switched = switched;
++            ch.phase = phase;
+             ch.promoted = promoted;
+             if (split) {
+                 prepare_slime(ch);
+@@ -491,7 +714,7 @@
+         for (int i = 0; i < blast.count; ++i)
+             if (const Piece *hit = b.at(blast.data[i]); hit && hit->side != p.side) p.scheduled = 4;
+         Mortar &m = b.mortars[b.mortar_count++];
+-        m = {b.turn + 3, allocate(true), anchor, p.side};
++        m = {b.turn + 3, allocate(Identity::entity), anchor, p.side};
+         if (events) event("autonomous_entity_added", {{"entity_id", Name{m.id}}, {"type_id", "arc_mortar"},
+             {"coordinate", Point{m.anchor}}, {"owner_color", m.owner}, {"landing_turn", m.landing}});
+     }
+@@ -504,6 +727,8 @@
+                 b.mortars[retained++] = m;
+                 continue;
+             }
++            for (int j = 0; j < b.pursuit.count; ++j)
++                if (b.pursuit.shots[j].mortars_before > retained) --b.pursuit.shots[j].mortars_before;
+             const auto blast = area(m.anchor);
+             if (events) event("arc_mortar_impact", {{"entity_id", Name{m.id}}, {"affected_coordinates", blast}});
+             for (int j = 0; j < blast.count; ++j)
+@@ -515,7 +740,7 @@
+ 
+     void schedule(Piece &p) {
+         p.cooldown = 0;
+-        p.reset_pending = !b.cooldowns_disabled;
++        p.reset_pending = !b.cooldowns_disabled && p.type != Type::wraith;
+         if (events) event(p.reset_pending ? "cooldown_scheduled" : "cooldown_ready", {{"piece_id", Name{p.id}}});
+     }
+ 
+@@ -544,6 +769,7 @@
+             const Piece *victim = b.at(a.to);
+             event("ability_committed", {{"piece_id", Name{a.id}},
+                 {"ability_id", type == Type::slime ? (b.cargo(a.side).piece.id ? "spit_out" : "engulf") :
++                    type == Type::wraith ? "summon_wraith" :
+                     type == Type::quarterly ? "stakeholder_pandering" :
+                     cannon ? "arc_mortar" : (spike ? "spike_burst" : "summon_bone_pawn")},
+                 {"target", Point{a.to}}, {"target_piece_id", Name{victim ? victim->id : Id{}}}});
+@@ -568,7 +794,8 @@
+                 {"target_piece_id", Name{ch.recipient}}, {"options", GrantOptions{}}});
+             return;
+         }
+-        if (cannon) launch(piece(a.from), a.to);
++        if (type == Type::wraith) pursue(a);
++        else if (cannon) launch(piece(a.from), a.to);
+         else if (spike) damage(a.to, 1);
+         else summon(a.side, a.to, 0);
+         // A casualty may have shifted the caster to a different piece slot.
+@@ -576,9 +803,9 @@
+     }
+ 
+     void apply(const Command &cmd) {
+-        const bool resume = b.choice.switched;
++        const Phase phase = b.choice.phase;
+         const bool promoted = (cmd.answer == Prompt::promotion && !b.choice.released) || b.choice.promoted;
+-        const Side actor = resume ? b.choice.actor : b.actor;
++        const Side actor = b.choice.switched() ? b.choice.actor : b.actor;
+         action_owner = actor;
+         const Id primary = cmd.answer == Prompt::none ?
+             (cmd.action.kind == Kind::move ? cmd.action.id : Id{}) : b.choice.primary;
+@@ -596,8 +823,8 @@
+             else ability(cmd.action);
+         }
+         if (battle() || b.choice.kind != Prompt::none) return;
+-        if (b.queued) prepare_reaction(primary, actor, resume, promoted);
+-        if (b.choice.kind == Prompt::none) finish(actor,primary,resume,promoted);
++        if (b.queued) prepare_reaction(primary,actor,phase,promoted);
++        if (b.choice.kind == Prompt::none) finish(actor,primary,phase,promoted);
+     }
+ };
+ } // namespace
+@@ -606,11 +833,6 @@
+     if (events) events->clear();
+     Step out{parent};
+     if (!valid(parent, cmd)) return out;
+-    // Legal generation is available before pursuit and contact are implemented.
+-    if (parent.pursuit.present()) {
+-        out.status = Status::unsupported;
+-        return out;
+-    }
+     try {
+         Resolver{out.state, supply, events}.apply(cmd);
+         out.status = out.state.choice.kind == Prompt::none ? Status::completed : Status::pending;
+--- a/replay.cpp
++++ b/replay.cpp
+@@ -29,6 +29,21 @@
+ }
+ 
+ void indexes(const Board &b) {
++    const auto &p = b.pursuit;
++    for (Square at = 0; at < 64; ++at) {
++        const bool black = (p.black_marks >> at) & 1;
++        if (p.marks[at]) check(p.source(black ? Side::black : Side::white), "orphan mark");
++        else check(!black, "stale mark color");
++    }
++    for (int i = 0; i < p.count; ++i) {
++        const auto &w = p.shots[i];
++        const Piece *target = b.find(w.target);
++        if (!target) for (const auto &cargo : b.stored)
++            if (cargo.piece.id == w.target) target = &cargo.piece;
++        check(w.id && w.target && target && target->side != w.owner && b.find(p.source(w.owner)), "orphan pursuit");
++        check(w.mortars_before <= b.mortar_count && (!i || p.shots[i-1].mortars_before <= w.mortars_before),
++              "lost mortar order");
++    }
+     int occupied = 0;
+     for (Square sq = 0; sq < 64; ++sq) {
+         if (!b.cells[sq]) continue;
+@@ -46,7 +61,9 @@
+     wire::Snapshot s;
+     IdSupply ids;
+     const cJSON *reject_options = nullptr;
+-    explicit Replay(const cJSON *v, bool detailed) : s(wire::decode(v, detailed)), ids(wire::reserve_ids(s, 32)) {}
++    explicit Replay(const cJSON *v, bool detailed) : s(wire::decode(v, detailed)), ids(wire::reserve_ids(s, 32)) {
++        if (!detailed && s.board.pursuit.present()) s.include_order = true;
++    }
+ 
+     Document legal_list() const {
+         Actions actions;
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -279,8 +279,8 @@
+     const Choice &ch = b.choice;
+     const Piece &king_piece = *b.find(ch.caller);
+     const auto &cargo = b.cargo(ch.owner);
+-    const bool next = ch.switched ? b.actor == ch.owner : b.actor != ch.owner;
+-    const bool immediate = next && (!cargo.piece.id || cargo.turns > (ch.switched ? 0 : 1));
++    const bool next = ch.switched() ? b.actor == ch.owner : b.actor != ch.owner;
++    const bool immediate = next && (!cargo.piece.id || cargo.turns > (ch.switched() ? 0 : 1));
+     Placement previous;
+     Board view = b;
+     if (ch.previous != absent && b.at(ch.previous)) {
