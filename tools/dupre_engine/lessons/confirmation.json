@@ -1,0 +1,10 @@
+{
+  "phase": "3d.3m.2c",
+  "setup": "Freeze fit, practice and exact player before opening new decisions. Generate fresh positions through the same verified Classic three-piece solution and extended four-piece retrograde graphs. No guidance from searches, timing or previous first moves.",
+  "seed": 24122471,
+  "new": ["RN", "ab", "de", "bd", "cg"],
+  "familiar": ["RB", "aa", "ee"],
+  "families": "RN and RB mean rook against knight or bishop. Lowercase file pairs are the respective files of two moved, unpromoted pawns. Reserve adjacent ab and de and separated bd and cg as families absent from fitting. A capture on adjacent files goes to an exact three-piece solution. A promotion with four pieces remaining keeps full uncertainty. Confirm original families separately on previously unused geometries.",
+  "selection": "Use the same random stream for all strata in plan order. Within each family take 96 wins and 96 holds known under both bounds, alternating orientation. Exclude duplicate and earlier sampled roots under color reversal and all valid square symmetries. Retain at most the first 32 per stratum with no immediate win and at least one strictly inferior action. Keep all shortfalls. Reconstruct every candidate and its legal moves and answers through the Godot core.",
+  "review": "Report all four players, groups, unresolved decisions, work, proved mistakes and whether the action actually preserved or surrendered a win or hold. For the same exchange evaluator require equal first-six results and equal seventh values. Independently project all quiet moves and check the final order. Verify forecasts, legal options and proof claims. Count reversals of uncertain actions only as transitions into or out of uncertainty. Any newly spoiled proven win or hold blocks adoption. Never promote on the fit or on the absence of survey errors alone."
+}

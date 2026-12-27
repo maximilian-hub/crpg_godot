@@ -1,0 +1,8 @@
+{
+  "phase": "3d.3i.5e.1",
+  "question": "If Dupré allowed a winning reply, was there another way to play?",
+  "selection": "Take every primary that allowed a direct loss according to the independent rules grader, plus each of the final eight pre-move positions of every completed decisive game. Include retained turns and every pending option. Preserve the entire schedule. Treat actual losses and forecast values separately.",
+  "test": "For direct exposures give the opponent two primary actions counting the suspect move. For actual finishes use the exact number of primaries remaining in the game. Attempt both a strategy for the winner and a defense for the loser. Also test the board immediately after the suspected mistake at one fewer primary. Use the actual game as an ordering hint only for the attacker. The defender acts independently. Never call failure to prove a win a successful defense. Every claim needs independent Godot replay through every opposing legal choice, including all prompts. Preserve inconclusive attempts.",
+  "limit": "Start each objective with 200000 rules transitions. If inconclusive try 2000000 on positions with at most five remaining primaries. Keep longer misses for targeted follow-up. Across late primary decisions, distinguish a loss forced already, a missed win, an avoidable loss by the played move and cases where more work is needed. Winning or defending for a given horizon makes no claim about a more distant result.",
+  "opportunity": "A played move that lets an opponent force the finish by the horizon, where a different route or answer avoids the result at that same horizon, is a candidate tactical miss. Test with independent opposition before changing Dupré."
+}

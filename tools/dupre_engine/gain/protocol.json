@@ -1,0 +1,18 @@
+{
+  "phase":"3d.3h.4a",
+  "scope":"Retrospective on the six positions with three timed attempts by the original live incumbent. The two independent lab runs already exist. State every exclusion. Keep the representative speed, the eight extra fixtures with one live run, M4 planning and human targets separate.",
+  "reference":"fbdf82a5000b19016d370e22f86e8b7be867160863bc701b6e2ca10ded7b464f",
+  "timing":"Use the original brain time including waits, versus the later CPU through commitment including handoff. Also show the historical outer timer and the later Think timer separately. For each board take the median of its three timed decisions. Aggregate each solved board once. Divide the sum of those medians by the corresponding sum for the new player. Publish each board ratio and geometric mean. Use both repeats. Preserve the slowest and every loss of useful quality. Do not pool the six boards with extra repetitions, book moves or corrections.",
+  "identity":"Match the original manifest, input board digests, move and route. Note public stream substitution, changed rules and response policy at the later gate. Never credit a fallback based on its historical status. Grade actual play under the objective.",
+  "objectives":{
+    "cannon158":"Survive the first two opposing decisions against every setup. After Qb8 independently require the only survival, Bc8. Show the newer proof of ultimate defeat separately.",
+    "race":"Original board only. Immediate terminal capture, unrelated to the corrected promotion exam.",
+    "win44":"Immediate terminal win.",
+    "quarterly100":"Survive through the mortar's impact against all opposing choices, even if later lost."
+  },
+  "separate":{
+    "cannon34":"The original timed move opened a new mortar lane. The lab did not predict the requested shot. Different unresolved fights. Record the lost pressure indicator explicitly. No common solve or upgrade inferred.",
+    "wraith42":"Keep the queen exchange ungraded in accordance with M4 v2. Show it separately including the original material difference. Survival alone cannot give a speed claim on this position."
+  },
+  "acceptance":"Compare common objective successes in all repetitions. Require no new missed wins or immediate losses. A gain of ten on this subset earns a narrow diagnostic result only. No general victory from two terminal captures and a defense, or from a choice made on different rules or at lower quality."
+}

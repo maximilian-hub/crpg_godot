@@ -1,0 +1,81 @@
+extends "res://tools/dupre_supplement.gd"
+## Capture the same initial turn a player gets from Reset. Compare the
+## untouched new model separately. A loaded historical position is different.
+
+
+func _snapshot(model: ChessBoardModel) -> Dictionary:
+	var info := model.get_live_authority_diagnostics()
+	_require(info.fallback_reason.is_empty() and model.is_settled(), "unsettled start")
+	var p := ChessPositionCodec.to_dictionary(model.capture_position())
+	p.erase("random_states")
+	return p
+
+
+func _readiness(p: Dictionary, moves: String) -> Dictionary:
+	var s := _decode(p)
+	var entries := []
+	var played := []
+	for token in moves.split(" ", false):
+		if s == null: return {}
+		var cooldown := -1
+		for unit in s.pieces:
+			if unit.color == s.current_turn and unit.is_king(): cooldown = unit.current_cooldown
+		var actions := []
+		for a in ClassicChessCore.legal_actions(s, s.current_turn):
+			actions.append(Desc.descriptor(a))
+		entries.append({"side":s.current_turn, "cooldown":cooldown, "legal":actions})
+		s = _transition(s, token, [], played)
+	if s == null: return {}
+	_require(s.random_states == _decode(p).random_states, "random turn")
+	return {"entries":entries, "moves":played, "position":_position(s)}
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var box = load(args[0]).instantiate()
+	root.add_child(box)
+	await process_frame
+	var original := _snapshot(box.model)
+	var requests: Array = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
+	var rows := []
+	for job in requests:
+		label = job.id
+		for side in ["white","black"]: box.next_armies[side] = StringName(job[side] + "_king")
+		box.reset()
+		await process_frame
+		var start := _snapshot(box.model)
+		var fresh := ChessBoardModel.new()
+		fresh.diagnostic_logging_enabled = false
+		fresh.white_starting_king = box.next_armies.white
+		fresh.black_starting_king = box.next_armies.black
+		root.add_child(fresh)
+		var battle := _snapshot(fresh)
+		fresh.free()
+		_require(box.history.entries.size() == 1 and box.history.cursor == 0, "reset history")
+		if label == "classic.classic": _require(battle == original, "launch differs from new board")
+		# Reuse each fixture's placeholder streams for the deterministic roster.
+		start.random_states = job.preset.random_states
+		# New models assign identities by square and resets by placement order.
+		# Return both, leaving all actual search and replay identifiers intact.
+		var row := {"id":label, "start":start, "fresh":battle}
+		for opening in ["d2d4","e2e4"]:
+			var s := _decode(start)
+			var after := _line(s, opening, [])
+			if after == null: break
+			_require(s.random_states == after.random_states, "opening consumed random state")
+			row[opening] = _position(after)
+		if job.has("quiet"):
+			row.old = _readiness(job.preset, job.quiet)
+			row.live = _readiness(start, job.quiet)
+		rows.append(row)
+	box.queue_free()
+	for tick in 6: await process_frame
+	if not errors.is_empty():
+		for message in errors: printerr("INVALID ",message)
+		quit(1)
+		return
+	var file := FileAccess.open(args[2], FileAccess.WRITE)
+	file.store_string(JSON.stringify(rows))
+	file.close()
+	print("SANDBOX STARTS ",rows.size())
+	quit(0)

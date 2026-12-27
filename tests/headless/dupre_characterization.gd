@@ -2130,10 +2130,8 @@ func _add_dupre(model: ChessBoardModel) -> ChessCpuPlayer:
 func _new_empty_model() -> ChessBoardModel:
 	var model := ChessBoardModel.new()
 	model.initialize_battle()
-	for row in model.board:
-		for piece in row:
-			if piece != null: model.unregister_piece(piece)
-	model.board.clear()
+	# The fixture discards both armies. Let the model free every piece it owns.
+	model.dispose_owned_state()
 	for _row in range(8): model.board.append([null, null, null, null, null, null, null, null])
 	model.last_move = {}
 	model.current_turn = "white"

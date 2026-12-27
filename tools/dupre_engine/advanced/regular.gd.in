@@ -1,0 +1,123 @@
+extends "<player>"
+## The installed player and regular campaign brain are the actual controllers.
+## Only this observer sees both. Neither controller receives the opponent's forecast.
+
+
+func _cpu(model: ChessBoardModel, side: String) -> ChessCpuPlayer:
+	if settings.players[side] != "regular": return super._cpu(model,side)
+	var cpu := ChessCpuPlayer.new()
+	cpu.model = model
+	root.add_child(cpu)
+	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL, side)
+	cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
+	var brain := cpu.brain as DupreAiBrain
+	_require(brain.candidate_limit==6 and brain.max_reply_leaves==4096 and brain.think_budget_msec==7000
+			and brain.max_book_moves==7 and brain.simulation_backend==DupreAiBrain.SimulationBackend.AUTO,
+			"unexpected regular settings")
+	if not settings.book[side]: brain.max_book_moves = 0
+	return cpu
+
+
+func _turn(item: Dictionary, cpu: ChessCpuPlayer, other: ChessCpuPlayer, start: ChessCoreState) -> Dictionary:
+	var board := cpu.model
+	var state := start
+	var turns := []
+	for player in [cpu,other]:
+		player.set_random_seed(int(item.context.seed))
+		var brain := player.brain as DupreAiBrain
+		var regular: bool = settings.players[player.controlled_color]=="regular"
+		if not _require(brain.think_budget_msec==7000 and brain.max_reply_leaves==(4096 if regular else -1),
+				"changed budget"): return {}
+	for i in int(item.length):
+		if board.battle_over: break
+		var actor := cpu if board.current_turn==cpu.controlled_color else other
+		var opponent := other if actor==cpu else cpu
+		var id: String = item.id+"."+str(i)
+		var row := {}
+		if settings.players[board.current_turn]=="regular":
+			row = await _regular(id,actor,opponent,state)
+		else:
+			row = await _submit(id,actor,opponent,state)
+		if row.is_empty(): return {}
+		turns.append(row)
+		if board.battle_over: break
+		var next := ClassicChessCore.import_position(board.capture_position())
+		if not _require(next.ok,"cannot resume game"): return {}
+		state = next.state
+	return {"id":item.id,"turns":turns}
+
+
+func _regular(id: String, cpu: ChessCpuPlayer, other: ChessCpuPlayer, start: ChessCoreState) -> Dictionary:
+	var board := cpu.model
+	var side := cpu.controlled_color
+	var before: Dictionary = cpu.brain.capture_debug_state().opening
+	var random_before := str(cpu.rng.state)
+	var submitted := []
+	var choices := []
+	var prompts := []
+	var times := []
+	var answers := []
+	var commit := func(action):
+		times.append(Time.get_ticks_usec())
+		submitted.append(action)
+	var collect := func(kind,option):
+		answers.append(Time.get_ticks_usec())
+		choices.append({"kind":kind,"option":_wire(option)})
+	var promotion := func(p,_options): prompts.append(p.color)
+	var grant := func(king,_target,_options): prompts.append(king.color)
+	var reaction := func(p,_kind,_options): prompts.append(p.color)
+	board.primary_action_committed.connect(commit)
+	board.authoritative_selection_committed.connect(collect)
+	board.promotion_selection_requested.connect(promotion)
+	board.movement_type_selection_requested.connect(grant)
+	board.reaction_selection_requested.connect(reaction)
+	var began := Time.get_ticks_usec()
+	var thought: ChessAiThought = await cpu.think()
+	var elapsed := Time.get_ticks_usec()-began
+	if not _require(thought!=null and thought.brain_id==&"dupre","no regular decision"): return {}
+	var action := ChessActionCodec.describe(ChessPrimaryAction.new(thought.action_kind,
+			board.board[thought.piece_coordinate.x][thought.piece_coordinate.y],thought.target,thought.path))
+	var profile := thought.search_profile
+	var enabled: bool = settings.book[side]
+	_require(not profile.has("native_preview"),"wrong regular controller")
+	# The regular book can return before _search_position creates a public
+	# snapshot. No search or simulation should be charged to that route.
+	if profile.opening_book_hit:
+		_require(profile.selected_status==&"book_fast_path" and profile.simulation_backend==&"book_fast_path"
+				and profile.work_units_started==0 and thought.analyzed_leaf_count==0,"invalid book selection")
+	else:
+		_require(profile.get("chance_policy")==&"public_sample_v1","missing public search")
+	_require(enabled or not profile.opening_book_hit,"unexpected opening advice")
+	var position := _position(start)
+	_require(position==ChessPositionCodec.to_dictionary(board.capture_position()),"changed root")
+	var accepted := await cpu.execute_thought()
+	for i in 12:
+		if not board.has_pending_reaction(): break
+		var prompt := board.get_pending_reaction()
+		var who := cpu if prompt.calling_piece.color==side else other
+		await who._resolve_manual_reactions()
+	await process_frame
+	board.primary_action_committed.disconnect(commit)
+	board.authoritative_selection_committed.disconnect(collect)
+	board.promotion_selection_requested.disconnect(promotion)
+	board.movement_type_selection_requested.disconnect(grant)
+	board.reaction_selection_requested.disconnect(reaction)
+	if not _require(accepted and board.is_settled() and submitted==[action] and not await cpu.execute_thought(),
+			"failed regular submission"): return {}
+	var line := []
+	var result := _transition(start,action,choices,line)
+	if result==null: return {}
+	var settled := ChessPositionCodec.to_dictionary(board.capture_position())
+	_require(_position(result)==settled,"regular command diverged from game")
+	_require(prompts==line[0].choices.map(func(c): return c.owner),"wrong prompt owner")
+	policies = []
+	_verify_answers(start,action,choices,action)
+	var info := {"pace":settings.pace,"book_enabled":enabled,"book_hit":profile.opening_book_hit,
+			"status":profile.selected_status,"fallback":profile.fallback_used,
+			"invalid":profile.invalid_root_candidates,"work":profile.work_units_started,
+			"backend":profile.simulation_backend,"leaves":thought.analyzed_leaf_count}
+	return {"id":id,"played":line[0],"engine":"regular","settled":settled,"public":position,
+			"selected":action,"details":info,"commit_us":times[0]-began,"think_us":elapsed,
+			"ticket_us":0,"submit_us":0,"answers_us":answers.map(func(t): return t-began),
+			"before":before,"after":cpu.brain.capture_debug_state().opening,"policies":policies,
+			"random_before":random_before,"random_after":str(cpu.rng.state)}

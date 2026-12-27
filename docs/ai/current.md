@@ -1,10 +1,10 @@
 # Current work • Challenge the live opponent
 
-[Roadmap](../../AI_ROADMAP.md) · [Results](decisions.md) · [Live behavior](../../AI_OPPONENTS_CURRENT_IMPLEMENTATION.txt) · 22 December 2026
+[Roadmap](../../AI_ROADMAP.md) · [Results](decisions.md) · [Live behavior](../../AI_OPPONENTS_CURRENT_IMPLEMENTATION.txt) · 26 December 2026
 
-**Active question** · When five plies finish early, can Dupré use the remaining time to find a better plan or defense?
+**Active question** · How does [Dupré Advanced](advanced-play.md) play against the regular game opponent from the [same opening turn as the sandbox](advanced.md#3d3n5d--start-on-the-same-turn-as-the-sandbox)? Separate the difference from changes in timing and color.
 
-**Continue with [3d.3f.1](#deeper-search).** The [seven-king preview](desktop-preview.md) is installed and verified. Keep it available at five plies while testing deeper limits in a separate build. No new recordings are needed. The [opening experiments](minor-mobility.md) remain offline.
+**Session two · [Dupré Advanced](session-2026-12-24.md#session-report--26-december-725-pm-central)** is installed and available for human testing on the development Mac. [Openings](openings.md) remains the earlier seven-ply comparison. The campaign still uses regular Dupré. The session report includes the local checkpoint for unfinished verification.
 
 **[Evidence policy](../../AI_ROADMAP.md#which-evidence-counts)** · New Android and laptop annotations are leads for independent review. The earlier Android collection stays archived. Use packed fixtures for development. Keep prospective games sealed. Wraith 42 measures immediate king safety only. The practical value of the trade remains open.
 
@@ -131,16 +131,155 @@ The [24-board comparison](danger.md) improved timed checks from 63/72 to 72/72. 
      - **3d.3e.3d.4 · Opt-in Wraith activation and play guide, complete.** Preserve the [release report](wraith-release.md), [evidence](../../tools/dupre_preview/wraith/checks.json), [tests](../../tools/test_dupre_wraith_release.py) and [recovery commands](desktop-preview.md#return-to-six-kings). The real launcher passed activation, rollback and reactivation. Preserve the two flagged moves, release ID, ownership and unlocked input. Track the ordinary sandbox's fast-exit audio warning separately.
      - **Emergency decisions.** Track how often a worker reply is missing, late or unsupported. Keep the [CPU reserve](wraith-worker.md#which-player-actually-chose-the-move) separate from native zero work and regular Dupré. Preserve the 11 missed immediate wins, the 13 losing choices and the four positions where the reserve outperforms native zero work. Test a bounded safety check separately before changing the reserve. Verify its setup and frame cost on crowded boards.
 6. <a id="deeper-search"></a>**3d.3f · Does extra depth change the outcome?** Test this first across the seven supported kings. Many five-ply searches finish well under seven seconds. The [longer queen bait](wraith-horizon.md) still defeats the worker. [Earlier plans](slime-planning.md) often survived a challenge at the shallower depth already. Preserve both kinds of case.
-   - **3d.3f.1 · Higher depth limits and five-ply equivalence, active offline.** Start with the exact [shared worker](wraith-wins.md) and its public inputs. Check the request limit, native line storage, extra terminal witness, IDs reserved for future pieces, score distances, recursion and cancellation before raising the experimental ceiling to seven. Preserve the installed five-ply build.
+   - **3d.3f.1 · Higher depth limits and five-ply equivalence, complete offline.** Keep the [proof](deeper.md), [measurements](../../tools/dupre_native/deeper/checks.json), [tests](../../tools/test_dupre_deeper.py) and late cancellation guard. Start with the exact [shared worker](wraith-wins.md) and its public inputs. Check the request limit, native line storage, extra terminal witness, IDs reserved for future pieces, score distances, recursion and cancellation before raising the experimental ceiling to seven. Preserve the installed five-ply build.
      1. Reproduce the existing five-ply decisions on the 22 reachable boards. Keep the five refusals, forced-pass exceptions, both bait colors and retained wins as controls. Freeze results before inspecting deeper choices.
      2. At a requested five plies require the enlarged build to match completed iterations, root scores and bounds, moves, choices, work and stop reasons under deterministic limits. Check invalid depth, interrupt before and during the next iteration, and verify that the last completed result survives.
      3. Prove six- and seven-ply lines on bounded controls with independent Godot replay and memory checks. Keep verified early wins and terminal witnesses separate from completed depth. Stop on divergence before timing.
-   - **3d.3f.2 · Seven-second comparison, pending equivalence.** Compare caps of five, six and seven on the same positions with play order rotated. Record completed depth, partial work, time to commit, cumulative waits, emergency moves and changed decisions. Test credible replies and fresh follow-ups. A slower decision needs a demonstrated benefit. Preserve the original [M4 protocol](../../tools/dupre_m4_protocol.json) and grade any deeper extension separately.
-   - **Decision after the comparison.** If an extra ply fixes a real failure but arrives too late, prioritize search efficiency. If the deeper completed search still fails, isolate evaluation or horizon errors. Minotaur remains the next coverage candidate for win44 and charge48. Leviathan and Rhetorician cover the missing middlegames. Keep regular CPU timing separate and give reproduced gameplay regressions priority.
+   - **3d.3f.2 · Seven-second comparison, complete offline.** Preserve the [report](deeper-timed.md), [batches](../../tools/dupre_native/deeper/timed/trials.json), [spoilers](../../tools/dupre_native/deeper/timed/resistance.json), [partial result](../../tools/dupre_native/deeper/timed/partial.json) and [tests](../../tools/test_dupre_deeper_timed.py). Compare caps of five, six and seven on the same positions with play order rotated. Record completed depth, partial work, time to commit, cumulative waits, emergency moves and changed decisions. Test credible replies and fresh follow-ups. A slower decision needs a demonstrated benefit. Preserve the original [M4 protocol](../../tools/dupre_m4_protocol.json) and grade any deeper extension separately.
+   - **3d.3f.3 · Buy useful depth, complete offline.** Preserve the [comparison](deeper-order.md), [timed results](../../tools/dupre_native/deeper/order/clock.json) and [tests](../../tools/test_dupre_deeper_order.py). The higher ceiling saved a king in both mirrors but 64% of reported work on the packed starts went into unfinished iterations. Keep these [acceptance checks](../../tools/dupre_native/deeper/order/protocol.json).
+     1. Measure the [sibling response](../../tools/dupre_native/deeper/order/siblings.patch) before sorting a new list. Add [principal variation search](../../tools/dupre_native/deeper/order/pv.patch) separately. Preserve exact scores and first actions. Replay changed interior lines. Keep retries and the expensive Wraith 42 result visible.
+     2. Rotate all three builds with the same seven-ply cap. Record time through commit, useful completed depth, recoveries and emergencies. Qualify a finalist against independent open-window roots, interruption boundaries, immediate safety and memory checks.
+     3. If the changes help only part of the panel, diagnose the most consequential regressions before combining them. Measure time allocation separately. A seventh ply that cannot finish should not cost the player seconds every turn.
+   - **3d.3f.3b · Recover the lost ply, complete offline.** Preserve the [comparison](deeper-tactics.md), [clock](../../tools/dupre_native/deeper/tactics/clock.json), [small interruption regression](../../tools/dupre_native/deeper/tactics/interrupts.json) and [tests](../../tools/test_dupre_search_trial.py). Diagnose the increased Wraith 42 cost by remaining depth. Test for an earlier tactical finish before attempting a known reply. Measure ordering preferences learned during a single search separately. Preserve the same output checks, the two mirrored rook traps, the 327 public development positions and the two emergency responses.
+   - **3d.3f.3c · Faster early comparisons and lower per-action cost, complete offline.** Preserve the [timing comparison](deeper-runtime.md) and [ten checks](../../tools/test_dupre_runtime.py). Delay narrow probes for the first three plies. Require the previously lost Black defense at work 206. Isolate [repeated costs](../../tools/dupre_native/deeper/runtime/screen.json), compare identical complete and interrupted traversals, then time through the live controller. Keep the public command checks.
+   - **3d.3f.3d.2 · [Repeated positions](deeper-table.md), complete offline.** Preserve the [clock](../../tools/dupre_native/deeper/table/clock.json) and [tests](../../tools/test_dupre_table.py). The [new census](deeper-repeats.md) found 16.8% potential reuse at seven. Test a small table for the same request, actor, horizon, distance and complete state. Keep root and direct reply accounting. Test exact and compatible cutoff scores including collisions, earlier choices and held wins. Stop if memory or clock cost outweighs the benefit.
+   - **3d.3f.4 · [Spend the clock](deeper-pace.md), complete offline.** Use the [pacing comparison](../../tools/dupre_native/deeper/pace/protocol.json). Measure the cost of unfinished iterations and the value of exact partial improvements. Test a soft stopping rule with the same seven-second ceiling. Protect long defenses and the time needed to commit on the board. Track median, tail and total campaign wait. Keep responsive play separate from the maximum-depth test.
+   - **3d.3f.4b · Challenge changes, complete offline.** Apply the [independent challenge protocol](../../tools/dupre_native/deeper/pace/resistance-protocol.json) even to changed replies. Include the same settled child in a common opposing search and keep evaluation reversals visible. Re-run the explicit Cannon and promotion spoilers.
+   - **3d.3f.5 · [Simplify the next build](engine.md), complete offline.** Give the native player [one editable source tree](../../tools/dupre_engine) before adding more mechanics. Use the archived experiments for comparison. Require identical compiled search and worker outputs and unchanged responses in a clean build.
+   - **3d.3f.6 · [Eliminate the two known reserve responses](engine.md), complete offline.** Follow the [reaction plan](../../tools/dupre_engine/passes/protocol.json). Distinguish a pause inside the pass loop from a normal turn-entry pause. Cover both sides, another forced pass, mixed responses, Slime release, another impact, completion events and rollback. Check the real controller after the fix.
+   - **Decision after the comparison.** If an extra ply fixes a real failure but arrives too late, prioritize search efficiency. If the deeper completed search still fails, isolate evaluation or horizon errors. Leviathan and Rhetorician cover the missing middlegames. Keep regular CPU timing separate and give reproduced gameplay regressions priority.
 
-### First hands-on test
+### Minotaur
 
-The [first seven games](first-preview-review.md) used variant pairings with the human as White. The next useful sample is a pair of natural Classic mirrors with colors swapped. Follow the [play guide](desktop-preview.md), no book, seven seconds maximum. Save one record with multiple flags. Separate human interruptions, regular moves and emergency actions from the test player's decisions. These sessions are development evidence. Keep them separate from the sealed tests and balanced 75% win-rate trial.
+Use the [3d.3g plan](../../tools/dupre_engine/minotaur/protocol.json) and [editable engine](../../tools/dupre_engine). Maximum is the strength reference and Balanced the candidate for routine campaign pacing. Keep Quick as a comparison. Treat their differences as unresolved unless a reply establishes an objective result.
+
+1. **3d.3g.1 · Charge, complete offline.** Compare both colors, wall stuns, friendly collisions, maximum versus current HP, movement and cooldowns.
+2. **3d.3g.2 · Retaliating Rage, complete offline.** Test automatic reactions, nested turns, manual choices, late damage, simultaneous defeats and rollback. Require full event and silent parity with the core.
+3. **3d.3g.3 · [Search and play](minotaur.md), complete offline.** Preserve the earlier roster, verify immediate wins independently, check good and dangerous Charges, play Charge 48 and Win 44 through the controller and exercise all fifteen new starting pairings.
+   - **3d.3g.3b · [Interruption safety](minotaur.md), complete offline.** Preserve the seven available escapes on both the native zero-work and controller deadline paths. Retain the paired cases where the stronger Minotaur wins by staying put.
+   - **3d.3g.3c · [Winning despite a reply](finish.md), complete offline.** Require a legal finish against every defense. Preserve the 11 proved cases, six false lines and interruption checks.
+4. **3d.3g.4 · [Desktop lab](lab.md), playable.** Preserve the exact signed build, happy and interrupted turns, two speeds, human handoff and a tested reconstruction. Keep both previous builds available.
+
+### Planning transfer
+
+1. **3d.3h.1 · [M4 with the lab worker](planning-return.md), complete offline.** All safety controls passed at both caps. Both available ideas were present at three. No additional M4 credit. Keep the original version and Wraith grading rule.
+   - **3d.3h.1b · [Cannon 34](planning-return.md#why-investigate-ties).** A different shot after an offered first move caught a knight and pawn. The player’s own line gave up a rook on a three-way tie. Retain all three continuations.
+   - **3d.3h.1c · [Strategy proofs](../../tools/dupre_engine/proofs/protocol.json).** Both six-action losses are forced. Recheck all 28 trees, adverse choices and damaged evidence when extending the solver.
+2. **3d.3h.2a–c · [Independent planning test](transfer.md), passed offline.** There were 30 successful setups in 31 proved opportunities, 26 passed a different defense. Nine showed a new forecast including distinct mixed-king tactics. All nine gains were at three actions. The two public games are correlated examples. Keep the untouched games for M7.
+   - **3d.3h.2d · [Longer win proofs](strategy.md), complete offline.** First decisions on the forced-win sample went from 99.3 to 9.1 seconds total. All 672 commitments on time. Retain for integration and keep the original late substitution as a regression.
+   - **3d.3h.2e · [Missing outcomes](transfer.md#3d3h2e--account-for-every-miss), complete.** Every other tested reply in four cases lost earlier. An emergency response surrendered a five-action win. The grant failure is actionable.
+3. **3d.3h.3 · [Previous-best move ordering](root-order.md), complete offline.** Use the four-iteration delay for the next combined test. It saved the a8 rook, gained four seven-ply completions in 72 at Maximum and cut that total wait by 13.3%. All 990 timed decisions cleared basic delivery and safety checks.
+4. **3d.3h.4 · Useful speed.** Preserve the [three shared outcomes from the original audit](useful-speed.md).
+   - **3d.3h.4b · [Wider panel](useful-speed.md), complete.** Five, Balanced and Maximum retained the tactical results against both references in all 33 trials each. Five took 299 ms on the three harder audit boards and 822 ms on the six later boards, summing per-position medians. Keep the seven coverage gaps explicit.
+   - **3d.3h.4c · [Disagreements](useful-speed.md), complete.** Save the rook or king HP by capturing the knight first. Preserve both queen recaptures after g3. Keep four-ply failures and six-ply instability visible. Test five against actual forcing plans before offering it as a speed option.
+5. **3d.3h.5 · [Quarterly Initiative](grants.md), complete offline.** The search solved 8/8 forced grants and 7/7 defenses, up from 5/8 and 6/7. The final-ply bound kept the scores from full grant search and recovered six plies on Fork 14. All 290 decisions arrived on time across both players. Keep the shared self-play error as a regression.
+6. **3d.3h.6 · [Combined search and controller](combined-search.md), complete offline.** All 31 plans and all 27 available extra challenges passed three times. All 1,332 submissions on time, 784 malformed moves rejected. Keep the performance tradeoff on Fork 14 visible. Adopt the combination for the next tests. Preserve the exact installed baseline.
+7. **3d.3i · Opening play.** Keep the one-family rule, tactical overrides and playable rollback. Continue expanding coverage by mechanics.
+   - **3d.3i.1 · [Screen the repertoire](repertoire.md), complete.** 1,768 direct recommendations, 64 ordered pairs, 109 renewed defenses in Classic. Avoid 525 misleading bounds at five plies.
+   - **3d.3i.2a–c · [Guard the choice](repertoire.md), complete offline.** Both paces took the shortcut on 171/197 first decisions. All 418 submissions on time. Keep the full-armies requirement, controller ownership checks and separate book-off control. No ordinary search-depth credit for shortcuts.
+   - **3d.3i.3a · [Play openings](repertoire.md), complete offline.** 608 moves, 584 reproduced searches. Seven different four-ply lines per king across seven seeds in Classic and Quarterly. One late submission, one quiet rook reversal. No direct losses.
+   - **3d.3i.3b · [Response time](repertoire.md), complete offline.** Reuse Wraith availability and stop at the first sufficient grant. All 693 decisions preserved. Reserve 300 ms for delivery. The 12 pairs agreed on move and depth. Take the ready answer even after a stall.
+   - **3d.3i.3c.1 · [Earlier human games](repertoire.md), complete offline.** 194 submissions on the first seven exports. The 55 paired choices differed on 18 boards. New replies already diverge at the first turn.
+   - **3d.3i.3c.2 · [Test resistance](repertoire.md), complete offline.** No deficit on the 49 first moves after renewed defense. All 17 lower scores on the first two turns occurred in positions reached only by retaining the old …Nc6.
+   - **3d.3i.3c.3 · [Challenge recovery](repertoire.md#fresh-defense-after-the-shortcut), complete.** Two distinct recoveries consistently lost ground after renewed defense. **3d.3i.3c.4** · Test requiring the proposal to share first at both five and six plies against disabling recovery. Preserve the clock and measure variety.
+   - **3d.3i.3d.1 · [Quiet reversal](repertoire.md), complete offline.** Tested all 38 leaders with fresh replies. Three alternatives for …Rh8 still tied. Test ordering that opens a bishop's path after the desktop pilot.
+   - **3d.3i.3d.2 · [Two ordering trials](development.md), complete offline.** Both replaced the rook reversal without weakening the score after fresh defense. Keep both for the wider comparison.
+   - **3d.3i.3d.3 · [Earlier decisions](development.md), complete offline.** All 802 originals reproduced. The rook and bishop preferences changed 23 and 91 of 692 distinct questions. No new immediate king loss. Recheck the 11 questions with different depths.
+   - **3d.3i.3d.4 · [Outside replies](development.md#3d3i3d4--let-the-other-player-answer), complete offline.** The bishop preference kept all 15 rook replacements level after renewed defense. It changed 76 other moves. Ten of these lost a pawn by the final estimate. Preserve both arms and test the bishop preference in actual sequences.
+
+   - **3d.3i.4 · [Desktop pilot](openings.md), complete.** The launcher, eight armies, 48-family book and both pace controls passed. All three timed manual probes reproduced at the actual limits.
+   - **3d.3i.5a.1–2 · [Paired games](full-games.md#3d3i5a2--established-comparison), complete.** First run stopped on a Raise Dead mismatch. The checked repeat covers all 24 games and 2,699 decisions. Seven finishes, 17 caps, nine active placement loops, six strict. Keep the clock caveats and the independent check of finishing tactics.
+
+   - **3d.3i.5b.1 · [Repeating positions](full-games.md#3d3i5b--what-a-player-remembers), complete offline.** Memory changed 247 of 310 repeated moves at the recorded budget, including 38 shallower choices. Of 18 distinct comparisons under fresh opposition, 14 finished level, three ahead and one behind.
+   - **3d.3i.5b.2 · [Full games with memory](full-games.md#3d3i5b2--a-full-game-on-each-side), checked.** Six exact cycles at the cap fell to one. The extra victory came after a Black pawn advance in Quarterly–Minotaur. Check the departure, the losing defense and the new Slime cycle separately.
+   - **3d.3i.5b.3 · [Decisions after departure](full-games.md#3d3i5b3--what-changed-where-memory-actually-intervened), checked.** Twelve changed moves among 32 uses. One lost depth, worth 10 units on a shared seven-ply review in Arakne–Wraith.
+   - **3d.3i.5b.4–4b · [Slime cycle](full-games.md#3d3i5b4--slimes-four-move-loop), checked.** Unique choices at seven, ties at eight, same selection at nine. Use this position for strategic evaluation in M6.
+   - **3d.3i.5b.5–5a · [Minotaur conversion](full-games.md#3d3i5b5a--the-win-is-forced), proved.** The earlier king move allows resistance through 104. Every one of the 49 White responses after the pawn push at 94 loses by 104. Keep the move as a conversion test.
+   - **3d.3i.5b.6–7 · [Preserve early search](full-games.md#3d3i5b7--count-actual-exits), checked.** Deferred ordering reduced six exact cycles to two with 299 reversals and eight wins in 24 games. All 2,683 decisions met the clock.
+   - **3d.3i.5b.8–8b · [Confirm ties after searching](full-games.md#3d3i5b8b--what-does-confirmation-cost), checked offline.** On repeated positions, 43 depth regressions and 12 cases of extra damage under the nine-ply schedule fell to zero. The first 17 distinct changes tied after 516 independent full evaluations. Check how often those changes help in play.
+
+   - **3d.3i.5c.1–2 · [Raise Dead](full-games.md#3d3i5c--which-square-gets-a-bone-pawn), checked offline.** The shared reaction repaired six constructed cases and kept the recorded rook rescue. All 42 pairs per color favor that shield against the strongest available placement at five, six and seven plies.
+   - **3d.3i.5c.3 · [Search effects](full-games.md#3d3i5c3--effect-on-the-move-before-the-answer), checked offline.** Six of 430 changed primary decisions, no new immediate defeat. Both reviewers prefer the new decision at 18. One mixed position is a pawn worse under the original review.
+
+   - **3d.3i.5c.4 · [New Necromancer games](full-games.md#3d3i5c4--four-new-games), checked.** All 53 responses matched. Against Classic an earlier unfinished game became a win at 98 after a change at 30. Retain the direct rook rescue test. Confirm interaction with Split.
+
+   - **3d.3i.5d.1 · [Wraith restarts](full-games.md#3d3i5d1--the-same-pursuit-or-any-pursuit), complete offline.** Narrow preference left 223 replacements, wider preference avoided all 223. Both kept every recorded depth. Fresh opposition left one worse result on the wider arm.
+   - **3d.3i.5d.2 · [Wraith games](full-games.md#3d3i5d2--count-impacts), checked.** Trying all replacements late improved hits from six to 17. Identical restarts alone fell to four hits. Include the broad preference in the integrated comparison. One ordinary Arakne loop persisted.
+
+   - **3d.3i.3d.5 · [Opening sequences](development.md#3d3i3d5--does-the-opening-actually-develop), checked.** Leave the broad ordering out. Repeated rook moves fell from nine to two but fewer minor pieces developed in 38 openings. Test the narrower preference at seven in **3d.3i.3d.6**.
+
+   - **3d.3i.3d.6–8b · [Opening development](development.md#3d3i3d8b--which-rule-goes-into-advanced), selected.** Confirm a developing move at the completed depth, including after a declined opening. Keep every accepted recommendation and ordinary match. The seven-ply tests reduced repeat rook moves from nine to one and increased minor development from 112 to 120 in 38 starts. Recheck in the combined player across all 64 pairings.
+
+   - **3d.3i.5e.1 · [Late defeats](full-games.md#3d3i5e--where-did-the-game-get-away), complete offline.** All seven positions before the last losing move were already forced. Verified a forced win on 50 of the final 56 positions.
+   - **3d.3i.5e.2 · [Earlier defenses](full-games.md#3d3i5e2--results), complete to the stated budget.** Two confirmed missed defenses. Both Quarterly mirrors have one earlier open position.
+   - **3d.3i.5e.3–4 · [Cannon versus Slime](full-games.md#3d3i5e3--a-king-blocked-by-its-own-pawns), checked locally.** Only Ka5 and an accurate response to Split preserve the defense. Both colors find it in the trial. Keep this as an end-to-end decision test.
+   - **3d.3i.5e.5d–e · [Defense in action](full-games.md#3d3i5e5d--defense-in-real-play), checked.** The escape worked in both colors at both paces. In four full games three were unchanged and one kept playing at 120 instead of losing at 107. All 17 responses agreed with the simulation.
+
+   - **3d.3i.5e.5a–c · [New Split contacts](full-games.md#3d3i5e5bc--a-retreat-a-block-or-a-capture), checked.** Fifteen of 42 changes prevented defeat within four. All four remaining losses were forced. A separate pair of missing captures could delay defeat with a block but still lost within four. Keep as a later test.
+
+### Beyond seven plies
+
+- **3d.3j.1 · [Capacity and correctness](extended-depth.md), complete offline.** A twenty-ply ceiling reproduced all 587 controls at seven. Keep the clock cuts, worker stack and 48 exhaustive roots.
+- **3d.3j.2 and 3d.3j.2b · [Useful depth](extended-depth.md), complete at equal work limits.** Eleven of 24 references reached deeper, none changed first move. Nineteen of 40 including composed endings reached ten. Both changed Wraith defenses lose on the fourteenth primary by proof. Neither changed pawn push showed a lasting gain through fourteen.
+- **3d.3j.3a–b · [Two-ply wins with a choice](extended-depth.md#3d3j3a--recognize-a-two-action-win), ready for integration.** Eight forced wins, 192 real actions. First commitment median fell from 53.17 to 5.59 ms with all submitted moves and choices preserved. Both Wraith targets followed the promoted piece.
+- **3d.3j.4a · [Time and depth](extended-depth.md#3d3j4a--completed-decisions-on-the-desktop), checked.** All 684 decisions replayed. At the higher ceiling Maximum reached ten on 22/57 and twenty on one constructed ending. Only one of six supported middlegames reached eight. Keep the seven-ply cap and repeat any sensitive comparisons with uninterrupted clocks.
+- **3d.3j.4b–d · [Fresh opposition and pacing](extended-depth.md#3d3j4b--what-did-the-extra-time-buy), checked.** No sustained gain among ten changed moves. Test the nine-ply ceiling with the forecast from seven at Maximum and five at Balanced. Both kept Kb6 and reached nine on 22/57 with fixed work. Recheck under both clocks in Advanced.
+
+- **3d.3j.5a–b · [A defense at nine](extended-depth.md#3d3j5b--the-defense-on-a-real-clock), checked.** Kb6 resisted through 99 on all six attempts with the higher ceiling. Balanced took 732–866 ms. Depth alone missed the Split defense. A different Quarterly line remains open.
+- **3d.3j.5c · [Play on](extended-depth.md#3d3j5c--do-both-sides-follow-through), complete.** All four deeper defenses survived 99. White won three by 109, one game was still running after 113. All 120 worker decisions arrived in time.
+
+- **3d.3j.6a–b · [Forced losses](extended-depth.md#3d3j6b--waiting-for-the-last-defense), qualified for integration.** All 36 paired decisions unchanged on nine selected boards. Maximum median 6.71 s to 13.77 ms. Keep both proofs and the deadline safeguards.
+
+### Solved endings
+
+- **3d.3k.1 · [Classic answers](classic-endings.md), complete offline.** Solved 2,445,656 positions for both orientations. Preserve the distinction between a forced win, a forced loss and indefinite resistance. Keep the 296 separate Godot cases and their rights, capture and promotion checks.
+- **3d.3k.2a · [Compact player](classic-endings.md#3d3k2--an-offline-player), checked offline.** The trial verifies every root action in covered positions. It reproduced the longest pawn finish in an early Godot run.
+- **3d.3k.2b–c · [Search and full play](classic-endings.md#3d3k2c--play-to-the-finish), checked.** Ordinary search kept 143/148 outcomes at seven and 146 at up to twenty. Root lookup matched all 28 finishes including eight promotions. Include only the proven root scope in combined testing.
+
+- **3d.3k.3a–c · [Exchange into a solved position](classic-endings.md#3d3k3--recognize-a-trade-before-playing-it), checked.** Preserved all 46 winning trades, won sooner on three, retained eleven holds. Thirty-nine percent less work on this sample.
+- **3d.3k.4a–b · [Decisions that matter](classic-endings.md#3d3k4a--a-more-difficult-test), checked.** Four additional pawn losses. Hold interior probing. Every miss tied with a correct move at seven. Deeper ordinary search recovered the eight pawn cases only.
+- **3d.3m.1a–c · [Choosing among equals](classic-endings.md#3d3m1c--check-other-files), hold.** On 428 new cases, 19 mistakes fell to seven but one forced win slipped. Keep centralization out of play.
+- **3d.3m.2a–c · [Learn from solved outcomes](lessons.md#3d3m2c--did-it-transfer), hold.** On 507 fresh positions confirmed mistakes fell from 40 to 13. Four new mistakes block adoption, including a theoretical win turned into a loss. **[3d.3m.3](lessons.md#3d3m3--what-would-an-exact-answer-cost)** · Solver draft prepared. Full four-piece distances and independent review remain open.
+
+### Search efficiency
+
+- **3d.3m.3a–c · [Four-piece distances](lessons.md#3d3m3c--what-do-the-exact-answers-change), offline only.** Solved 101,932,464 indexed states with 1.52 billion transitions. Verified 1,121 earlier positions, 384 new ones and 30 long endings in Godot. The learned order spoiled seven correct decisions on the 507-board confirmation panel. Measure actual encounters before considering a four-piece extension.
+
+- **3d.3l.1 · [Three isolated trials](search-efficiency.md), complete offline.** History-aware reuse saved 10.53% at equal depth with no increases in work. Two positions reached seven. Prior suggestions saved 3.03%. The narrower score window cost 2.34% more overall.
+- **3d.3l.2 · [Clock comparison](search-efficiency.md#3d3l2--seven-second-worker-comparison), complete.** Reuse with irrelevant history saved 8.99% on all 24 Balanced boards. Trying earlier suggestions added 4.77%. Include only the history check. Retest Maximum because two batches had large timing gaps.
+
+- **3d.3l.3 · [CPU cost](search-efficiency.md#3d3l3c--cost-of-the-same-decisions), complete.** Both attack changes saved 6.33% CPU and 6.14% elapsed at fixed work. The combination ran faster in all eight rotations.
+- **3d.3l.4 · [Copying and move order](search-efficiency.md#3d3l4b--repeat-the-same-work), complete.** Both reduced median CPU 7.93% and elapsed 8.82%, faster every rotation. All 644 checks and 622,602 sanitized transitions passed. Include both in the integrated test.
+
+### Test changes together
+
+- **3d.3n.1–2 · [Combined search](advanced.md#3d3n2d--recheck-the-selected-build), checked.** All 644 control requests, 32 targeted decisions and 48 Split or Raise Dead choices passed. The [CPU test](advanced.md#3d3n2b--what-did-the-search-optimizations-save) matched 45 of 57 positions at five and 21 at seven. Check real waits separately.
+- **3d.3n.3 · [Integrated comparison](advanced.md#3d3n3--comparing-players-on-the-board), complete.** All 732 clock, 256 opening and 576 headless middlegame decisions met the deadline. All 31 plans, 27 alternatives and 64 army pairs passed. Of six old cycles one remained on Balanced and none on Maximum. The main 32 games finished 5–5 with 22 unfinished. The [16 Classic games](advanced.md#3d3n3e--do-classic-results-depend-on-the-opening) finished 4–2 with ten unfinished. Check each series separately.
+- **3d.3n.4a–f · [Desktop](advanced.md#3d3n4f--installed-desktop-player), installed.** Both paces reached five on all 48 crowded boards. Maximum reached seven on 36. Balanced reached seven on 18. Preserve the 12 recovery tests and [independent rebuild](advanced-validation.md). Use [blind review](advanced.md#3d3n4c--review-a-new-recording-blind) for new recordings.
+- **3d.3n.5 · [Regular Dupré](advanced.md#3d3n5--compare-with-the-regular-game-opponent), original verified.** Advanced won 25 of 32 and lost none. Seven unfinished. The 16 developed games count once. Recheck the first 16 games from sandbox resets.
+- **3d.3n.5a–c · [Controlled openings](advanced.md#3d3n5a--do-the-previews-differ-without-advice).** With advice off in 16 developed games against Openings, Advanced won once and lost twice. Thirteen were unfinished. In Quarterly White could have held for ten actions, but as Black no move would have prevented a loss by that deadline. Keep both positions for [defensive checks](advanced.md#3d3n7f1--fit-longer-proofs-in-memory).
+- **3d.3n.5d · [First-turn correction](advanced.md#3d3n5d--start-on-the-same-turn-as-the-sandbox).** Use the verified sandbox resets for fresh comparisons. The earlier preset schedules delay White's first cooldown. Preserve saved games and the eight quiet setups. Recheck new games using the same players, limits and seeds.
+
+- **3d.3n.6 · [Forecasts in actual play](advanced.md#3d3n6--how-often-did-play-match-the-forecast).** Check all ordinary predictions of a reply and a follow-up, including who made each choice. Report time to submission per side per encounter, separately for each series.
+
+- **3d.3n.6a–g · [Repetitions and exact play](advanced.md#3d3n6e--does-leaving-a-loop-last).** Keep repeated positions as tactical tests. Two equal search scores can hide different forced losses. Check both moves at the same deadline before changing how Dupré breaks a loop.
+- **3d.3n.6g · [Check the exact distance](advanced.md#3d3n6g--try-attacks-first).** In Classic 60421 the alternative to repeating surrenders a defense. In 60424 it delays a forced loss by two. Keep both as controls before changing the repetition policy.
+
+- **3d.3n.7 · [Selective tactical search](advanced.md#3d3n7--can-advanced-find-the-long-attack-cheaply), offline.** Measure a small positive search beside ordinary play. A candidate must win against every response. Keep the normal search available for quiet moves. Check how often the player already found the win, how often they missed it and what it costs to check.
+
+- **3d.3n.7d–e · [Executing the response](advanced.md#3d3n7e--play-the-response-dupré-planned), offline.** Advanced missed a win in three after seven plies because every reply to a queen capture led to the wrong Raise Dead choice. A separate worker and controller now win the position against all five placements, including reversed colors. Check applicability outside the discovery game before considering a player change.
+
+- **3d.3n.7f–i · [Carrying out an attack](advanced.md#3d3n7g--can-the-controller-finish-a-verified-attack), offline.** On a real turn check the remaining strategy again from the new position. The two trials checked 33,043 later decisions. Verify the controller can actually execute each planned response. Treat predictions as move ordering hints. A certificate includes every opposing move and secondary choice.
+
+- **3d.3n.7j–p · [Verify longer plans](advanced.md#3d3n7j--fit-every-reply-into-the-controller), separate trials.** The final attack trial kept 28/30 forecasts. Play the same tactical positions against Openings, using both the installed player and the new trial. Check whether a larger search on the last hit point makes better choices.
+
+- **3d.3n.7q–r · [Reconsider a losing move](advanced.md#3d3n7q--find-a-different-move-after-a-refutation).** A separate worker found Be2–h5 in 1.095 million transitions, counting its ordinary seven plies. Compare timed submissions and the opponent’s play after each alternative. Measure the [extra attack work](advanced.md#3d3n7r--what-does-an-attack-check-cost-over-an-encounter) over complete encounters before recommending a change.
+
+- **3d.3n.7s–t · [Check a win before deepening](advanced.md#3d3n7s--check-a-win-before-searching-deeper), designed.** In six positions Balanced verified a win while Maximum predicted a win and ran short of time. Test one verification at depth five or six inside Maximum's normal clock. If it fails, continue the same search. [Play the selected positions](advanced.md#3d3n7t--can-maximum-finish-other-attacks) against Openings after the earlier controller checks pass.
+
+## First hands-on test
+
+The [first seven games](first-preview-review.md) used variant pairings with the human as White. The next useful sample is [two natural Classic mirrors](advanced-play.md#how-to-test-strength) in Advanced, with colors swapped. Use Maximum, Auto and the book, with seven seconds and the same AI seed. Save one report per game with multiple notes. [Review the pair](advanced-validation.md#check-both-colors) together. Track interruptions, regular moves and emergency actions separately. Keep these development games separate from the sealed tests and balanced 75% win-rate trial.
 
 ### Later experiments
 
@@ -182,6 +321,7 @@ python3 -B tools/test_dupre_horizon.py
 python3 -B tools/test_dupre_win_probe.py
 python3 -B tools/test_dupre_promotions.py
 python3 -B tools/test_dupre_combined.py
+python3 -B tools/test_dupre_combined_search.py
 python3 -B tools/test_dupre_danger.py
 python3 -B tools/test_dupre_native_reference.py
 python3 -B tools/test_dupre_native_generator.py
@@ -204,6 +344,21 @@ python3 -B tools/test_dupre_wraith_readiness.py
 python3 -B tools/test_dupre_wraith_display.py
 python3 -B tools/test_dupre_wraith_package.py
 python3 -B tools/test_dupre_wraith_release.py
+python3 -B tools/test_dupre_deeper.py
+python3 -B tools/test_dupre_deeper_timed.py
+python3 -B tools/test_dupre_deeper_order.py
+python3 -B tools/test_dupre_search_trial.py
+python3 -B tools/test_dupre_deeper_repeats.py
+python3 -B tools/test_dupre_runtime.py
+python3 -B tools/test_dupre_table.py
+python3 -B tools/test_dupre_pace.py
+python3 -B tools/test_dupre_engine.py
+python3 -B tools/test_dupre_minotaur.py
+python3 -B tools/test_dupre_reserve.py
+python3 -B tools/test_dupre_finish.py
+python3 -B tools/test_dupre_lab.py
+python3 -B tools/test_dupre_planning.py
+python3 -B tools/test_dupre_proofs.py
 python3 -B tools/check_dupre_native.py --out "$(mktemp -d)/native"
 "$GODOT" --headless --path . --log-file /tmp/dupre-danger.log --script res://tools/test_dupre_danger_probe.gd
 GODOT="$GODOT" python3 -B tools/test_dupre_danger_controls.py

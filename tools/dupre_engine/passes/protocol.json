@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3f.6",
+  "purpose": "Resolve queued reactions on turn entry during a forced pass. Protect Wraith pursuit, ordinary turn entry, promotion identity, summoning sickness, reaction priority, resumed Slime release, subsequent forced passes and terminal results.",
+  "rules": "ClassicChessCore remains authoritative. Compare every legal initial command and pending choice, including invalid answers, all emitted events, state, actor, random streams, sequence, next routes and loud/silent execution. Keep the public worker limited to settled positions. Test in both colors. Distinguish a reaction during the pass loop from an interruption when resuming a previous reaction.",
+  "search": "Require the same results on all previously supported starts through five and on the long seven-ply requests at every measured pacing level. Both prior failures must search without using the reserve. Keep unrelated unsupported kings excluded. Test through actual submitted commands with installed behavior as the control. Never change the campaign.",
+  "rollback": "Exercise an exhausted counter in the middle of a pass-entry reaction. Reject unsupported or malformed input as a whole with no partial events. Check the native drivers under the address and undefined behavior sanitizers."
+}

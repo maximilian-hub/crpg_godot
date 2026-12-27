@@ -1,0 +1,12 @@
+{
+  "phase": "3d.3n.7t",
+  "question": "Can the optional early worker finish a proved attack against the same opponent, on positions selected without watching it play?",
+  "selection": "Use the independent 7b search on every primary in the original four series and then separately on the three series played from sandbox resets. For each game and each side use the first proved attack the actual player failed to convert by its verified deadline. Exclude censored finishes. If there was no miss, use the first converted attack with more than three actions allowed as a positive control. Prefer a miss over a control when the exact same public board recurs within a cohort. Keep the duplicate list. Flag matches to the original public positions. The earlier series informed the design, and the reset games share seeds. Neither sample is blind human evidence.",
+  "match": "Installed Advanced and the 7s test worker each play the same public position against Openings. Use Maximum, empty history, no advice, alternating which version goes first. No known solution, actual move, deadline, score or defense goes to either player. Stop at a result or action eleven. Score conversions through the original proof deadline first and at eleven separately. Keep later claims that would need more than eleven actions visible. A timeout or a technical fallback is a separate failure. Repeat positions and controls must stay visible.",
+  "review": "Recheck every ordinary move, every predicted winning tree and each carried branch with the existing game and trial verifiers. Require a win by the promised time for every first move that carries a completed proof. Compare how often the player converts on the missed and already converted subsets, and report reversals and any changed first moves. The workload is a set of overlapping tactical positions, not a match win rate. Do not replace Advanced on this evidence.",
+  "seed": 78371,
+  "pace": "maximum",
+  "cap": 11,
+  "ms": 7000,
+  "control_after": 3
+}

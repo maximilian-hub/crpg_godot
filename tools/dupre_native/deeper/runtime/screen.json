@@ -1,0 +1,8 @@
+{
+  "stage": "3d.3f.3c",
+  "question": "How much can the same tree speed up after restoring the first three iterations to wider windows?",
+  "control": "The completed 3d.3f.3b combined engine with the early patch. Continue to validate all public commands and replays, secondary selections and any untrusted hint.",
+  "sequence": ["continuation", "scratch", "targets", "pass", "generated"],
+  "test": "These are cumulative edits. Require identical outputs apart from timing, including every completed root, counter, line, veto, policy and interruption. Run the full twenty-two supported positions at five in six cyclic orders with no competing build. Record each final iteration timestamp, excluding worker scheduling and commit. Record the control and each incremental change. Use a separate timed comparison through the real board before claiming a player benefit.",
+  "decision": "Prefer a simple repeatable win. A small isolated gain need not justify a more fragile rule. Revalidate the private generated-route shortcut on every generated action during a separate verification pass before accepting it. Keep the general resolver and actual opening player intact. Do not condition on board IDs."
+}

@@ -1,0 +1,49 @@
+extends "<player>"
+## Rebuild one player's opening state from earlier observed commands.
+## The next decision is made separately, with no future moves attached.
+
+
+func match_action(m: Dictionary, actions: Array[ChessPrimaryAction]) -> ChessPrimaryAction:
+	for action in actions:
+		var actual := ChessActionCodec.describe(action)
+		actual.erase("piece_type")
+		# Compare both descriptors after the same JSON number conversion.
+		if JSON.parse_string(JSON.stringify(actual))==m: return action
+	_require(false,"unknown historical command")
+	return null
+
+
+func _turn(item: Dictionary, cpu: ChessCpuPlayer, _other: ChessCpuPlayer, start: ChessCoreState) -> Dictionary:
+	var model := cpu.model
+	var side := model.current_turn
+	var progress := DupreOpeningSession.new()
+	var previous := {}
+	var observed := []
+	if not _require(not item.history.is_empty(),"empty historical request"): return {}
+	for earlier in item.history:
+		if not progress.active and progress.exit_reason!=&"not_started": break
+		# The rebuild resets the current brain. Move ownership first so
+		# it cannot clear the preceding session before it is transferred.
+		var trial := DupreAiBrain.new(cpu)
+		cpu.brain = trial
+		var s := _decode(earlier.position)
+		if s==null or not _require(s.current_turn==side and model.load_position(ClassicChessCore.export_position(s)),
+				"historical position"): return {}
+		# The replay goes through a plain brain's on_action_executed. It
+		# has no outstanding native request and receives the actual move.
+		trial.opening_session = progress
+		trial.previous_own_actions = previous
+		var actions := model.get_legal_primary_actions(side)
+		var advice := Guard.Ticket.Proposal.new()
+		cpu.prepare_opening(advice,actions)
+		var played := match_action(earlier.action,actions)
+		if played==null or not _require(advice.confirm(trial,played,true,{}),"historical confirmation"): return {}
+		var origin := played.piece.coordinate
+		advice.commit(cpu,trial,played,origin)
+		trial.on_action_executed(played,origin)
+		progress = trial.opening_session
+		previous = trial.previous_own_actions
+		observed.append({"family":String(progress.selected_family_id),"count":progress.book_moves_played,
+				"matched":advice.matched,"active":progress.active})
+	var state := cpu.brain.capture_debug_state()
+	return {"id":item.id,"before":state.opening,"seen":observed,"rng":str(cpu.rng.state)}

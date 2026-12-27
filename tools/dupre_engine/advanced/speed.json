@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3n.2b",
+  "question": "How much of the earlier speedup survives in the combined player? Compare the original Openings build, the isolated four CPU changes with previous-move reuse, and the selected Advanced build on identical public work.",
+  "inputs": "Use all 57 saved positions without any advice. Request five primary decisions with the existing six million limit, then seven with the earlier CPU experiment's one million limit. No clock or soft stop. Check every result with Godot. Keep the exclusions by position. Test full live behavior with both clocks separately.",
+  "match": "Time only cases where all three complete the requested depth without a proof or early exit. Require identical scores and played lines on every complete iteration and the same position after responding to prompts on the first action. Keep all three costs including any change in transitions. Do not use the easier matched sample as the full distribution or combine separate percentage changes.",
+  "time": "Use all six permutations of the three players in a different order for each group. Rotate group order. Retain cold starts, clock gaps and slower runs. Use median total child CPU and wall time per rotation, including communication. Check every repeated answer and the total work exactly. Report performance separately for five and seven."
+}

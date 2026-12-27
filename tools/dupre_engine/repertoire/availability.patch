@@ -1,0 +1,44 @@
+--- a/base.gd
++++ b/base.gd
+@@ -7,6 +7,7 @@
+ var announced_clear := false
+ var balanced := false
+ var use_book := true
++var _summon_checks = null
+ 
+ 
+ class Preview extends DupreAiBrain:
+@@ -18,6 +19,22 @@
+ 		if request == null or request.brain!=self or request.cancelled: return
+ 		request.opening.commit(player,self,action,origin)
+ 		super.on_action_executed(action,origin)
++
++
++# The Wraith availability rule checks the source and both kings. It
++# does not depend on the target. Cache it only on the unchanged board
++# during synchronous proposal work, never across a signal or yield.
++func prepare_opening(proposal, actions: Array[ChessPrimaryAction]) -> void:
++	_summon_checks = {}
++	proposal.propose(self,brain,actions)
++	_summon_checks = null
++
++
++func _wraith_summon_is_tactically_available(king: WraithKing) -> bool:
++	if _summon_checks==null: return super._wraith_summon_is_tactically_available(king)
++	if not _summon_checks.has(king):
++		_summon_checks[king] = super._wraith_summon_is_tactically_available(king)
++	return _summon_checks[king]
+ 
+ 
+ func _set_brain_instance() -> void:
+--- a/ticket.gd
++++ b/ticket.gd
+@@ -217,7 +217,7 @@
+ 			for entity in snapshot.autonomous_entities:
+ 				position.autonomous_entities.append(by_id[entity.entity_id])
+ 		if use_book:
+-			opening.propose(owner,brain,actions)
++			owner.prepare_opening(opening,actions)
+ 			if not valid() or not board.is_settled(): return null
+ 		response = await _request()
+ 	var received := Time.get_ticks_usec()

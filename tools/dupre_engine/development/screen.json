@@ -1,0 +1,7 @@
+{
+  "phase":"3d.3i.3d.3",
+  "question":"Do the two preferences change ordinary play without erasing tactical decisions or consuming the time needed to reach the same conclusions?",
+  "prior":"Reconstruct each worker question using the original work cutoff for clock stops. Require exact checksums of both original panels. Deduplicate identical queries but also report counts on the played turns.",
+  "trial":"Both arms passed the four examples. Test all 802 inputs, including earlier frames without annotations and every additional seed. Repeat the complete control through the same code. Verify every shared complete iteration score and root action multiset. Compare early stops, first choices, work, depth, proof status, fallback and king damage. Record all work and depth losses and any disagreements. Replay distinct forecasts in the pure game. Keep overlapping samples separate.",
+  "decision":"For each different choice restart the opponent independently with the same board and actual commands, including prompts. Evaluate any stable loss, especially a direct winning reply or damage. Recheck the original 31 plans before desktop promotion. Do not count repeated positions or optimism in the same evaluator as strength. Use actual sequences to judge development, wins or failure to adapt."
+}

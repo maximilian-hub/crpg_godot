@@ -1,0 +1,24 @@
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -176,12 +176,19 @@
+ // or HP term, or own king safety. The only remaining term is whether
+ // the recipient attacks the other king. Revisit if evaluate changes.
+ bool grant_at_ceiling(const Board &prompt, const Board &after) {
+-    if (prompt.mortar_count || prompt.pursuit.count || prompt.queued ||
++    if (prompt.mortar_count || prompt.queued ||
+             prompt.stored[0].piece.id || prompt.stored[1].piece.id ||
+             after.actor == prompt.actor || after.result != Result::ongoing ||
+             after.turn != prompt.turn + (prompt.actor == Side::black)) return false;
++    // Pursuit advances only for the actor completing this primary.
++    // An inactive shot changes neither the settled state nor the
++    // estimated range of a king when a non-king receives a grant.
++    for (int i = 0; i < prompt.pursuit.count; ++i) {
++        const auto &shot = prompt.pursuit.shots[i];
++        if (shot.owner == prompt.actor && shot.due <= prompt.turn) return false;
++    }
+     const auto *target = after.find(prompt.choice.recipient);
+-    if (!target || target->side != prompt.actor) return false;
++    if (!target || king(target->type) || target->side != prompt.actor) return false;
+     for (int i = 0; i < after.count; ++i) {
+         const auto &other = after.pieces[i];
+         if (other.side != after.actor || !king(other.type)) continue;

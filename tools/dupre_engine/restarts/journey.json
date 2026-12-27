@@ -1,0 +1,6 @@
+{
+  "phase": "3d.3i.5d.2",
+  "question": "Are the Wraiths actually going anywhere? Are they hitting their targets?",
+  "sample": "Replay every command and prompt in all four Wraith games across the original player and both trial orders. Deduplicate identical trajectories for computation only. Compare every settled state with the worker games. Keep mirrors and mixed games separate.",
+  "evidence": "Use the official event stream. Record every step including the last step of a disappearing Wraith and multiple steps in a single activation. Count each pursuit that took at least one step, reached its target, was replaced, lost its target by other means or was still alive at the cap. A target destroyed by someone else is not a hit. Require damage and a projectile capture event or a nonlethal arrival. Count either a step onto a target or a target moving onto the pursuit. Do not infer strength from the number of summons or hits alone."
+}

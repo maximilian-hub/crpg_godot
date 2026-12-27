@@ -1,0 +1,41 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -431,9 +431,26 @@
+             const bool primary = c.kind == Prompt::none;
+             if (primary && b.result != Result::ongoing) return won(b.result,side);
+             if ((primary && ply >= line.count) || commands >= 32) return false;
+-            // Do not depend on the real controller picking a particular
+-            // prompt answer. Refuse such a path on our own choices.
+-            if (!primary && c.owner == side) return false;
++            // A root grant is part of the submitted command. Certify the
++            // same option on the same target. A different grant may be
++            // winning while the one we actually intend to send is not.
++            if (!primary && c.owner == side) {
++                const auto &root = line.moves[0];
++                const auto *piece = b.find(c.recipient);
++                if (commands != 1 || ply != 1 || c.kind != Prompt::grant ||
++                        !root.grant || c.caller != root.action.id || !piece ||
++                        piece->at != root.action.to || engine.out.strategy_work >= allowance)
++                    return false;
++                auto it = std::find(grant_options.begin(),grant_options.end(),*root.grant);
++                if (it == grant_options.end()) return false;
++                const int index = int(it-grant_options.begin());
++                const Step next = engine.apply(b,option(c,index));
++                ++engine.out.strategy_work;
++                tokens.push_back(index+1);
++                if (covers(next.state,ply,commands+1)) return true;
++                tokens.pop_back();
++                return false;
++            }
+             const bool pick = primary && b.actor == side;
+             Actions actions;
+             if (primary) generate(b,actions);
+@@ -464,6 +481,8 @@
+                 if (engine.out.strategy_work >= allowance) break;
+                 const Step next = engine.apply(b,primary ? Command{actions[n]} : option(c,n));
+                 ++engine.out.strategy_work;
++                if (!commands && (line.moves[0].grant.has_value() !=
++                        (next.state.choice.kind == Prompt::grant && next.state.choice.owner == side))) break;
+                 const bool ok = covers(next.state,ply+int(primary),commands+1);
+                 if (pick && ok) {
+                     previous[ply] = actions[n];

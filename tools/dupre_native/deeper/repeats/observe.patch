@@ -1,0 +1,48 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -1,4 +1,5 @@
+ #include "search.hpp"
++#include "observe.hpp"
+ #include <algorithm>
+ #include <cstdlib>
+ 
+@@ -36,6 +37,7 @@
+     IdSupply ids;
+     Limits limits;
+     Search out{};
++    repeat::Census census{};
+     CutHistory history{};
+     Actions legal{};
+ 
+@@ -169,6 +171,7 @@
+             ++out.counts.leaves;
+             return value;
+         }
++        repeat::Record observer(census,b,ply,left,w.lo,w.hi,out.counts.resolutions);
+         Line best;
+         Replies replies{};
+         auto &hint = siblings[static_cast<int>(b.actor)];
+@@ -188,6 +191,7 @@
+                     ++out.counts.cutoffs;
+                     ++stats.early_cuts;
+                     history.adjust(*hint,left,true);
++                    observer.close(best.score);
+                     return best;
+                 }
+             }
+@@ -245,6 +249,7 @@
+                 break;
+             }
+         }
++        observer.close(best.score);
+         return best;
+     }
+ 
+@@ -386,6 +391,7 @@
+         engine.out = {};
+         engine.out.stop = Stop::cancelled;
+     }
++    engine.census.report();
+     return std::move(engine.out);
+ }
+ } // namespace dupre

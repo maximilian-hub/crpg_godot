@@ -1,0 +1,8 @@
+{
+  "phase":"3d.3h.6",
+  "scope":"A temporary desktop challenger for the eight proven king families. Same general alpha-beta search, seven primary limit, safety reserve, win distance and work targets. No opening book or campaign changes.",
+  "changes":"Combine preferred current-actor grants, the last-ply ceiling when hazards cannot intervene, prior-best ordering after four completed iterations and early stopping on independently replayable wins. Allow the verifier to rely on the exact supplied grant only for the initial primary. It must still enumerate all hostile grants and refrain from relying on other answers by its own controller.",
+  "comparisons":"Use an engine with the same move ordering and grant decisions without the longer proof to check earlier stops. Preserve the previous release as the reference for strength and speed. Require independent proof of every new kind of early win and charged work on all incomplete attempts. Keep the emergency and cancellation guarantees. Ensure the real grant matches the selected recipient and the pending request.",
+  "validation":"Reconstruct from the verified finish source. Compare full and bounded roots, lines, cutoffs and test outcomes. Preserve the 193, 51, 327, 31, 8 and 7 position panels, including unsupported states. Compare optimized and sanitized results and the pure game. Repeat real seven-second controller trials, completed-depth and opportunity comparisons before release. Log weaknesses as well as improvements.",
+  "deployment":"Keep replays available, preserve every earlier player, and leave regular Dupré and campaign configurations alone. Any promotion must satisfy the separate roadmap release conditions."
+}

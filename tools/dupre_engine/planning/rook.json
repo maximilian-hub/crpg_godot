@@ -1,0 +1,6 @@
+{
+ "phase":"3d.3h.1b",
+ "trigger":"After Qd6 Bxf6 Qxf6 the Necromancer summons at b7. In an open-window diagnosis the lab's e3 shot ties Ra7 and Rb8 at seven plies. At six both rook rescues rank higher.",
+ "question":"Does Black lose the rook for insufficient compensation? Compare every tied root and do not throw away a delayed effect at the endpoint.",
+ "protocol":"From the reached public position, verify the complete seven-ply ordering against an independent full-window comparison. Play ten further fresh decisions without the clock cap, using the same search at up to seven plies for each player and Godot for every successor. Include rook identity, damage, material, result, outstanding threats and the next forecast at common endpoints. Check the presented first moves at six remaining plies. Distinguish forced losses, policy-bound forecasts and practical observations. Do not claim that the strongest continuation is proved."
+}

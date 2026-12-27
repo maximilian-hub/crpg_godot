@@ -1,0 +1,8 @@
+{
+  "phase": "3d.3n.5d.1",
+  "question": "On the first different turn of an otherwise matched game, was the changed search input the cooldown, the amount of work completed, both or something else?",
+  "series": ["opening", "roster", "regular", "games", "mirrors"],
+  "unit": "One matched trial or game. Stop at the first difference in played action, placement, winner or next actor. Record unchanged pairs too. Keep each series separate. Do not treat two matched positions as independent games.",
+  "test": "Check the actual public positions and the full worker requests reconstructed by the ordinary grader. Count clock interruptions separately. For two native primary decisions differing only by the White king's initial flag or remaining cooldown and by the work limit, run both positions at both observed work limits. A completed request keeps its normal pacing rule with no interruption. Verify new search results in the game. Use only the selected primary route to classify the two effects.",
+  "limits": "The comparison measures whether a factor can change the first decision, at the work levels observed. It cannot isolate the cause of a game outcome. Keep regular Dupré, changed opening or memory advice, reserves, settlement changes and differences in subchoices separate. Hold any unscored crossing open."
+}

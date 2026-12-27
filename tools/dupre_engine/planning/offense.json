@@ -1,0 +1,7 @@
+{
+  "phase":"3d.3h.1b",
+  "question":"Does the delayed-shot objective represent a better decision on Cannon 34?",
+  "isolation":"Run only after the two planning arms and their scored follow-ups have been sealed. Use the same frozen public root and source as 3d.3h.1. No new planning credit or changes to gameplay.",
+  "test":"Compare a normal completed seven-ply search to a separate full-window search on every legal root through seven plies. Check rankings of Qd6, Ke7, Bxe2 and all immediate shots by depth. Run fresh six-ply opposition after each nominated root and seven-ply reply and continuation probes on Qd6, Ke7 and the strongest direct shot. Use the actual legal shot after Ke7 and a resisting move. Replay with the authoritative rules. Score an actual outcome separately from an evaluation.",
+  "decision":"Never reward shooting alone. If the setup concedes a concrete loss, preserve a negative test. Otherwise log agreement, disagreement and uncertainty. A deeper search sharing the evaluation cannot establish general superiority."
+}

@@ -1,0 +1,18 @@
+--- a/moves.cpp
++++ b/moves.cpp
+@@ -210,7 +210,14 @@
+     visit_all(b, [&](Action a) { out.push_back(a); return false; });
+ }
+ 
+-bool has_action(const Board &b) { return visit_all(b, [](Action) { return true; }); }
++bool has_action(const Board &b) {
++    if (!active(b)) return false;
++    // Only existence matters for a forced pass. Use the dense piece list
++    // without changing the square order used for actual move generation.
++    for (int i = 0; i < b.count; ++i)
++        if (visit_piece(b,b.pieces[i],[](Action) { return true; })) return true;
++    return false;
++}
+ 
+ bool legal(const Board &b, Action a) {
+     if (!active(b) || a.from >= 64 || a.to >= 64) return false;

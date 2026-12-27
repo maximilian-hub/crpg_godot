@@ -1,0 +1,30 @@
+--- a/ticket.gd
++++ b/ticket.gd
+@@ -2,7 +2,7 @@
+ ## Main thread only. Hold references for identity checks, never for the worker.
+ ## One ticket spans the decision, optional manual delay and its own prompt.
+ const PROBE := &"DupreWorkerProbe"
+-const HANDOFF_US := 125000
++const HANDOFF_US := 300000
+ const BALANCED_WORK := 1500000
+ const MAX_DEPTH := 7
+ const Proposal := preload("opening.gd")
+@@ -80,12 +80,14 @@
+ 	if not valid() or not board.is_settled():
+ 		cancel()
+ 		return
+-	if Time.get_ticks_usec() >= deadline-10000:
++	# A delayed frame can arrive after the search is already finished.
++	# Take an available result before abandoning an unfinished request.
++	var response := command("take "+token)
++	if response not in ["pending","searching"]:
++		_finish(response)
++	elif Time.get_ticks_usec() >= deadline-10000:
+ 		command("cancel "+token)
+ 		_finish("deadline")
+-		return
+-	var response := command("take "+token)
+-	if response not in ["pending","searching"]: _finish(response)
+ 
+ 
+ func _request() -> String:

@@ -1,0 +1,27 @@
+--- a/player.gd
++++ b/player.gd
+@@ -35,7 +35,7 @@
+ 	var step := ClassicChessCore.resolve_action(s, action, false)
+ 	for answer in selections:
+ 		if not _require(step.status == PENDING, "extra prompt"): return null
+-		if step.choice.kind != &"promotion" or step.choice.piece_id != action.piece_id:
++		if step.choice.kind not in [&"promotion",&"movement_type_grant"] or step.choice.piece_id != action.piece_id:
+ 			var expected = Policy.policy_option(step.state, step.choice)
+ 			_require(expected != null and _wire(expected) == answer.option, "policy mismatch")
+ 		step = ClassicChessCore.resolve_choice(step.state, _option(answer.option), false)
+@@ -64,6 +64,15 @@
+ 	var profile: Dictionary = job.thought.search_profile.native_preview
+ 	var command: Dictionary = job.selected.duplicate()
+ 	command.erase("promotion")
++	command.erase("grant")
++	if job.selected.has("grant"):
++		var expected := {"kind":&"movement_type_grant","owner":cpu.controlled_color,"option":job.selected.grant}
++		_require(not row.played.choices.is_empty() and row.played.choices[0]==expected,"missed searched grant")
++	elif not row.played.choices.is_empty() and row.played.choices[0].kind==&"movement_type_grant":
++		var primary_move := _find(start,command)
++		var step := ClassicChessCore.resolve_action(start,primary_move,false)
++		_require(step.status==PENDING and _wire(Policy.policy_option(step.state,step.choice))==row.played.choices[0].option,
++				"missing grant or changed fallback")
+ 	_require(actions == [command] and not await cpu.execute_thought(), "expected one matching primary")
+ 	_require(prompts == row.played.choices.map(func(c): return c.owner), "wrong prompt owners")
+ 	_require(profile.player == job.actual and profile.fallback == job.reason, "misreported decision")

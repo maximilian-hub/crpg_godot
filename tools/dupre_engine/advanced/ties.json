@@ -1,0 +1,8 @@
+{
+  "phase": "3d.3i.5b.8",
+  "decision": "Test a different move only after the normal search concludes. Do not alter search order or reduce depth on a return.",
+  "control": "Use the first real public history at each of 38 distinct roots in the earlier seven-ply measurement. Keep the 342 Balanced and 38 Maximum comparisons for the combined player.",
+  "eligibility": "Search completed at seven or deeper without proof or opening advice. The preferred move has been submitted before. Require fewer past uses, no new king hit on any immediate answer and an exact tie at that depth.",
+  "limits": "Allow at most half the work already spent, capped at 375000 additional transitions. Keep the same work and clock limits. Preserve the ordinary choice on interruption.",
+  "checks": "Preserve every completed root and principal variation. Replay both lines and check changed decisions against the game. Exhaustively score changed roots independently. Interrupt the optional work at either end. Check the forced Minotaur pawn conversion again."
+}

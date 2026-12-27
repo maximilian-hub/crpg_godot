@@ -1,0 +1,16 @@
+# Keep the reference prediction and the authoritative answer. A new
+# difference remains an error unless it is the Raise Dead discrepancy
+# being measured. Every played option must still resolve in the pure game.
+var policy_checks := []
+
+
+func _observe_raise(step: ChessCoreStepResult, expected, answer: Dictionary) -> void:
+	var owner := step.state.piece_by_id(step.choice.piece_id)
+	var picked = _option(answer.option)
+	if not _require(owner!=null and owner.type_id==&"necromancer_king" and answer.kind==&"raise_dead",
+			"wrong raise owner"): return
+	if not _require(expected is Vector2i and picked is Vector2i and expected in step.choice.options and
+			picked in step.choice.options,"invalid raised pawn"): return
+	policy_checks.append({"caller":step.choice.piece_id,"owner":owner.color,"kind":step.choice.kind,
+			"expected":_wire(expected),"actual":answer.option,
+			"options":step.choice.options.map(func(v): return _wire(v))})

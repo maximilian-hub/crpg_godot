@@ -1,0 +1,9 @@
+{
+  "phase":"3d.3h.5c",
+  "aim":"Check whether a player who faces the grant can foresee and prevent it. Use a fresh earlier board. Do not give a solver or player the earlier winning line.",
+  "construction":"For each of the original example and the seven independently generated studies, move the Classic king to each adjacent empty origin in row-major order and give Classic the move. Reverse the turn increment for a Black defender. Enumerate every legal defense and play it in Godot. Require that returning the king reproduces the study except for move history, and re-prove the result with that actual history.",
+  "selection":"Keep at most one position per study. Prefer the fewest safe moves, then the earliest origin. Require at least one surviving defense. Classify every legal first action by a proof of the attacker's win or defender's survival at the same original horizon after the action. The king's return must be losing. Do not inspect player judgments for selection. A rejected or interrupted proposal supplies no outcome. Retain every exclusion and verify all selected proofs with the independent Godot core.",
+  "limits":"The defensive successes mean survival for a stated number of decisions. They can include captures and quiet moves, and do not promise long-term safety. Neighboring studies share positions and are development diagnostics.",
+  "work":400000,
+  "max_commands":60000
+}

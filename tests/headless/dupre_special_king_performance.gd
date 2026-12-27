@@ -75,10 +75,7 @@ func _position(kind: StringName) -> ChessBoardModel:
 	model.diagnostic_logging_enabled = false
 	add_child(model)
 	model.initialize_battle()
-	for row in model.board:
-		for piece in row:
-			if piece != null: model.unregister_piece(piece)
-	model.board.clear()
+	model.dispose_owned_state()
 	for _row in range(8): model.board.append([null, null, null, null, null, null, null, null])
 	var white_king: KingPiece
 	match kind:

@@ -1,0 +1,38 @@
+{
+  "phase": "3d.3i.5a",
+  "question": "When the same planner plays on both sides, what happens after the opening? Compare playing with and without advice. Look for persistent shuffling, missed conversions, avoidable losses and waits.",
+  "control": "Use the qualified Openings worker and staged controller. Actual headless Manual players in Balanced with a seven-second budget each turn. One player has the book enabled, the other has it disabled. Change only the side with advice within each pair. Keep the same initial game and AI seed. Alternate which setting goes first. No tuning or restarting a bad line. Keep unsupported decisions and interruptions visible.",
+  "mirrors": [
+    "classic",
+    "quarterly_initiative",
+    "cannon",
+    "arakne",
+    "necromancer",
+    "minotaur",
+    "slime",
+    "wraith"
+  ],
+  "mixed": [
+    [
+      "classic",
+      "necromancer"
+    ],
+    [
+      "cannon",
+      "slime"
+    ],
+    [
+      "quarterly_initiative",
+      "minotaur"
+    ],
+    [
+      "arakne",
+      "wraith"
+    ]
+  ],
+  "seed": 23017,
+  "length": 120,
+  "finish": "Stop at a settled battle end or the primary-action limit. Count a win only from the game's own final result. Record an unfinished game separately even after a long loop. Report independent pairs, results by side and matchup and exposure to the treatment. These games are a development diagnostic with one opening seed and no human strength conversion.",
+  "checks": "Check both players, seed continuity, family, move and prompt provenance, first seven book moves, settled states and final result with the pure game. Resolve every distinct worker question again. Replay all iteration lines and check proof responses. Report any missed immediate win or immediate defeat. Retain failed and late turns. Measure clock through commit separately from choice time.",
+  "diagnosis": "Show families and proposals, reversals, development through 16 plies, first king damage, piece advantage and changes of player. Inspect every stalled result and moves giving back a substantial lead. Screen repeats using the settled public position without absolute turn numbers, then look for genuinely repeatable cycles including cooldowns, statuses and actor. Report opportunities separately from proven mistakes. A repeated placement has no effect on the result."
+}

@@ -1,0 +1,77 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -381,6 +381,63 @@
+         return true;
+     }
+ 
++    // Return the one-based choice index used by the independent referee.
++    // A released pawn's promotion is not a selection of the primary mover.
++    static int choice_index(const Board &b, const Plan &plan) {
++        const auto &c = b.choice;
++        const auto &a = plan.action;
++        if (plan.promotion.has_value() == plan.grant.has_value() ||
++            c.owner != a.side || c.actor != a.side || c.caller != a.id ||
++            c.released || c.phase != Phase::primary) return 0;
++        const bool promote = plan.promotion.has_value();
++        if (c.kind != (promote ? Prompt::promotion : Prompt::grant) ||
++            a.kind != (promote ? Kind::move : Kind::ability)) return 0;
++        const auto *piece = b.find(promote ? c.caller : c.recipient);
++        if (!piece || piece->at != a.to || piece->side != a.side ||
++            (promote && piece->type != Type::pawn)) return 0;
++        const auto &options = promote ? promotions : grant_options;
++        const Type selected = promote ? *plan.promotion : *plan.grant;
++        const auto it = std::find(options.begin(),options.end(),selected);
++        return it == options.end() ? 0 : int(it-options.begin())+1;
++    }
++
++    // There are exactly three commands, all belonging to the original
++    // player. The ordinary verifier covers lines without a subchoice.
++    bool verify_choice(const Line &line) {
++        const auto &a = line.moves[0];
++        const auto &b = line.moves[1];
++        if (a.promotion.has_value() == a.grant.has_value() || b.promotion || b.grant ||
++            a.action.side != root.actor || b.action.side != root.actor) return false;
++        auto replay_command = [&](const Board &before, const Command &cmd) {
++            Step step = apply(before,cmd);
++            ++out.strategy_work;
++            poll();
++            return step;
++        };
++        const auto first = std::find(legal.begin(),legal.end(),a.action);
++        if (first == legal.end()) return false;
++        const Step prompt = replay_command(root,Command{a.action});
++        if (prompt.status != Status::pending) return false;
++        const int answer = choice_index(prompt.state,a);
++        if (!answer) return false;
++        const Step selected = replay_command(prompt.state,Command{{},prompt.state.choice.kind,
++            a.promotion ? *a.promotion : *a.grant});
++        const auto &next = selected.state;
++        if (selected.status != Status::completed || next.choice.kind != Prompt::none ||
++            next.result != Result::ongoing || next.actor != root.actor) return false;
++        Actions moves;
++        generate(next,moves);
++        const auto last = std::find(moves.begin(),moves.end(),b.action);
++        if (last == moves.end()) return false;
++        const Step finish = replay_command(next,Command{b.action});
++        if (finish.status != Status::completed || finish.state.choice.kind != Prompt::none ||
++            !won(finish.state.result,root.actor)) return false;
++        poll();
++        out.strategy = {int(first-legal.begin())+1,answer,int(last-moves.begin())+1};
++        out.verification = Verification::strategy_win;
++        return true;
++    }
++
+     // Called only after all legal roots have been scored and the iteration
+     // has been published. Never use a policy answer to complete this proof.
+     bool verify_line(const Line &line, int depth) {
+@@ -391,6 +448,10 @@
+         if (std::none_of(rows.begin(),rows.end(),[&](const Row &r) {
+             return r.bound == Bound::exact && r.plan == line.moves[0] && r.score == line.score;
+         })) return false;
++
++        if (depth == 2 && line.count == 2 && !limits.exact_roots &&
++            (line.moves[0].promotion || line.moves[0].grant))
++            return verify_choice(line);
+ 
+         // Re-resolve from the submitted board. apply charges the same budget
+         // as search and rejects unsupported transitions and stream changes.

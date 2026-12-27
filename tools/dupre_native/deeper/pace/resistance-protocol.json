@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3f.4b",
+  "trial": "Compare every different actual move at a common packed public position after the decisions are saved. Include actual responses where the parent did not change, account for all changes to prompts and retain the last-resort player as such. Keep speculative scores separate from proof.",
+  "control": "Use one independently compiled seven-ply engine before the ordering changes. Compare every distinct resulting child from the same player's point of view at four, five and six further plies. No wall limit for this comparison. Retain reversals, unsupported positions, stochastic assumptions and tied evaluations. Check all lines against pure Godot. The engine's shared evaluation can have correlated errors.",
+  "safety": "Recheck the original development objectives for each distinct played root plus the two explicit Cannon and promotion challenges. Challenges are fresh requests with the same actual clock and each pacing choice. A prediction is earned only if it appeared in the original forecast. Preserve any new immediate exposure or dropped terminal win, original M4 restrictions, and the two forced-pass emergency moves.",
+  "decision": "A new verifiable loss or missed forced conversion blocks promotion. Review each heuristic disagreement but give no strength credit for a predicted score, queen retention, an extra ply or matching a note. Keep the higher budget available as a separate research control."
+}

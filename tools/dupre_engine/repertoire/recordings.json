@@ -1,0 +1,10 @@
+{
+  "phase":"3d.3i.3c",
+  "question":"Did restoring the existing repertoire address the earlier pattern of ...Nc6 followed by ...Rb8? Keep later tactical ideas and the seven recorded games distinct from new play.",
+  "scope":"Only the fixed public December 21 development panel and the seven source hashes from its protocol. Every Black decision through frame 16, including unmarked turns. Include the prior follow-up questions separately. Reconstruct each prefix from completed actions, without supplying the next action or annotations to the deciding controller. Once an actual choice differs from the record, subsequent observations are independent counterfactuals on the recorded boards.",
+  "conditions":"Compare Balanced with and without the book on each position, seed 90210. Recreate each player's opening family and book counters by feeding all observed earlier commands on that same game. Retain the unmodified tactical override. Use the current pure game to check the playable action, prompts, forecast and direct replies. Mark any departure from the historical interpretation, including changed rules. Record the choice, family, eligibility, reason for declining, resolved work, deadline misses, later king threats and material risks separately.",
+  "seeds":[1,7,19,88,376,4212],
+  "variation":"Repeat the first two Black turns in every export with each extra seed. Show both the effect on the first real decision and the second choice conditional on the played ...Nc6. Inspect all four rook positions and the Cannon exception, the first game's knight offer, the d-pawn capture and the midgame rook reversal. Include decisions without an active opening. Only compare opening diversity at original starts. Agreement with earlier play or author preference carries no strength credit.",
+  "extra":["1.20","1.22","2.58","4.22","4.24"],
+  "limit":16
+}

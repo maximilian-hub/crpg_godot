@@ -1,0 +1,11 @@
+--- a/memo.hpp
++++ b/memo.hpp
+@@ -80,7 +80,7 @@
+     // No heap allocation for an early win, short proof or small limit.
+     // Every lookup, value and move lives inside this one search request.
+     static constexpr int capacity = 8192;
+-    static constexpr int min_left = 1;
++    static constexpr int min_left = 2;
+     static constexpr Total warmup = 4096;
+     struct Slot { std::uint64_t tag; int index; };
+     std::vector<Slot> slots;

@@ -1,0 +1,161 @@
+extends "res://tools/dupre_supplement.gd"
+## Real submissions only. An opposing command is legal only at its own turn.
+## Record the primary and any automatic or manual follow-ups in commit order.
+const Trial := preload("<trial>/ordered/guard.gd")
+
+
+func _run() -> void:
+	if GDExtensionManager.load_extension("<trial>/worker.gdextension") != GDExtensionManager.LOAD_STATUS_OK:
+		printerr("INVALID trial worker")
+		quit(1)
+		return
+	await super._run()
+
+
+func _submit(board: ChessBoardModel, command: Dictionary) -> bool:
+	if command.kind=="primary":
+		if not board.is_settled() or board.current_turn!=command.owner: return false
+		var found: ChessPrimaryAction
+		for a in board.get_legal_primary_actions(board.current_turn):
+			if not Audit.matches(ChessActionCodec.describe(a),command.value): continue
+			if found!=null: return false
+			found = a
+		if found==null: return false
+		if found.kind==ChessPrimaryAction.Kind.ACTIVE_ABILITY:
+			return await board.submit_active_ability(found.piece as KingPiece,found.target)
+		if found.path.size()>1: return await board.submit_move_path(found.piece,found.path)
+		return await board.submit_move(found.piece,found.target)
+	if not board.has_pending_reaction(): return false
+	var pending := board.copy_pending_choice_state()
+	var c := pending.pending_choice
+	var caller := pending.piece_by_id(c.piece_id)
+	if caller.color!=command.owner or String(c.kind)!=command.kind: return false
+	return await board.submit_reaction_selection(_option(command.value))
+
+
+func _placement(board: ChessBoardModel,cpu,item: Dictionary) -> Dictionary:
+	# Only the road to the question is supplied. The next answer is withheld.
+	for action in item.before:
+		if not _require(await _submit(board,action),"replay into placement"): return {}
+	if not _require(board.has_pending_reaction(),"no placement"): return {}
+	var p := board.get_pending_reaction()
+	var caller: ModelPiece = p.calling_piece
+	var state := board.copy_pending_choice_state()
+	var c := state.pending_choice
+	if not _require(c!=null and c.piece_id==caller.piece_id and c.options==p.targets,"prompt identity"): return {}
+	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL,caller.color)
+	var rng: int = cpu.rng.state
+	var answers := []
+	board.authoritative_selection_committed.connect(func(kind,option):
+		answers.append({"kind":String(kind),"pick":_wire(option)}))
+	var row := {"id":item.id,"owner":caller.color,"caller":caller.piece_id,
+			"options":c.options.map(func(x): return _wire(x))}
+	await cpu._resolve_manual_reactions()
+	if not _require(not answers.is_empty() and rng==cpu.rng.state,"missing or random response"): return {}
+	row.merge(answers.front())
+	return row
+
+
+func _promotion(pawn: ModelPiece,_options: Array,board: ChessBoardModel,side: String,
+		commands: Array,opposition: Dictionary) -> void:
+	if pawn.color==side: return
+	var order: Dictionary = opposition.get(str(commands.size()),{})
+	if not _require(order.get("kind","")=="promotion" and order.owner==pawn.color,"opponent promotion"):
+		quit(1)
+		return
+	board.submit_promotion_selection.call_deferred(StringName(order.value))
+
+
+func _exercise(board: ChessBoardModel,cpu,item: Dictionary) -> Dictionary:
+	var side := board.current_turn
+	var commands := []
+	var decisions := []
+	var start := Time.get_ticks_usec()
+	var rng: int = cpu.rng.state
+	board.promotion_selection_requested.connect(_promotion.bind(board,side,commands,item.opposition))
+	board.primary_action_committed.connect(func(move):
+		commands.append({"kind":"primary","value":move})
+		if move.color!=side: return
+		var t = cpu.executing
+		if not _require(t!=null and t.calls==1 and t.actual=="worker" and t.token.is_empty(),
+				"missing worker ticket"): return
+		var f: Dictionary = t.forecast
+		var proof: Dictionary = f.get("extension_win",{})
+		decisions.append({"move":t.selected,"at":commands.size()-1,"stop":f.get("stop",""),
+			"verification":f.get("verification",""),"depth":f.get("depth",0),
+			"us":Time.get_ticks_usec()-t.began,"node":proof.get("tokens",[]),"audit":proof.get("audit",0),
+			"search":proof.get("search",0),"latest":proof.get("latest",0),"ordinary":proof.get("ordinary",{}),
+			"placed":proof.get("placed",0),"promoted":proof.get("promoted",0)}))
+	board.authoritative_selection_committed.connect(func(kind,option):
+		commands.append({"kind":String(kind),"value":_wire(option)}))
+	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.AUTO if item.auto else ChessCpuPlayer.ExecutionMode.MANUAL,side)
+	if item.has("hint"): cpu.brain.next_attack = item.hint
+	var until := Time.get_ticks_msec()+9200
+	var previous := 0
+	while true:
+		if not _require(Time.get_ticks_msec()<until and commands.size()<=40,"stalled game"): return {}
+		if commands.size()!=previous:
+			previous = commands.size()
+			until = Time.get_ticks_msec()+9200
+		if cpu.executing!=null or cpu.is_thinking:
+			await process_frame
+			continue
+		if not decisions.is_empty() and decisions.front().node.is_empty():
+			# Already found a win, exhausted the normal budget or declined.
+			# Count the decision, never steer the CPU to the planned move.
+			break
+		if board.battle_over: break
+		if board.has_pending_reaction():
+			if board.get_pending_reaction().calling_piece.color==side:
+				if item.auto: await process_frame
+				else: await cpu._resolve_manual_reactions()
+				continue
+		elif not board.is_settled():
+			await process_frame
+			continue
+		elif board.current_turn==side:
+			if item.auto: await process_frame
+			elif not _require(await cpu.step(),"failed CPU move"): return {}
+			continue
+		var key := str(commands.size())
+		if not _require(item.opposition.has(key),"unexpected command "+key): return {}
+		var order: Dictionary = item.opposition[key]
+		if not _require(order.owner!=side and await _submit(board,order),"rejected opposition "+key): return {}
+	if not _require(cpu.rng.state==rng and Trial.Ticket.command("idle")=="idle","RNG or busy worker"): return {}
+	if board.battle_over and not _require(cpu.brain.next_attack.is_empty(),"lingering attack"): return {}
+	return {"id":item.id,"history":decisions,"commands":commands,"winner":board.battle_result,
+			"total":Time.get_ticks_usec()-start}
+
+
+func _play(item: Dictionary) -> Dictionary:
+	var s := _decode(item.position)
+	if s==null: return {}
+	var board := ChessBoardModel.new()
+	board.startup_mode = ChessBoardModel.StartupMode.EMPTY
+	board.diagnostic_logging_enabled = false
+	board.forced_pass_delay_seconds = 0
+	# Engulf transfers ownership to the bridge, which frees the original
+	# node after the effect. A released unit has its own registered node.
+	var engulfed := []
+	board.piece_engulfed.connect(func(_king,piece,_gate): engulfed.append(weakref(piece)))
+	root.add_child(board)
+	if not _require(board.load_position(ClassicChessCore.export_position(s)),"load trial"):
+		board.free()
+		return {}
+	var cpu := Trial.new()
+	cpu.model = board
+	root.add_child(cpu)
+	cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
+	cpu.use_book = false
+	cpu.balanced = item.get("balanced",false)
+	cpu.set_random_seed(15302)
+	var row: Dictionary
+	if item.has("before"): row = await _placement(board,cpu,item)
+	else: row = await _exercise(board,cpu,item)
+	cpu.free()
+	for unit in engulfed:
+		_require(unit.get_ref()==null,"engulfed piece still alive")
+	board.dispose_owned_state()
+	_require(board.owned_piece_registration_count==board.owned_piece_disposal_count+engulfed.size(),"piece count")
+	board.free()
+	return row

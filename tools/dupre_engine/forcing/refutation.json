@@ -1,0 +1,13 @@
+{
+  "phase": "3d.3n.7p",
+  "question": "Can a short search from the other side reveal a loss hidden by a good score? Test the first move that Advanced predicts in reply to its own selection.",
+  "motivation": "After g5–h6 White predicted the right answer h7–h6 even though his evaluation was favorable. Playing that reply left a guaranteed loss. Both Quarterly outcomes, their counterplay and the 52 eligible last-point decisions informed this study.",
+  "sample": "Use the archived decisions from the last hit point study. Include every eligible ordinary prediction with the opposing player to move after the first action. Recreate that position from the original public board and forecast alone. Keep the same criterion for the separate reset series. Do not use a recorded opponent action or a longer recorded line for ordering.",
+  "method": "Fix the opposing reply and its chosen promotion or movement grant. Allow all subsequent actions in their normal 7l priority order with no later advice. Any attacking placement must be executable with the existing policy. Keep every defense, including every prompt. Verify successful strategies independently in the game. Stop at nine primary moves from the predicted reply. Compare a 63,488-transition proposal to the identical search with up to one million. Verification and timing are separate.",
+  "depth": 9,
+  "work": [
+    63488,
+    1000000
+  ],
+  "limit_of_use": "An open attack carries no safety guarantee. A verified attack is a warning against one move, not a preferred alternative. A prior projected prompt can also be a condition. Do not change gameplay or the time budget."
+}

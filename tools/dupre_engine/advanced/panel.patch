@@ -1,0 +1,76 @@
+--- a/runtime.gd
++++ b/runtime.gd
+@@ -20,5 +20,5 @@
+ 	if FileAccess.get_sha256(manifest)!=release: return MISMATCH
+ 	var data = JSON.parse_string(FileAccess.get_file_as_string(manifest))
+-	if not data is Dictionary or data.get("version")!="dupre-openings-1" or not data.get("inputs") is Dictionary or \
++	if not data is Dictionary or data.get("version")!="dupre-advanced-1" or not data.get("inputs") is Dictionary or \
+ 			not data.get("files") is Dictionary or not data.has("rules"): return MISMATCH
+ 	var v := Engine.get_version_info()
+@@ -30,4 +30,7 @@
+ 	if not data.inputs.has("scripts/core/pure/classic_chess_core.gd") or \
+ 			not data.inputs.has("scripts/sandbox/board_sandbox.gd") or \
++			not data.inputs.has("tools/dupre_engine/advanced/response.gd") or \
++			not data.inputs.has("tools/dupre_engine/raise/response.gd") or \
++			not data.inputs.has("tools/dupre_engine/flight/response.gd") or \
+ 			not data.inputs.has("assets/data/openings/dupre_openings_runtime.json"): return MISMATCH
+ 	for name in data.inputs:
+--- a/preview.gd
++++ b/preview.gd
+@@ -48,4 +48,5 @@
+ func _ready() -> void:
+ 	identification = Runtime.new().load_local()
++	if get_tree().current_scene == self: get_window().title = "Dupré Advanced · Desktop trial"
+ 	availability = identification.get("error","")
+ 	selected.black = availability.is_empty()
+@@ -67,7 +68,7 @@
+ 	_refresh_control_states()
+ 	if availability.is_empty() and game.black_cpu_player==workers.black:
+-		print("DUPRE OPENINGS READY ", identification.release)
++		print("DUPRE ADVANCED READY ", identification.release)
+ 	else:
+-		print("DUPRE OPENINGS DISABLED ", availability)
++		print("DUPRE ADVANCED DISABLED ", availability)
+ 
+ 
+@@ -91,5 +92,6 @@
+ 		var detail := "Use the full search budget." if slower else "Stop earlier on expensive positions."
+ 		var advice := "Checks the opening book against real play." if use_book else "Skips the opening book."
+-		menu.set_item_tooltip(menu.item_count - 1, detail+" Up to 7 plies and 7 seconds. "+advice)
++		var limit := Guarded.Ticket.MAX_DEPTH if slower else Guarded.Ticket.BALANCED_DEPTH
++		menu.set_item_tooltip(menu.item_count - 1, detail+" Up to %d plies and 7 seconds. "%limit+advice)
+ 		menu.set_item_disabled(menu.item_count - 1, not availability.is_empty())
+ 
+@@ -186,4 +188,10 @@
+ 		info["nodes"] = int(cpu.ticket.forecast.get("nodes",0))
+ 		info["verification"] = cpu.ticket.forecast.get("verification","none")
++		for field in ["defense_work","defeat_in","strategy_work","tablebase"]:
++			if cpu.ticket.forecast.has(field): info[field] = cpu.ticket.forecast[field]
++		if cpu.ticket.forecast.has("variation"):
++			info["variation"] = cpu.ticket.forecast.variation.duplicate(true)
++			info.variation["reason"] = "repetition" if not info.tried.is_empty() else "development"
++			info.variation["original"] = cpu.ticket.forecast.iterations.back().line[0].duplicate(true)
+ 		info["verified_replies"] = int(cpu.ticket.forecast.get("verified_replies",0))
+ 		info["replay_work"] = int(cpu.ticket.forecast.get("replay_work",0))
+@@ -199,5 +207,5 @@
+ 			"certain_ability_threat","imminent_scheduled_hazard","high_impact_ability_action",
+ 			"uncertain_or_new_ability_danger"]
+-		pending_ai.performance.unverified = info.depth==0 and not hit
++		pending_ai.performance.unverified = info.depth==0 and not hit and info.verification!="tablebase"
+ 	_refresh_control_states()
+ 
+@@ -218,4 +226,7 @@
+ 		name_text = "Book · %.2f s" % (info.elapsed_us/1000000.0)
+ 		name_text += "\n"+String(DupreOpeningBook.family(StringName(info.book.family)).get("name",info.book.family))
++	elif info.get("player")=="worker" and info.get("verification")=="tablebase":
++		# Keep the outcome in the record. Let the human play out the ending.
++		name_text = "Solved ending · %.2f s" % (info.elapsed_us/1000000.0)
+ 	elif info.get("player")=="worker":
+ 		name_text = "%s · %d ply · %.2f s" % [String(info.pace).capitalize(),info.depth,info.elapsed_us/1000000.0]
+@@ -260,5 +271,5 @@
+ 	box.add_child(column)
+ 	var title := Label.new()
+-	title.text = "DUPRÉ LAB · OPENINGS"
++	title.text = "DUPRÉ LAB · ADVANCED"
+ 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 	title.add_theme_font_size_override("font_size",16)

@@ -1,0 +1,13 @@
+{
+  "phase": "3d.3m.3",
+  "question": "How much of the error in choosing among equal seven-ply moves is an unsolved endgame? Can compact exact distances teach progress?",
+  "scope": "Offline only. One Classic king and one ordinary extra piece per side. Both kings and any pawns have moved. No en passant opportunity, castling rights, special abilities, queue, pending choices, grants, stuns or modified piece stats. Include every legal king capture, capture into a three-piece solution and all four promotion choices. A promotion with both extras remaining leads to an earlier solved family. Require the same rules as the original solved player. A hold means either avoiding defeat forever or reaching a draw.",
+  "order": [
+    "Start with rook against bishop and rook against knight. Compare every outcome with the existing independent graphs. Recheck all distances, including equal alternatives and losing replies.",
+    "Solve the ten unordered pairs of non-pawns, then each officer against a pawn, then two pawns. Use rank and side reversal, file reflection, and square symmetries only in pawnless families. With pawns, work back from promotion across fixed pawn squares. Do not keep an entire race's transitions in memory.",
+    "Check predecessor propagation through a complete forward pass with the legal submission validator. The winning side minimizes plies to king capture. The losing side maximizes them. Check all applicable outcome bounds from previous player comparisons. A contradiction blocks the table and the older result until explained.",
+    "Evaluate the 614 development boards and 507 later boards as diagnostics, including every previously uncertain action within scope. Independently recheck new samples and domain boundaries using Godot. Replay wins against longest resistance. Measure source size, raw bytes, compression, time and cases outside the domain."
+  ],
+  "storage": "Keep regeneration inputs, counts, checks, exact signed distances and selected public examples traceable. Large generated tables and executables remain external to the project. Do not silently ship or consult a partial table.",
+  "limits": "This is a feasibility and judgment study. Never attribute table answers to the installed player or to ordinary search. Report actual coverage on the development games before considering runtime use. Further work on mobile, human strength and other kings is separate."
+}

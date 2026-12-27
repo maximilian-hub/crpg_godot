@@ -1,0 +1,61 @@
+extends SceneTree
+## Drive the recording through the same player controls as an ordinary game.
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	var box = load(OS.get_cmdline_user_args()[0]).instantiate()
+	root.add_child(box)
+	await process_frame
+	var ok: bool = await play(box)
+	for node in box.find_children("*","",true,false):
+		if is_instance_valid(node) and node is ChessKingDeathEffect and node.running:
+			await node.completed
+	box.queue_free()
+	for tick in 6: await process_frame
+	if ok: print("ATTACK STUDY PASSED")
+	quit(0 if ok else 1)
+
+
+func play(box) -> bool:
+	var args := OS.get_cmdline_user_args()
+	var size := int(args[2])
+	if args.size()<5 or (args.size()-3)%2!=0: return false
+	for index in range(3,args.size(),2):
+		var fork := int(args[index])
+		if not box.record_panel.visible: box._toggle_record_panel()
+		box._open_game_record_file(args[1])
+		if not box.replay_mode or box.replay_record.frames.size()!=size or box.replay_cursor!=0:
+			printerr("Could not open study. ", box.record_status_label.text)
+			return false
+		if not box.replay_warnings.is_empty() or box.review_flags.item_count!=size+1:
+			printerr("Unexpected notes or warnings ",box.review_flags.item_count," ",box.replay_warnings)
+			return false
+		if fork==0:
+			for i in range(1,size):
+				var check: Dictionary = box._validate_replay_turn(i-1,i)
+				if not check.ok:
+					printerr("Turn ",i," failed. ",check.error)
+					return false
+				await box._replay_next_turn()
+				if box.replay_cursor!=i or not box.replay_warnings.is_empty():
+					printerr("Replay failed at ",i," ",box.replay_warnings)
+					return false
+			for node in box.find_children("*","",true,false):
+				if is_instance_valid(node) and node is ChessKingDeathEffect and node.running:
+					await node.completed
+		box.review_flags.item_selected.emit(fork+1)
+		if box.replay_cursor!=fork or args[index+1] not in box.record_note_edit.text:
+			printerr("Missing annotation ",fork," ",box.record_note_edit.text)
+			return false
+		var start: String = box._canonical_position(box.replay_record.frames[fork].position)
+		box.replay_fork_button.pressed.emit()
+		await process_frame
+		if box.replay_mode or box.history.entries.size()!=1 or box.mode!=box.Mode.EDIT or \
+				box.record_provenance.get("parent_frame")!=fork or box._canonical_position(box.model.capture_position())!=start:
+			printerr("Wrong fork ",fork)
+			return false
+	return true

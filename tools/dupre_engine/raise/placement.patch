@@ -1,0 +1,95 @@
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -498,24 +498,71 @@
+     return value;
+ }
+ 
+-double raise_score(const Board &b, Square to) {
++namespace {
++// Placement is deterministic. Compute the rewards for a complete barrier
++// once per prompt. The supported attack types only lose
++// direct attacks when an empty square is occupied.
++struct Rescue {
++    std::array<int,64> bonus{};
++
++    explicit Rescue(const Board &b) {
++        const Piece &caller = *b.find(b.choice.caller);
++        for (int i = 0; i < b.count; ++i) {
++            const Piece &p = b.pieces[i];
++            const bool royal = p.id == caller.id;
++            if (p.side != caller.side || (!royal && p.type != Type::rook && p.type != Type::queen))
++                continue;
++            // Intersect the set of options that remove each direct attack.
++            // A jump, contact attack or crossing rays can empty it.
++            std::uint64_t barrier = 0;
++            bool exposed = false;
++            for (int j = 0; j < b.count; ++j) {
++                const Piece &enemy = b.pieces[j];
++                if (enemy.side == p.side || (royal && enemy.power < p.hp) || !attacks(b,enemy,p.at))
++                    continue;
++                std::uint64_t blocks = 0;
++                for (int k = 0; k < b.choice.count; ++k) {
++                    const Square to = b.choice.targets[k];
++                    if (!geometry(b,enemy,enemy.at,p.at,to)) blocks |= std::uint64_t{1} << to;
++                }
++                barrier = exposed ? barrier & blocks : blocks;
++                exposed = true;
++                if (!barrier) break;
++            }
++            if (!barrier) continue;
++            // No combination of other pieces on an 8x8 board can
++            // outweigh the removal of all lethal attacks on our king.
++            const int reward = royal ? 409600 : 400 * material(p.type);
++            for (int k = 0; k < b.choice.count; ++k) {
++                const Square to = b.choice.targets[k];
++                if ((barrier >> to) & 1) bonus[to] += reward;
++            }
++        }
++    }
++};
++
++int placement(const Board &b, Square to, const Rescue &rescue) {
+     const Piece &p = *b.find(b.choice.caller);
+-    if (row(to) == (p.side == Side::white ? 0 : 7) || b.at(to)) return -100000;
+-    double value = 1 + 25*shields(b,p,to);
++    if (row(to) == (p.side == Side::white ? 0 : 7) || b.at(to)) return -10000000;
++    int value = 100 + 2500*shields(b,p,to) + rescue.bonus[to];
+     bool enemy = false, defended = false;
+     for (int i = 0; i < b.count; ++i) {
+         const Piece &other = b.pieces[i];
+         if (other.side != p.side && other.type == Type::arakne &&
+             std::max(std::abs(row(other.at)-row(to)),std::abs(col(other.at)-col(to))) <= 1 &&
+-            (b.cooldowns_disabled || (!other.cooldown && !other.reset_pending))) value -= 6;
++            (b.cooldowns_disabled || (!other.cooldown && !other.reset_pending))) value -= 600;
+         if (!attacks(b,other,to)) continue;
+         if (other.side == p.side) defended = true;
+         else enemy = true;
+     }
+-    if (enemy && !defended) value -= 6;
++    if (enemy && !defended) value -= 600;
+     const int advance = p.side == Side::white ? 7-row(to) : row(to);
+-    value += advance * 0.08 + (3.5 - std::abs(col(to) - 3.5)) * 0.04;
+-    return value;
++    return value + advance * 8 + (7 - std::abs(col(to)*2 - 7)) * 2;
++}
++} // namespace
++
++double raise_score(const Board &b, Square to) {
++    return placement(b,to,Rescue(b)) / 100.0;
+ }
+ 
+ namespace {
+@@ -678,10 +725,11 @@
+         }
+     }
+     if (cmd.answer == Prompt::raise_dead) {
+-        double best = -1e9;
++        const Rescue rescue(b);
++        int best = -10000001;
+         for (int i = 0; i < b.choice.count; ++i) {
+             const Square to = b.choice.targets[i];
+-            const double value = raise_score(b,to);
++            const int value = placement(b,to,rescue);
+             if (value > best) {
+                 best = value;
+                 cmd.target = to;

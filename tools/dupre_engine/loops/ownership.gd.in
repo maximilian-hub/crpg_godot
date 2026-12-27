@@ -1,0 +1,79 @@
+extends "<player>"
+## Real Manual controller. Use an actual submitted route as the fixture
+## for twelve earlier visits. Also exercise the normal full-game path.
+
+
+func _keys(board: Dictionary) -> void:
+	var p := board.duplicate(true)
+	var key := Guard.Ticket.visit_signature(p)
+	_require(not key.is_empty(),"missing key")
+	p.global_turn_number += 2
+	p.random_states.clear()
+	_require(key==Guard.Ticket.visit_signature(p),"irrelevant fields")
+	p.pieces[0].current_hp += 1
+	_require(key!=Guard.Ticket.visit_signature(p),"hit points ignored")
+	p.pieces[0].type = "quarterly_initiative_king"
+	key = Guard.Ticket.visit_signature(p)
+	p.global_turn_number += 2
+	_require(key!=Guard.Ticket.visit_signature(p),"grant cost ignored")
+	p.global_turn_number += 2
+	_require(key==Guard.Ticket.visit_signature(p),"grant cycle")
+	p.autonomous_entities = [{}]
+	_require(Guard.Ticket.visit_signature(p).is_empty(),"autonomous entity")
+
+
+func _turn(item: Dictionary, cpu: ChessCpuPlayer, other: ChessCpuPlayer, start: ChessCoreState) -> Dictionary:
+	var memory = cpu.brain
+	var rival = other.brain
+	var model := cpu.model
+	cpu.use_book = false
+	var events := []
+	var capture := func(d): events.append(d)
+	model.primary_action_committed.connect(capture)
+	var discard: ChessAiThought = await cpu.think()
+	if not _require(discard!=null and memory.recent.is_empty(),"recorded suggestion"): return {}
+	var initial = cpu.ticket
+	_keys(initial.position)
+	cpu.cancel_pending_schedule()
+	_require(initial.cancelled and not await cpu.execute_thought() and memory.recent.is_empty(),"recorded cancellation")
+	var held: ChessAiThought = await cpu.think()
+	if not _require(held!=null and cpu.ticket!=initial,"missing retry"): return {}
+	var job = cpu.ticket
+	var key: String = job.visit_key
+	_require(job.tried.is_empty() and memory.previous_routes(key).is_empty(),"unearned hint")
+	if not _require(await cpu.execute_thought() and not await cpu.execute_thought(),"submit count"): return {}
+	if not _require(events.size()==1 and memory.recent.size()==1 and rival.recent.is_empty(),"shared memory"): return {}
+	var route: Dictionary = events[0].duplicate(true)
+	route.erase("piece_type")
+	var request := {"action":route}
+	var repeated: Array = memory.previous_routes(key)
+	_require(repeated==[request],"request differs from submission")
+	repeated[0].action.path.clear()
+	_require(memory.previous_routes(key)==[request],"aliased history")
+	cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
+	_require(cpu.brain==memory and memory.previous_routes(key)==[request],"same controller")
+	# Sandbox undo calls model.load_position on the earlier frame.
+	if not _require(model.load_position(ClassicChessCore.export_position(start)) and memory.recent.is_empty(),
+			"undo did not clear memory"): return {}
+	for i in 13: memory.remember(job)
+	repeated = memory.previous_routes(key)
+	_require(repeated.size()==12 and repeated.count(request)==12,"history capacity")
+	if not _require(await cpu.think()!=null and cpu.ticket.actual=="worker","worker rejected visits"): return {}
+	var replayed = cpu.ticket
+	_require(replayed.tried==repeated and cpu.ticket.thought.search_profile.native_preview.tried==repeated,
+			"missing visits on worker call")
+	if not _require(await cpu.execute_thought() and events.size()==2 and events[0]==events[1],
+			"abandoned the only defense"): return {}
+	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL,other.controlled_color)
+	_require(memory.recent.is_empty(),"side change")
+	memory.remember(job)
+	memory.reset_session()
+	_require(memory.recent.is_empty(),"reset")
+	memory.remember(job)
+	cpu.set_brain(ChessCpuPlayer.BrainKind.LEMAY)
+	cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
+	var replacement = cpu.brain
+	_require(replacement!=memory and replacement.recent.is_empty() and rival.recent.is_empty(),"replacement")
+	model.primary_action_committed.disconnect(capture)
+	return {"id":item.id,"commits":events,"tried":replayed.tried,"public":replayed.position,
+			"forecast":replayed.forecast,"prior":job.forecast,"cancel":initial.cancelled}

@@ -1,0 +1,13 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -214,7 +214,9 @@
+             // integral. An improvement inside the original window needs a
+             // fresh full search before use, including at the root.
+             Window probe = local;
+-            const bool scout = best.count && left>1 && local.hi-local.lo>1 &&
++            // Get a quick first full comparison. A narrow miss and retry
++            // in a shallow tree can cost more than the original probe.
++            const bool scout = out.iterations.size() >= 3 && best.count && left>1 && local.hi-local.lo>1 &&
+                                (ply || !limits.exact_roots);
+             if (scout) {
+                 ++out.scouts;

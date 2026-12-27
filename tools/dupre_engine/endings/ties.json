@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3m.1a",
+  "question": "What is the cost of letting ordering settle ties? Is there a simple preference worth trying in search?",
+  "selection": "Use the 186 four-piece decisions as the development panel. For both players obtain full scores through seven for every primary. Compare every returned bound with a fresh open window. Count cases where any tied move can save a mistake and where changing the tie could make the player worse. Do not use outcome information to choose a move. Leave the other positions from the original pool unused for evaluation.",
+  "alternatives": "Use the actual state after each equal-best first action, including the selected promotion. Keep the incumbent first within equal preferences. Test distance in king moves to the nearest center square, distance to all remaining pawns and the sum of those two terms. In all cases subtract the opposing king's score. Also test proximity to all surviving non-kings as a check on generality. Assign no preference if the game already ended. Include every tie, including ones settled correctly by the original order.",
+  "limits": "Full windows are for diagnosis only. Use any promising idea in ordinary search before testing on different positions. Keep improved, regressed and uncertain decisions separate. Require actual improvement away from the development panel. Do not extrapolate from Classic endgames to crowded boards or other kings."
+}

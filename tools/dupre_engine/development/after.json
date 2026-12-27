@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3i.3d.7",
+  "intent": "Finish the ordinary decision first. If a quiet rook still leads, try a developing alternative without putting the clock, depth, book or ordinary partial comparison at risk.",
+  "scope": "A completed ordinary decision from six plies, through turn eight, at least 24 pieces. No active pursuit, shot, cargo, book proposal, prior visit or exact proof. Exclude an attacked rook or a nonquiet original. Consider an undeveloped knight or bishop, then a central pawn freeing a bishop.",
+  "limits": "Use the same independent confirmation window, king health test, charge, wall deadline and interruption behavior as confirmed repeats.",
+  "study": "Use all 692 original fixed requests at seven and the same 692 with the proposed Advanced clocks. Preserve all nonintervening answers, root tables and forecasts, including every prior work cut. Verify all changed decisions with independent full root scoring, interruptions, game replay, immediate replies and renewed opposition. Check the 38 opening sequences on the clock."
+}

@@ -1,0 +1,12 @@
+--- a/ticket.gd
++++ b/ticket.gd
+@@ -148,9 +148,6 @@
+ 		elif piece.type_id==&"minotaur_king" and not piece.stunned:
+ 			rival = piece
+ 	if not king or not rival or not _adjacent(king.coordinate,rival.coordinate): return null
+-	# A healthier Minotaur can win a Rage exchange by staying put.
+-	if king.current_hp>1 and (king.type_id!=&"minotaur_king" or king.current_hp>rival.current_hp):
+-		return null
+ 	var projected := snapshot.occupancy.duplicate()
+ 	projected.erase(king.coordinate)
+ 	var danger := []

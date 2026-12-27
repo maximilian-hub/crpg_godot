@@ -1,0 +1,6 @@
+{
+  "phase":"3d.3g.3b",
+  "scope":"Measure immediate self-defeats without time for a complete iteration. On every position in the 149 plus 4174 leaf comparison, keep all legal alternatives and count immediate losses separately from positions known lost on a later reply. Freeze the six descendants and two starting boards identified by the initial ordering test.",
+  "decision":"Distinguish the emergency move chosen by the controller from the native worker's fallback and the worker's last completed answer. Test zero work, the first few units, just before and at depth one, and an ordinary clock. Do not establish a new verified status from incomplete results. A witnessed loss warrants action if an alternative is demonstrably legal and safer. Account for its cost even on routine starts.",
+  "constraints":"Use the same public position. Let Godot establish legal outcomes. If every move loses, count that separately. Never earn depth for an attempted move, assume a pending answer is safe, omit the reserve or use a later clock to explain an earlier decision."
+}

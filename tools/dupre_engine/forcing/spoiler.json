@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3n.7i.1",
+  "purpose": "Explain both open Necromancer win forecasts against the regular opponent. Advanced played White on the developed board. The historical game ended in White's favor. Check whether Black could spoil each predicted deadline and whether White could have avoided that risk.",
+  "input": "Recreate actions 45 through 51 of necromancer.quiet.white from the original verified series. Independently generate the complete legal choice trees on actions 46 and 49. Record which player owns each placement, what both preview controllers would choose in the actual model, and what the actual players submitted. Keep the observed game intact.",
+  "test": "At 46 let Black answer on b6 where available, otherwise c8. These defenses were selected after the proposal scan. A defense must work against every first White placement. At 49 test both Black replies and every subsequent White placement. Also replay the choices made by the players. Ask the game to verify complete strategies from the resulting states through action 51. This can show survival through that deadline. It cannot show a draw or a permanent defense.",
+  "clock": "Revisit the position before action 49 with a fresh trial controller and the normal seven-second limit. Test every first defense to the known alternative in both modes and paces with advice disabled. Do not give the attacker a move or a stored proof. Compare with the original search made before the additional verification. This is a regression study on a known position."
+}

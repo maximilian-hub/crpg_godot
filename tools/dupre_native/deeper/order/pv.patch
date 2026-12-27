@@ -1,0 +1,55 @@
+--- a/search.hpp
++++ b/search.hpp
+@@ -55,6 +55,7 @@
+ 
+ struct Search {
+     ReplyCounts replies{};
++    Total scouts{}, retries{}, retry_work{};
+     Stop stop{};
+     Selection status{};
+     Verification verification{};
+--- a/search.cpp
++++ b/search.cpp
+@@ -206,8 +206,27 @@
+             if (!ply && (limits.work < 0 || out.counts.resolutions < limits.work))
+                 out.started.push_back({r.action,{}});
+             const Window local = !ply && limits.exact_roots ? Window{-infinity,infinity,true} : w;
+-            Line child = explore(b,r.action,left,ply,local,first,replies);
+-            poll();
++            // A later move only needs to beat the current bound. Scores are
++            // integral. An improvement inside the original window needs a
++            // fresh full search before use, including at the root.
++            Window probe = local;
++            const bool scout = best.count && left>1 && local.hi-local.lo>1 &&
++                               (ply || !limits.exact_roots);
++            if (scout) {
++                ++out.scouts;
++                if (local.maximize) probe.hi = probe.lo+1;
++                else probe.lo = probe.hi-1;
++            }
++            Line child = explore(b,r.action,left,ply,probe,first,replies);
++            poll();
++            if (scout && child.score > local.lo && child.score < local.hi) {
++                ++out.retries;
++                const auto start = out.counts.resolutions;
++                const auto nested = out.retry_work;
++                child = explore(b,r.action,left,ply,local,first,replies);
++                out.retry_work = nested+out.counts.resolutions-start;
++                poll();
++            }
+             if (!ply) out.tables.back().push_back({child.moves[0],child.score,local.bound(child.score)});
+             if (w.update(best,child)) {
+                 hint = r.action;
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -94,6 +94,10 @@
+         cJSON_AddNumberToObject(sibling,"unranked_remainder",0);
+         cJSON_AddNumberToObject(sibling,"generated",h.generated);
+         cJSON_AddNumberToObject(sibling,"ranked",h.ranked);
++        auto scout = cJSON_AddObjectToObject(dst,"scout");
++        cJSON_AddNumberToObject(scout,"probes",r.scouts);
++        cJSON_AddNumberToObject(scout,"retries",r.retries);
++        cJSON_AddNumberToObject(scout,"retry_work",r.retry_work);
+         auto start = cJSON_AddArrayToObject(dst,"last_iteration_started");
+         for (const auto &p : r.started) add(start,plan(p));
+         auto vetoes = cJSON_AddArrayToObject(dst,"vetoes");

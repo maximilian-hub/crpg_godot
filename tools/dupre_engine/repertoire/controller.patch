@@ -1,0 +1,127 @@
+--- a/base.gd
++++ b/base.gd
+@@ -6,11 +6,18 @@
+ var executing: Ticket
+ var announced_clear := false
+ var balanced := false
++var use_book := true
+ 
+ 
+ class Preview extends DupreAiBrain:
+ 	func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
+ 		return await player.ticket.decide(actions)
++
++	func on_action_executed(action: ChessPrimaryAction, origin: Vector2i) -> void:
++		var request: Ticket = player.executing
++		if request == null or request.brain!=self or request.cancelled: return
++		request.opening.commit(player,self,action,origin)
++		super.on_action_executed(action,origin)
+ 
+ 
+ func _set_brain_instance() -> void:
+@@ -18,7 +25,7 @@
+ 		super._set_brain_instance()
+ 		return
+ 	brain = Preview.new(self)
+-	brain.max_book_moves = 0
++	brain.max_book_moves = DupreAiBrain.DEFAULT_MAX_BOOK_MOVES
+ 	brain.max_reply_leaves = -1
+ 	brain.think_budget_msec = 7000
+ 
+@@ -45,6 +52,9 @@
+ 
+ func set_brain(kind: BrainKind) -> void:
+ 	_invalidate()
++	# Changing the sandbox mode reconfigures both sides. Preserve the
++	# family during a reconfiguration of the same preview player.
++	if kind==BrainKind.DUPRE and brain_kind==kind and brain is Preview: return
+ 	super.set_brain(kind)
+ 
+ 
+--- a/ticket.gd
++++ b/ticket.gd
+@@ -5,6 +5,7 @@
+ const HANDOFF_US := 125000
+ const BALANCED_WORK := 1500000
+ const MAX_DEPTH := 7
++const Proposal := preload("opening.gd")
+ 
+ signal finished(response: String)
+ var board: ChessBoardModel
+@@ -18,6 +19,8 @@
+ var began := Time.get_ticks_usec()
+ var deadline: int
+ var balanced: bool
++var use_book: bool
++var opening := Proposal.new()
+ var token := ""
+ var calls := 0
+ var sent := 0
+@@ -40,6 +43,7 @@
+ 	mode = cpu.execution_mode
+ 	side = cpu.controlled_color
+ 	balanced = cpu.balanced
++	use_book = cpu.use_book
+ 	rng_state = cpu.rng.state
+ 	deadline = began + clampi(brain.think_budget_msec,0,7000)*1000
+ 
+@@ -49,7 +53,7 @@
+ 		not owner.is_queued_for_deletion() and is_instance_valid(board) and board.is_inside_tree() and \
+ 		not board.is_queued_for_deletion() and owner.model==board and owner.brain==brain and \
+ 		owner.brain_kind==ChessCpuPlayer.BrainKind.DUPRE and owner.is_enabled and owner.execution_mode==mode and \
+-		owner._schedule_generation==generation and owner.balanced==balanced and owner.controlled_color==side and owner.rng.state==rng_state and \
++		owner._schedule_generation==generation and owner.balanced==balanced and owner.use_book==use_book and owner.controlled_color==side and owner.rng.state==rng_state and \
+ 		board.position_revision==revision and not board.battle_over and board.current_turn==side
+ 
+ 
+@@ -86,10 +90,13 @@
+ 
+ func _request() -> String:
+ 	var body := JSON.stringify(position)
++	var preference := ""
++	if not opening.candidate.is_empty():
++		preference = ',"opening":' + JSON.stringify({"action":opening.candidate})
+ 	var remaining := floori((deadline-Time.get_ticks_usec()-HANDOFF_US)/1000.0)
+ 	if remaining<=0: return "deadline"
+-	var payload := '{"position":%s,"depth":%d,"target":%d,"work":%d,"ms":%d,"witness":true}' % [
+-		body,MAX_DEPTH,BALANCED_WORK if balanced else 0,brain.max_reply_leaves,remaining]
++	var payload := '{"position":%s,"depth":%d,"target":%d,"work":%d,"ms":%d,"witness":true%s}' % [
++		body,MAX_DEPTH,BALANCED_WORK if balanced else 0,brain.max_reply_leaves,remaining,preference]
+ 	calls += 1
+ 	sent = Time.get_ticks_usec()
+ 	var reply := command("start "+payload)
+@@ -209,6 +216,9 @@
+ 			position.autonomous_entities.clear()
+ 			for entity in snapshot.autonomous_entities:
+ 				position.autonomous_entities.append(by_id[entity.entity_id])
++		if use_book:
++			opening.propose(owner,brain,actions)
++			if not valid() or not board.is_settled(): return null
+ 		response = await _request()
+ 	var received := Time.get_ticks_usec()
+ 	if not valid() or not board.is_settled() or response in ["cancelled","stale"]: return null
+@@ -236,13 +246,21 @@
+ 	else:
+ 		return null
+ 	var action := lookup(selected)
+-	if action==null: return null
++	if action==null or not opening.confirm(brain,action,actual=="worker",forecast): return null
+ 	selected = ChessActionCodec.describe(action).merged(selected)
+-	brain.last_profile["selected_status"] = response
++	brain.last_profile["selected_status"] = "book" if opening.hit else response
++	brain.last_profile["opening_book_hit"] = opening.hit
++	brain.last_profile["opening_book_fallback"] = not opening.candidate.is_empty() and not opening.hit
++	if opening.prepared:
++		brain.last_profile["opening_family"] = opening.prepared.selected_family_id
++		brain.last_profile["opening_book_active"] = opening.prepared.active
++		brain.last_profile["opening_book_moves_played"] = opening.prepared.book_moves_played
++		brain.last_profile["opening_exit_reason"] = opening.prepared.exit_reason
+ 	brain.last_profile["simulation_backend"] = &"core"
+ 	brain.last_profile["native_preview"] = {"player":actual,"fallback":reason,
+ 		"pace":"balanced" if balanced else "maximum","depth_cap":MAX_DEPTH,"target":BALANCED_WORK if balanced else 0,
+-		"depth":int(forecast.get("depth",0)),"stop":forecast.get("stop",""),"elapsed_us":Time.get_ticks_usec()-began}
++		"depth":0 if opening.hit else int(forecast.get("depth",0)),"stop":forecast.get("stop",""),
++		"book":opening.profile(),"book_enabled":use_book,"elapsed_us":Time.get_ticks_usec()-began}
+ 	var plan := ChessAiPlan.new(action)
+ 	plan.brain_id = &"dupre" if actual=="worker" else &"emergency"
+ 	if forecast.get("value")!=null: plan.score = forecast.value

@@ -1,0 +1,9 @@
+{
+  "phase": "3d.3n.7q.5",
+  "question": "What happens if the player can prove his first choice loses, but the optional timer expires during the remaining comparison?",
+  "trigger": "A safety test with several other game replays running ran out of the optional 1.25 seconds during the third alternative. The ordinary decision was returned by the seven-second deadline. This test was designed after that observation.",
+  "sample": "Use the same two motivating Quarterly positions in three alternating pairs each. Run once while other analyses are active and once in the usual serial clock series. Treat the first as a stress exercise, with varying contention. No speed ratio or strength estimate between the two environments.",
+  "change": "Only after a complete initial attack proof may the second comparison and the further check use the remaining worker time. Keep the 20 ms margin, search limits, original handoff and public inputs. Change nothing if the initial check is unsuccessful. Compare with the unchanged capped worker, with independent replay of both submitted answers. Opening advice and prior visits off. No package changes.",
+  "limit_ms": 7000,
+  "margin_ms": 20
+}

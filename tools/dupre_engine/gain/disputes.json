@@ -1,0 +1,8 @@
+{
+  "phase":"3d.3h.4c",
+  "prompt":"Where a quick or deeper choice fails the wider test, find concrete counterplay before changing the search.",
+  "scope":"Use every 3d.3h.4b supported board with an urgent tactical failure, a newly exposed major piece, a newly forecast defeat or a weaker deeper score than either reference. Include both Fork 14 contenders regardless of the overall outcome. Include incumbent and candidate moves that win the comparison.",
+  "first":"For each distinct decision, replay from the sealed position. Find all direct losing replies and every way to break Fork 14's original two-rook and king-HP objective. A single adverse response under one possible friendly choice is insufficient. Enumerate the response tree. Store a legal witness with the actual piece identifier, path, prompts and resulting status.",
+  "second":"Explore the natural reply from each deeper line. Ask the other player to answer with a new search from the resulting position. Report conditional material and health swings separately from any proven terminal loss. An earlier primary can be a sacrifice or a genuine threat. Compare scores after odd and even depths, force the alternative reply when appropriate and preserve any inconclusive horizon.",
+  "decision":"Resolve concrete safety or rule issues first. Prefer a reusable tactical test, measured on the existing panels and on opposite examples. Avoid changing the first move to chase a single static evaluation or an annotation."
+}

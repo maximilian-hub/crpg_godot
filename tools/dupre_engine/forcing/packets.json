@@ -1,0 +1,13 @@
+{
+  "phase": "3d.3n.7j",
+  "purpose": "Find out whether identical continuations can share a message without removing any choice or using a move without proof. In one original Slime game two opposing Split placements precede a defense. The initial unrestrained strategy has 536 next decisions, 268 distinct diagram and plan combinations and only 19 distinct lines. The prior verifier stops at 256 reply records. Check the cap explanation independently of the policy restriction.",
+  "bounds": {
+    "branches": 2048,
+    "groups": 256,
+    "steps": 63488,
+    "window_us": 250000
+  },
+  "method": "Merge only identical ordered tokens at the same remaining deadline. Keep the set of diagrams per group. Require the same set of (diagram, deadline, strategy) candidates before and after grouping. Measure serialized sizes. Every match must pass the full fresh verifier before it can supply a move. Abort on cancellation, malformed input, exhausted work or a deadline. Keep single diagrams compatible. No change to the normal search or installed preview.",
+  "test": "Revisit all previously studied attacks and compare the prior proposals. Recheck changed groups and newly accepted wins from the game. Compare optimized and instrumented verification. Test every later friendly restart on the new Slime attack with its actual grouped message, respecting choice owners and retained turns. Play a longest defense for each first pair of Split placements in both modes and at both paces. Use the existing game with Advanced as Black at action 74. Keep the count of affected games separate from branches.",
+  "scope": "Original trials first. Repeat the board check separately on sandbox resets. This is a delivery test. It did not improve the historical result, which was already a win."
+}

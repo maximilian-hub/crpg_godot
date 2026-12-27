@@ -1,0 +1,12 @@
+{
+  "phase": "3d.3n.7f.1",
+  "question": "Could Advanced have stayed alive through the original end of each developed Quarterly game?",
+  "background": "Both ten-action trials filled 900,000 entries. A pilot keeping primary states with four or more actions left and trying the deeper move first returned possible answers. This is a follow-up to observed misses. No pilot proposal counts as a verified result.",
+  "depth": 10,
+  "budget": 35000000,
+  "capacity": 900000,
+  "cache_from": 4,
+  "method": "Retain the original positions, goals, work and table limits. Prefer calls that attack the opposing king and moves to the promotion rank on both sides. At the root use the archived completed nine-ply move as an ordering hint. The referee sees no hints. Regenerate late replies when writing the proof. Allow earlier proved references under the original rules. No choice, last move, trigger or final ply may be skipped.",
+  "controls": "Require agreement with the previous 56 short outcomes, including special choices, exchanges, both en passant orientations and the Cannon decisions. Require identical instrumented and optimized results, no claim on exhausted work and rejection of damaged submissions. A missing or illegal hint must never suppress a legal response.",
+  "interpretation": "Ask whether the winning side can force the original result in ten. For the Black loss also ask about nine moves, regardless of the result at ten. Recheck every strategy or defense in the ordinary game. A survival answer says nothing about longer deadlines or the eventual result."
+}

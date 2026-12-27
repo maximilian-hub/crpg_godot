@@ -1,0 +1,18 @@
+{
+  "phase": "3d.3j.2b",
+  "question": "Do the four changes at a larger ceiling survive independent opposition?",
+  "source": "Use all four different choices in the equal-work study. Preserve the exact settled child and actor. The six-million-command screen is a work bound. Longer study results stay separate from ability at seven seconds.",
+  "method": "After each possible first move let the next player use up to 13 complete plies or 6 million commands. Require the common horizon scores to remain in agreement with the earlier root or its legal bounds, with terminal distances shifted back a ply. Compare the two replies in the original actor's units. Check all published lines against the pure game.",
+  "pursuit": "In both delayed Wraith mirrors compare the pawn capture with the king move. Ask for a forced win for the Wraith King at or before the tenth, twelfth and fourteenth primary, including the first choice. Ask whether the defender can be guaranteed alive after the tenth and twelfth primary. Use the independent solver with up to 1 million steps per target and the opponent's deep line for ordering only. A verified shorter win covers longer deadlines. A verified survival also covers shorter deadlines. Leave inconclusive claims open. Rebuild every successful tree from legal moves and prompt ownership under the pure rules.",
+  "pawns": "Report the swing when a promotion first comes into view and whether it holds up to the longest common horizon. Score changes by this evaluator do not establish a game result.",
+  "limit": 1000000,
+  "win": [
+    10,
+    12,
+    14
+  ],
+  "survive": [
+    10,
+    12
+  ]
+}

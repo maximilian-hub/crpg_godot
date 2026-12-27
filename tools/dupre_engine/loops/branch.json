@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3i.5b.5a",
+  "question": "After e3–e2 at action 94 can White keep playing through action 104? Does the pawn push force a win at that horizon, or only the promotion?",
+  "why": "The unsplit ten-ply question at White 95 exceeded its ten-million work allowance. The later decision at Black 96 has a result on the actual continuation. This is a new, separate offline proof budget. It cannot increase thinking time in a match.",
+  "selection": "Recreate the legal White primary tree with Godot, including every prompt. Verify the number of decisions and their actors. Give the side to move after each White reply all its legal options for nine more primaries. Use every reply at 250000 transitions. Escalate unresolved replies to two million if needed. Try up to ten million for unresolved king moves, then on the other nonking choices only while no defense has appeared. The objective is to find one holding reply. Prefer an inexpensive witness.",
+  "grading": "Every verdict used needs independent Godot verification from the White branch through every relevant command. Keep unsupported, exhausted and unverified observations explicit. A single verified White survival with a legal first action suffices to disprove a forced win by 104. To report a forced Black win, verify all legal choices. Either result is finite. Keep the original unfinished search visible."
+}

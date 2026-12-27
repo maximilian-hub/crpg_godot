@@ -1,0 +1,33 @@
+--- a/opening.gd
++++ b/opening.gd
+@@ -13,6 +13,21 @@
+ var reason := ""
+ var recovery := false
+ var cost := 0
++
++
++# A free Quarterly grant can already veto the book by its ordinary
++# policy score. Look for one witness before pricing every recipient.
++# This changes only which sufficient reason gets reported first.
++class Trial extends DupreAiBrain:
++	func _has_mandatory_override(actions: Array[ChessPrimaryAction], policy: DuprePolicy = null) -> bool:
++		if policy and player.model.global_turn_number % 4 == 0:
++			for action in actions:
++				if action.kind != ChessPrimaryAction.Kind.ACTIVE_ABILITY or not action.piece is QuarterlyInitiativeKing:
++					continue
++				if player._is_acceptable_primary_action(action) and policy.score(action) >= 8.0:
++					last_profile.opening_ability_override_reason = &"quarterly_free_grant"
++					return true
++		return super._has_mandatory_override(actions,policy)
+ 
+ 
+ static func _copy(source: DupreOpeningSession) -> DupreOpeningSession:
+@@ -33,7 +48,7 @@
+ 	var session: DupreOpeningSession = brain.opening_session
+ 	if not session.active and session.exit_reason != &"not_started": return
+ 	var began := Time.get_ticks_usec()
+-	var trial := DupreAiBrain.new(cpu)
++	var trial := Trial.new(cpu)
+ 	trial.previous_own_actions = brain.previous_own_actions.duplicate(true)
+ 	trial.max_book_moves = brain.max_book_moves
+ 	prepared = _copy(session)

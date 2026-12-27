@@ -1,0 +1,72 @@
+extends "<player>"
+## Each exercise starts with a real manual decision. When interrupting the
+## response, the harness returns control to the board after observing that
+## no stale answer was published. This also lets the live action unwind.
+
+
+func _rescue(model: ChessBoardModel, answers: Array, pick: StringName, rescued: Array) -> void:
+	if not _require(answers.is_empty(), "stale CPU response reached the model"): return
+	if not _require(not model.pending_movement_type_grant.is_empty(), "lost prompt"): return
+	rescued.append(true)
+	_require(model.submit_movement_type_grant(pick), "could not resolve controlled test")
+
+
+func _turn(item: Dictionary, cpu: ChessCpuPlayer, _other: ChessCpuPlayer, start: ChessCoreState) -> Dictionary:
+	var board := cpu.model
+	var thought: ChessAiThought = await cpu.think()
+	if not _require(thought != null, "no decision"): return {}
+	var job = cpu.ticket
+	var move: Dictionary = job.selected
+	var action: ChessPrimaryAction = job.lookup(move)
+	if not _require(action != null and move.get("grant") == item.option, "grant was not searched"): return {}
+	var bad: Array = []
+	for changed in [{"grant":"queen"}, {"grant":"none"}, {"promotion":"knight"},
+			{"target":[-1,8]}, {"piece_id":"absent"}, {"color":_other.controlled_color}]:
+		bad.append(move.merged(changed,true))
+	for other in board.get_legal_primary_actions(cpu.controlled_color):
+		if other.kind == ChessPrimaryAction.Kind.MOVE:
+			bad.append(ChessActionCodec.describe(other).merged({"grant":item.option}))
+			break
+	_require(bad.size() == 7, "no ordinary move")
+	for attempt in bad:
+		_require(job.lookup(attempt) == null, "malformed grant accepted")
+	var result := {"id":item.id,"rejected":bad.size(),"option":item.option,"mode":item.mode}
+	if item.mode == "held":
+		_require(board.load_position(ClassicChessCore.export_position(start)), "reload")
+		_require(job.cancelled and not job.valid() and not await cpu.execute_thought(), "held search survived reload")
+		_require(board.is_settled() and _position(start) == ChessPositionCodec.to_dictionary(board.capture_position()), "changed reload")
+		return result
+	var answers := []
+	var prompts := []
+	var rescued := []
+	var capture := func(kind, option): answers.append([kind,option])
+	var interfere := func(king, target, options):
+		prompts.append(king.piece_id)
+		_require(king == action.piece and target.coordinate == action.target and item.option in options, "wrong recipient")
+		if item.mode == "normal": return
+		match item.mode:
+			"cancel":
+				job.cancel()
+			"replaced":
+				board.pending_movement_type_grant = board.pending_movement_type_grant.duplicate()
+			"generation":
+				cpu.cancel_pending_schedule()
+			"pace":
+				cpu.balanced = not cpu.balanced
+			"recipient":
+				board.pending_movement_type_grant.target = king
+			_:
+				_require(false, "unknown exercise")
+		_rescue.call_deferred(board,answers,StringName(item.option),rescued)
+	board.authoritative_selection_committed.connect(capture)
+	board.movement_type_selection_requested.connect(interfere)
+	var accepted := await cpu.execute_thought()
+	await process_frame
+	board.movement_type_selection_requested.disconnect(interfere)
+	board.authoritative_selection_committed.disconnect(capture)
+	_require(accepted and board.is_settled() and cpu.executing == null, "action unresolved")
+	_require(prompts == [move.piece_id] and answers == [[&"movement_type_grant",StringName(item.option)]], "ownership")
+	_require(rescued.size() == int(item.mode != "normal"), "unexpected response")
+	_require(not await cpu.execute_thought(), "consumed twice")
+	result["rescue"] = rescued.size()
+	return result

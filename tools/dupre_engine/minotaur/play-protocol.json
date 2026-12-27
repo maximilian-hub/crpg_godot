@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3g.3",
+  "inputs": "Use the same Charge 48 and Win 44 public snapshots. Generate Black's next turn after each independent White forcing move, with the chosen defense absent from the request. Use separate small positions in both colors and all fifteen real starting armies.",
+  "timing": "No book. Seven seconds including 125 ms return reserve. Rotate Maximum, Balanced and Quick through three passes of the two public positions. Give White a new search after the Charge. Separately use all profiles on the two forced continuations and mirrored tactical controls. Give Balanced a real White and Black turn on each new opening. No direct speed comparison between these panels.",
+  "supplement": "After discovering the forced wins, add all three legal king escapes in each line. Start an independent new request from each of the six positions. Require an immediate win. Record this as a post-discovery test, separate from the original M4 benchmark.",
+  "acceptance": "Each public game must meet its proven objective in every profile. Require the immediate capture on Win 44, the only immediate survival on Charge 48, then either of the two independently proved wins. After each forcing move allow any legal defense but require White to win now. Test the only winning Charge with and without a Rage cascade. Avoid the same Charge when the attacker would die. Keep distinct no-emergency and deadline counts. Verify every result, promotion and public choice and replay every credited iteration. This is established defense or victory, not new setup credit."
+}

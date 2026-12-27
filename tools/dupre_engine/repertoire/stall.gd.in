@@ -1,0 +1,42 @@
+extends "<player>"
+## Reproduce a frame held until *after* the job is ready. The stall is
+## deliberate, never include these observations in real timing panels.
+
+
+func _hold(cpu: ChessCpuPlayer, kind: String) -> void:
+	var job = cpu.ticket
+	if not _require(cpu.is_thinking and job and not job.token.is_empty(),"missing active request"): return
+	var limit := Time.get_ticks_usec()+3000000
+	while Time.get_ticks_usec()<limit and Guard.Ticket.command("state "+job.token)!="ready":
+		OS.delay_usec(250)
+	if not _require(Guard.Ticket.command("state "+job.token)=="ready","worker late"): return
+	# The only clock change in this test is to a ready ticket, ahead
+	# of its first poll. Avoid blocking the event loop for seven seconds.
+	job.deadline = Time.get_ticks_usec()
+	if kind=="cancel": cpu.cancel_pending_schedule()
+	if kind=="seed": cpu.rng.state += 1
+
+
+func _turn(item: Dictionary, cpu: ChessCpuPlayer, _other: ChessCpuPlayer, start: ChessCoreState) -> Dictionary:
+	var seen := []
+	var keep := func(action): seen.append(action)
+	cpu.model.primary_action_committed.connect(keep)
+	_hold.call_deferred(cpu,item.kind)
+	var thought: ChessAiThought = await cpu.think()
+	var job = cpu.ticket
+	if not _require(job!=null and job.token.is_empty() and Guard.Ticket.command("idle")=="idle","job not released"):
+		return {}
+	var valid: bool = item.kind=="ready"
+	if not _require((thought!=null)==valid,"ownership after resume"): return {}
+	var accepted := await cpu.execute_thought()
+	if not _require(accepted==valid and not await cpu.execute_thought() and seen.size()==int(valid),
+			"unexpected public result"): return {}
+	if not valid:
+		_require(_position(start)==ChessPositionCodec.to_dictionary(cpu.model.capture_position()),"stale board")
+		await process_frame
+		return {"id":item.id,"accepted":false}
+	if item.buffered:
+		_require(job.actual=="worker" and job.opening.hit,"finished decision lost")
+	else:
+		_require(job.actual=="emergency" and job.reason=="deadline","old failure changed")
+	return {"id":item.id,"accepted":true,"actual":job.actual,"reason":job.reason,"played":seen[0]}

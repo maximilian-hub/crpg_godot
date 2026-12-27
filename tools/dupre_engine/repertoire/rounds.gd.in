@@ -1,0 +1,39 @@
+extends "<player>"
+## Drive two real manual controllers on the same game. Compare each
+## submission including choices with the pure game before continuing.
+
+
+func _turn(item: Dictionary, cpu: ChessCpuPlayer, other: ChessCpuPlayer, start: ChessCoreState) -> Dictionary:
+	var model := cpu.model
+	var turns := []
+	var state := start
+	for side in [cpu,other]:
+		side.use_book = item.get(side.controlled_color,true)
+		side.set_random_seed(int(item.context.seed))
+	for i in int(item.get("length",1)):
+		if model.battle_over: break
+		var actor := cpu if model.current_turn==cpu.controlled_color else other
+		var rival := other if actor==cpu else cpu
+		var previous: Dictionary = actor.brain.capture_debug_state().opening
+		var old_random := str(actor.rng.state)
+		var row := await _decision(item.id+"."+str(i),actor,rival,state)
+		if row.is_empty(): return {}
+		var job = actor.ticket
+		var profile: Dictionary = job.thought.search_profile.native_preview
+		var data: Dictionary = profile.book
+		var hit: bool = job.forecast.get("stop","")=="book"
+		if not _require(hit==data.get("hit",false) and hit==job.thought.search_profile.opening_book_hit,
+				"inconsistent evidence"): return {}
+		if not _require(profile.book_enabled==actor.use_book and int(profile.depth)==(0 if hit else int(job.forecast.get("depth",0))),
+				"depth credit"): return {}
+		row.details = profile
+		row.before = previous
+		row.after = actor.brain.capture_debug_state().opening
+		row.random_before = old_random
+		row.random_after = str(actor.rng.state)
+		turns.append(row)
+		if model.battle_over: break
+		var next := ClassicChessCore.import_position(model.capture_position())
+		if not _require(next.ok,"next position"): return {}
+		state = next.state
+	return {"id":item.id,"turns":turns}

@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3i.5c.3",
+  "question": "Does improving a reaction change primary choices or expose a direct defeat earlier in the game?",
+  "controls": "Compare all 587 fixed requests, including failures and 8 opening controls. Require complete equality where the original search did not use a Raise Dead placement. Check all changed published iterations with the separate Godot policy and all claims with the original rules. No changes to active summon evaluation or the definition of a legal move.",
+  "games": "Use every original primary in the four affected games. Keep the public information, opening proposal, pacing and clock cutoff. Verify the new primary and its actual policy answers with Godot. Compare the board after the real original response with the proposed successor. Include the cases where the primary is unchanged and a reaction differs. Survey immediate adverse replies and retained turns.",
+  "challenge": "For distinct changed pairs ask the original engine to play against both new settled successors with five, six and seven plies. After each distinct chosen reply repeat with six and seven more. Count a choice as potentially harmful when opposition can exploit it. Test significant results with the revised policy and tactical checks. Assess whole games separately. Keep results conditional on the tested policies."
+}

@@ -1,0 +1,8 @@
+{
+  "phase": "3d.3n.6g",
+  "question": "Does trying attacks on the enemy king first reduce the cost of certifying the two repetitions? What is the shortest forced finish?",
+  "scope": "Exploratory. The first four questions and nearby deadlines were tried during development. They are regression positions, not an independent speed or strength sample. Use the ordinary verification controls and replay the changed strategies.",
+  "order": "Keep immediate captures first. With at least three actions remaining, stably move pseudo-attacks by a non-king to the front of the ranked moves. Test the destination using current blockers. Some attacks can be missed. No option is removed from consideration. Use both builds, the same inputs and no external hints.",
+  "horizons": {"60421-control":[9], "60421-departure":[9,8], "60424-control":[11,9,8], "60424-departure":[11,10]},
+  "meaning": "A forced win by N and a defense through N minus one establishes the earliest forced finish from this particular board. Record the attack and the survival proof separately. No forecast about eventual results beyond a proven survival deadline. The earlier trials stay as played."
+}

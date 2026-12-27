@@ -1,0 +1,207 @@
+--- /dev/null
++++ b/memo.hpp
+@@ -0,0 +1,126 @@
++#pragma once
++
++#include "search.hpp"
++#include <algorithm>
++
++namespace dupre::memo {
++inline bool same(const Piece &a, const Piece &b) {
++    return a.id==b.id && a.type==b.type && a.side==b.side && a.at==b.at &&
++           a.max_hp==b.max_hp && a.hp==b.hp && a.power==b.power &&
++           a.stun_timer==b.stun_timer && a.stunned==b.stunned && a.moved==b.moved &&
++           a.cooldown==b.cooldown && a.scheduled==b.scheduled &&
++           a.reset_pending==b.reset_pending && a.initial_pending==b.initial_pending &&
++           a.grant_count==b.grant_count && std::equal(a.grants.begin(),a.grants.begin()+a.grant_count,
++                                                      b.grants.begin());
++}
++
++// Compare the complete active state. No bytewise comparison of object
++// padding or inactive piece slots. Refuse to interpret unsettled positions.
++inline bool same_except_history(const Board &a, const Board &b) {
++    if (a.result!=Result::ongoing || b.result!=Result::ongoing || a.defeats || b.defeats ||
++        a.choice.kind!=Prompt::none || b.choice.kind!=Prompt::none || a.queued || b.queued ||
++        a.passes || b.passes || a.actor!=b.actor || a.count!=b.count || a.cells!=b.cells ||
++        a.cooldowns_disabled!=b.cooldowns_disabled || a.turn!=b.turn || a.next_id!=b.next_id ||
++        a.sequence!=b.sequence || a.streams!=b.streams || a.mortar_count!=b.mortar_count)
++        return false;
++    for (int i=0;i<a.count;++i) if (!same(a.pieces[i],b.pieces[i])) return false;
++    for (int i=0;i<2;++i) {
++        const auto &x = a.stored[i], &y = b.stored[i];
++        if (x.turns!=y.turns || x.piece.id!=y.piece.id || (x.piece.id && !same(x.piece,y.piece)))
++            return false;
++    }
++    for (int i=0;i<a.mortar_count;++i) {
++        const auto &x = a.mortars[i], &y = b.mortars[i];
++        if (x.id!=y.id || x.owner!=y.owner || x.landing!=y.landing || x.anchor!=y.anchor)
++            return false;
++    }
++    const auto &p = a.pursuit, &q = b.pursuit;
++    if (p.sources!=q.sources || p.count!=q.count || p.marks!=q.marks || p.black_marks!=q.black_marks)
++        return false;
++    for (int i=0;i<p.count;++i) {
++        const auto &x = p.shots[i], &y = q.shots[i];
++        if (x.id!=y.id || x.owner!=y.owner || x.target!=y.target || x.due!=y.due ||
++            x.at!=y.at || x.mortars_before!=y.mortars_before) return false;
++    }
++    return true;
++}
++
++inline bool strict(const History &a,const History &b) {
++    return a.id==b.id && a.type==b.type && a.side==b.side && a.from==b.from && a.to==b.to;
++}
++
++// A slot index is a hint, never an equality proof. Use a stable
++// little-endian fold so index conflicts do not depend on the platform.
++inline std::uint64_t address(const Board &b, int ply, int left) {
++    std::uint64_t index = (ply*8+left)*2 + static_cast<int>(b.actor);
++    for (int row=0;row<64;row+=8) {
++        std::uint64_t cells = 0;
++        for (int col=0;col<8;++col)
++            cells |= std::uint64_t(b.cells[row+col]) << (8*col);
++        index = (index ^ cells) * 0x9e3779b97f4a7c15ULL;
++    }
++    for (int i=0;i<b.mortar_count;++i) index=index*67+b.mortars[i].anchor;
++    for (int i=0;i<b.pursuit.count;++i) index=index*71+b.pursuit.shots[i].target;
++    index ^= index >> 32;
++    return index ^ (index >> 16);
++}
++
++struct Saved {
++    Board board;
++    Line line;
++    int ply,left;
++    Bound bound;
++    bool usable(int lo,int hi) const {
++        if (bound==Bound::exact) return true;
++        return bound==Bound::lower ? line.score>=hi : line.score<=lo;
++    }
++};
++
++struct Table {
++    // No heap allocation for an early win, short proof or small limit.
++    // Every lookup, value and move lives inside this one search request.
++    static constexpr int capacity = 8192;
++    static constexpr int min_left = 1;
++    static constexpr Total warmup = 4096;
++    struct Slot { std::uint64_t tag; int index; };
++    std::vector<Slot> slots;
++    std::vector<Saved> rows;
++    static bool eligible(int ply,int left,Total work) {
++        return ply>=2 && left>=min_left && work>=warmup;
++    }
++
++    const Saved *read(std::uint64_t tag,const Board &b,int ply,int left,int lo,int hi,Memo &m) {
++        ++m.probes;
++        if (slots.empty()) return nullptr;
++        const auto &s = slots[tag%capacity];
++        if (!s.index || s.tag!=tag) return nullptr;
++        const Saved &e = rows[s.index-1];
++        if (e.ply!=ply || e.left!=left || !strict(e.board.last,b.last) ||
++            !same_except_history(e.board,b)) return nullptr;
++        ++m.matches;
++        if (!e.usable(lo,hi)) return nullptr;
++        if (e.bound==Bound::exact) ++m.exact;
++        else if (e.bound==Bound::lower) ++m.lower;
++        else ++m.upper;
++        return &e;
++    }
++
++    void store(std::uint64_t tag,const Board &b,int ply,int left,Bound bound,const Line &line,Memo &m) {
++        if (slots.empty()) {
++            slots.resize(capacity);
++            rows.reserve(capacity);
++            m.bytes = rows.capacity()*sizeof(Saved)+slots.capacity()*sizeof(Slot);
++        }
++        auto &s = slots[tag%capacity];
++        if (!s.index) {
++            rows.push_back({b,line,ply,left,bound});
++            s.index = static_cast<int>(rows.size());
++            ++m.filled;
++        } else {
++            rows[s.index-1] = {b,line,ply,left,bound};
++            ++m.replaced;
++        }
++        s.tag=tag;
++    }
++};
++} // namespace dupre::memo
+--- a/search.hpp
++++ b/search.hpp
+@@ -53,7 +53,12 @@
+     Total probes{}, matches{}, early_cuts{}, generated{}, ranked{};
+ };
+ 
++struct Memo {
++    Total probes{}, matches{}, exact{}, lower{}, upper{}, filled{}, replaced{}, bytes{};
++};
++
+ struct Search {
++    Memo memo{};
+     ReplyCounts replies{};
+     Total scouts{}, retries{}, retry_work{};
+     Stop stop{};
+--- a/search.cpp
++++ b/search.cpp
+@@ -1,4 +1,5 @@
+ #include "search.hpp"
++#include "memo.hpp"
+ #include <algorithm>
+ #include <cstdlib>
+ 
+@@ -37,6 +38,7 @@
+     Limits limits;
+     Search out{};
+     CutHistory history{};
++    memo::Table table{};
+     Actions legal{};
+     // A descendant always uses a larger ply, even after a forced pass.
+     // Parent vectors remain valid through promotions and re-searches.
+@@ -182,6 +184,17 @@
+             ++out.counts.leaves;
+             return value;
+         }
++        // Root action coverage and first-reply vetoes require an
++        // actual traversal. Only a completed result with the same
++        // state, side and horizon can answer an interior node.
++        const auto initial = w;
++        const bool remember = memo::Table::eligible(ply,left,out.counts.resolutions);
++        std::uint64_t tag = 0;
++        if (remember) {
++            tag = memo::address(b,ply,left);
++            if (const auto *saved = table.read(tag,b,ply,left,w.lo,w.hi,out.memo))
++                return saved->line;
++        }
+         Line best;
+         Replies replies{};
+         auto &hint = siblings[static_cast<int>(b.actor)];
+@@ -201,6 +214,7 @@
+                     ++out.counts.cutoffs;
+                     ++stats.early_cuts;
+                     history.adjust(*hint,left,true);
++                    if (remember) table.store(tag,b,ply,left,initial.bound(best.score),best,out.memo);
+                     return best;
+                 }
+             }
+@@ -261,6 +275,7 @@
+                 break;
+             }
+         }
++        if (remember) table.store(tag,b,ply,left,initial.bound(best.score),best,out.memo);
+         return best;
+     }
+ 
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -94,6 +94,10 @@
+         cJSON_AddNumberToObject(sibling,"unranked_remainder",0);
+         cJSON_AddNumberToObject(sibling,"generated",h.generated);
+         cJSON_AddNumberToObject(sibling,"ranked",h.ranked);
++        const auto &m = r.memo;
++        cJSON_AddItemToObject(dst,"memo",record({{"probes",number(m.probes)},{"matches",number(m.matches)},
++            {"exact",number(m.exact)},{"lower",number(m.lower)},{"upper",number(m.upper)},
++            {"filled",number(m.filled)},{"replaced",number(m.replaced)},{"bytes",number(m.bytes)}}));
+         auto scout = cJSON_AddObjectToObject(dst,"scout");
+         cJSON_AddNumberToObject(scout,"probes",r.scouts);
+         cJSON_AddNumberToObject(scout,"retries",r.retries);

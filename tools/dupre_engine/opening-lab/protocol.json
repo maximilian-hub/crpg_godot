@@ -1,0 +1,8 @@
+{
+  "phase":"3d.3i.4",
+  "purpose":"Provide a separate, reversible desktop player with a screened book, a clear menu for both sides, real turn and prompt control, and the same seven-second ceiling. Keep earlier downloads, sandbox scenes and campaign defaults independent.",
+  "panels":["starts","contrast","plans","mixed","direct","hazards","controls","ownership"],
+  "controls":"Play each panel headless and in a window. Eight mirrored armies, opposing book settings, Maximum and Balanced per side, a new family only on reset, two planning fixtures, ordinary fallback, known tactical wins, danger, queued turns, premature expiry and a finished result taken after a stall. Check real promotions, both human colors, grants and multi-step prompts. Save player attribution through a record round trip. Use the pure game to check moves and replay forecasts. Reconstruct signed worker queries independently.",
+  "advance":"The two runs must agree on comparable decisions and replay scores. Report true timeouts separately with the last completed forecasts retained. No unintended emergency, unsupported experimental position or overrun. Show book attribution without counting a shortcut as achieved search depth. Check the rendered controls and verify the installer from source separately. Corrupt copies must disable all four choices before loading the extension.",
+  "evidence":"These are development results. Separate causal claims about these positions and settings from playing strength. Do not use the next sealed human games for tuning."
+}

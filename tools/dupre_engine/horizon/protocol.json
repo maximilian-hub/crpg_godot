@@ -1,0 +1,22 @@
+{
+  "phase": "3d.3j.1",
+  "question": "Does a higher depth ceiling help after the seven-ply iteration has finished? Use a disposable build. Keep the tested seven-ply controller and all older players separate.",
+  "change": "Raise only the offline maximum to twenty primary decisions. Preserve ordering, evaluation, policy, witness, proof budget, clock and the amount of work requested. The new maximum must fit the history update. Allocate future command IDs from the requested horizon. Record table storage separately.",
+  "regression": "Run the 193-board baseline at cap seven, no advice, with 0, 840 and 150000 commands. Compare every decision, interruption, line, proof, score, action, root bound and counter. Allow only time and allocated memo bytes to differ. Include a second set of searches with opening suggestions. Confirm that invalid depths fail. Test future ID and line overflow, terminal distance and clock, cancellation and work cuts on a real worker stack under sanitizers.",
+  "ceilings": [
+    7,
+    8,
+    9,
+    10,
+    20
+  ],
+  "questions": "Constrain search by the same hard work per position. Record completed plies, verified wins and unfinished iterations separately. Count the extra terminal probe separately. Inspect performance and disagreement on sparse endings, delayed effects and the full supported packed panel. Evaluate depth ten or twenty only on boards that actually reach it. Use the pure game to settle selected actions and replay forecasts. Verify a subset exhaustively or with fresh resistance. Test time through the CPU separately.",
+  "decision": "Adopt a deeper candidate for a timed trial only after the matched seven-ply controls and all replays pass. Keep gains, failures and ordinary execution costs separate. For a desktop change require evidence of a better decision or proven finish with the same ceiling, no known tactical regression and credible pacing. Do not extend a seven-second deadline to finish the next iteration.",
+  "work": [
+    0,
+    840,
+    150000
+  ],
+  "ceiling": 20,
+  "hard_work": 6000000
+}

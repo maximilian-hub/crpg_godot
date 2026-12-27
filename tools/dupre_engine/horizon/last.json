@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3j.6b",
+  "motivation": "The first rule proved three losses at two and none at longer distances. At action 104 in the long Cannon segment, Black had 51 first choices. Even one reply per choice costs 102 commands, plus one command to verify the selected defense. The previous allowance was only 64.",
+  "rule": "Limit this variant to the two-primary loss, after a full comparison. One attempt only. Verify all moves and one winning reply from each, or earlier loss, plus the selected route's survival through the first action under the same strict proof semantics. Allow at least four commands per legal opening plus one for the selected move, with the existing floor of 64 and fixed cap of 65536. Require enough real time. Never expand a hard limit. No partial publications or assumptions. No speculative longer attempts in this variant.",
+  "test": "Repeat the same 587 regression requests and all losing game turns selected by the first experiment. Keep the prior decisions, work, stop reason and proof sizes. Check both certificates with the game and cover every new cutoff with interruption tests. Inspect every changed primary, with separate review if a different tied move gains the same survival bound.",
+  "time": "Run each public board where the new rule attempted the proof, including failures. Compare with the unmodified twenty-ply engine on both Balanced and Maximum, twice each. Leave the book off. Repeat the checks on what the controller actually submitted. Report time inside this selected set separately from whole-game pacing."
+}

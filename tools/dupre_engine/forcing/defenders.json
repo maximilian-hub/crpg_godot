@@ -1,0 +1,9 @@
+{
+  "phase": "3d.3n.7q.1",
+  "question": "What else would have held in White's Quarterly position? This diagnostic follows discovery of the forced loss after g5–h6. The favorable ranking of e2–h5 and the preliminary outcomes informed the test.",
+  "game": "quiet-quarterly_initiative-white",
+  "action": 65,
+  "depth": 7,
+  "deadline": 10,
+  "method": "Reproduce the ordinary seven-ply decision. Score every primary with an independent root window, verifying every bound. Revisit all actions with a bound that could tie the chosen move. A bound may be misleading even when this is a full completed iteration. Inspect every other route as well, including choices of promotion. Start from the board after the selected move. Verify all defenses to the original ten-action deadline independently in the game. Share only the earlier, fully proven defense from h2 to g2. Do not use a human move or a branch supplied by the earlier deep search to select the new defense."
+}

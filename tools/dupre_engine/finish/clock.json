@@ -1,0 +1,7 @@
+{
+  "phase":"3d.3g.3c",
+  "timing":"Use three rotations of the same staged turn controller on the same Intel Mac before and after the proof. Preserve the 125 ms handoff reserve, seven-second ceiling and seven-ply cap. Use fresh positions for each of Maximum, Balanced and Quick.",
+  "positive":"Reconstruct the White move after Charge 48. Require Qd6 or Qd8 and an independent, legal finish after every reply. Include both colors of the Wraith chase with a terminal defense.",
+  "negative":"Include the original Black move on Charge 48, where there is only a delay. Include both colors of the knight that breaks the three-action win. Include a regular Italian position. Require no premature win claims or change on these unforced controls.",
+  "grade":"Compare every decision and forecast with the standalone executable, including paid work, counts, selected moves and bounds. Re-evaluate all distinct lines independently in Godot. Require all decisions before the deadline. Report ordinary timings separately from solved trials and from earlier clock panels."
+}

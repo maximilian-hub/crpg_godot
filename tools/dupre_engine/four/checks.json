@@ -1,0 +1,29 @@
+{
+  "phase": "3d.3m.3c",
+  "families": [
+    "RB",
+    "RN",
+    "QQ",
+    "QR",
+    "QB",
+    "QN",
+    "RR",
+    "BB",
+    "BN",
+    "NN",
+    "QP",
+    "RP",
+    "BP",
+    "NP",
+    "PP"
+  ],
+  "seed": 24122486,
+  "goals": [
+    "Re-evaluate the 186 original, 428 extended and 507 confirmation boards using the unmodified four decision records. Require exact game agreement on all legal moves, answers and old outcome bounds. Treat the later 507 as diagnostics once checked, never as a second blind set.",
+    "For each family include its longest known win and loss, plus four nonterminal positions for each non-empty outcome class, two examples per orientation. Include promotion opportunities for each pawn family. Replay all options in Godot. Check both orientation changes and file reflections, and reject positions outside the domain.",
+    "Play a longest win and loss per family to completion with the optimal reply on every turn. At every position compare all legal options with Godot. Switch to the earlier solution after a trade. Require the predicted winner at the predicted time. Record complete routes, including promotion choices, and count entries across family boundaries."
+  ],
+  "sampling": "Sample a fixed sequence from all live table cells. For a forced win, exclude positions with an immediate victory when the longest win is greater than one. Keep any shortfall. Do not use the newly solved values to select earlier decisions.",
+  "outcomes": "Prefer the quickest forced victory, then indefinite resistance, then the slowest forced defeat. Count any alternative keeping the outcome as a success and report time-optimality separately. Keep previous interval estimates and report how each uncertainty resolved.",
+  "limits": "This is a test of the endgame solution. None of these choices, positions or weights is an exam for neural training, live Dupré or the strongest profile."
+}

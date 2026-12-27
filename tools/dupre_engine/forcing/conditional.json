@@ -1,0 +1,11 @@
+{
+  "phase": "3d.3n.7e",
+  "scope": "Research worker and controller in a new temporary directory. Keep every playable release intact. Begin with a deterministic capture by a Necromancer army. Only the first action may require a new plan for Raise Dead. After that use the ordinary live policy for the attacker's remaining prompts. Every opposing action and prompt remains unrestricted. Stop if any branch is unsupported, random, incomplete, inconsistent, timed out or cancelled.",
+  "depth": 3,
+  "work": 4096,
+  "usec": 50000,
+  "minimum_ms": 200,
+  "clock": "Share the current worker deadline, with a 50 ms ceiling for the attempt including a second native pass through the winning strategy. Limit discovery to 4096 resolutions. The verification can repeat at most that many. Retain the ordinary search and opening contract elsewhere. Count tactics separately from completed full-width depth.",
+  "test": "On the 3d.3n.7d position and its color reversal require the real player to choose the queen capture without a hint. Play all five enemy placements in each orientation, verify the chosen answer and prove the remaining win independently. Check manual handoff and automatic replies. Test stale tickets, substitution of a different caller or legal list, abandoned plans, timeouts and cancellation. Replay every distinct positive strategy with the independent Godot verifier. These are regression checks on one incident.",
+  "transfer": "Before judging reach, run on distinct public positions from every original series (no annotations), then report corrected starts separately. Compare the same untimed budget with a version constrained to the ordinary response at every friendly prompt. Verify every positive in the game. Track prompts, outcomes, work, losses to the limit and the caller's actual ability to use the proposed answer. Other arms and derived boards are controls, not independent human tests."
+}

@@ -1,0 +1,33 @@
+{
+  "phase": "3d.3j.4c",
+  "scope": "Use the twenty-ply records from the 57-position comparison and four other games previously checked for a last defense. Keep both paces, every run, all clock cutoffs, the known losses and the two immediate wins. This is a projection on earlier worker recordings. No strength or elapsed-time claim for Advanced.",
+  "policies": {
+    "seven": [
+      7,
+      0
+    ],
+    "nine": [
+      9,
+      0
+    ],
+    "long": [
+      20,
+      0
+    ],
+    "near": [
+      9,
+      1500000
+    ],
+    "medium": [
+      9,
+      3000000
+    ],
+    "far": [
+      9,
+      6000000
+    ]
+  },
+  "rule": "Preserve all existing stops. On Maximum test one additional soft goal after completing seven or eight. Use the existing same-parity growth estimate on cumulative work. Balanced already has its own earlier 1.5 million target. Never cut a completed comparison short. Project the saved search time from recorded iteration timestamps only. Keep the delivered move on any interrupted iteration that was admitted.",
+  "checks": "Verify the session, batches and actual submissions. Compare against the lower limit on the same trace. Require common moves at equal completed depth within each trace, except where a partial comparison was actually used. Report abandoned partial choices, saves and regressions. Keep sparse studies and stalled games separate.",
+  "decision": "Seek the least expensive rule that preserves the earlier nine-ply Cannon defense at both paces and loses no completed seventh iteration. Prefer a simple cap if forecasting offers little benefit. Check any atypical changes before testing real clocks. The next trial must confirm actual submissions with the final worker and game controller."
+}

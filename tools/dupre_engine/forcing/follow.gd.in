@@ -1,0 +1,121 @@
+extends "res://tools/dupre_supplement.gd"
+## Play through the real preview controller. Input contains the starting
+## position and a sequence of opponent choices only. Never force a CPU move.
+const Trial := preload("<trial>/ordered/guard.gd")
+
+
+func _run() -> void:
+	if GDExtensionManager.load_extension("<trial>/worker.gdextension") != GDExtensionManager.LOAD_STATUS_OK:
+		printerr("INVALID trial worker")
+		quit(1)
+		return
+	await super._run()
+
+
+func _opposing(board: ChessBoardModel, index: int) -> bool:
+	var start := ClassicChessCore.import_position(board.capture_position())
+	if not start.ok: return false
+	var options := ClassicChessCore.legal_actions(start.state,board.current_turn)
+	if index<0 or index>=options.size(): return false
+	var route := Desc.descriptor(options[index])
+	for a in board.get_legal_primary_actions(board.current_turn):
+		if not Audit.matches(ChessActionCodec.describe(a),route): continue
+		if a.kind == ChessPrimaryAction.Kind.ACTIVE_ABILITY:
+			return await board.submit_active_ability(a.piece as KingPiece,a.target)
+		if a.path.size()>1: return await board.submit_move_path(a.piece,a.path)
+		return await board.submit_move(a.piece,a.target)
+	return false
+
+
+func _exercise(board: ChessBoardModel,cpu,item: Dictionary) -> Dictionary:
+	var auto_play: bool = item.auto
+	var side := board.current_turn
+	var schedule := ChessCpuPlayer.ExecutionMode.AUTO if auto_play else ChessCpuPlayer.ExecutionMode.MANUAL
+	var commands := []
+	var stamps := []
+	var log_command := func(command):
+		commands.append(command)
+		stamps.append(Time.get_ticks_usec())
+	board.primary_action_committed.connect(log_command)
+	var start := Time.get_ticks_usec()
+	var history := []
+	var rng: int = cpu.rng.state
+	cpu.configure_mode(schedule,side)
+	for i in range(item.replies.size()+1):
+		if not auto_play:
+			var remembered = cpu.brain.next_attack.duplicate(true)
+			if not _require(await cpu.think()!=null and remembered==cpu.brain.next_attack,
+					"thinking changed memory"): return {}
+			if item.get("cancel","")=="before":
+				cpu.cancel_pending_schedule()
+				if not _require(not await cpu.execute_thought() and commands.is_empty() and
+						cpu.brain.next_attack.is_empty() and board.is_settled(),"cancelled submission"): return {}
+				return {"id":item.id,"cancel":"before"}
+			if not _require(await cpu.execute_thought(),"refused CPU action"): return {}
+		else:
+			var expires := Time.get_ticks_msec()+8600
+			while (commands.size()<2*i+1 or cpu.executing!=null) and Time.get_ticks_msec()<expires:
+				await process_frame
+		if not _require(commands.size()==2*i+1 and (board.battle_over or board.is_settled()),
+				"failed to complete action "+str(i)): return {}
+		var ticket = cpu.ticket
+		var forecast: Dictionary = ticket.forecast
+		if not _require(ticket.calls==1 and ticket.actual=="worker" and ticket.token.is_empty() and
+				cpu.rng.state==rng and Trial.Ticket.command("idle")=="idle","interrupted trial"): return {}
+		var stop: String = forecast.get("stop","")
+		if not _require(stop==("extended_win" if i==0 else "continue_win"),
+				"missing attack at "+str(i)+" got "+stop+" "+str(ticket.selected)): return {}
+		var proof: Dictionary = forecast.extension_win
+		if not _require(cpu.brain.next_attack==proof.continuations and (i==0 or proof.search==0),
+				"incorrect handoff"): return {}
+		var elapsed: int = stamps.back()-start
+		history.append({"move":ticket.selected,"stop":stop,"us":elapsed,"node":proof.tokens,"audit":proof.audit,
+				"search":proof.search,"latest":proof.latest,"depth":proof.depth,"routes":proof.continuations.size(),
+				"normal":proof.get("ordinary",{})})
+		if i==0 and not item.get("cancel","").is_empty():
+			if not _require(not cpu.brain.next_attack.is_empty(),"missing plan"): return {}
+			if item.cancel=="stop":
+				cpu.cancel_pending_schedule()
+			elif item.cancel=="reload":
+				if not _require(board.load_position(board.capture_position()),"could not reload"): return {}
+			elif item.cancel=="seed":
+				cpu.set_random_seed(34019)
+			else:
+				return {}
+			if not _require(cpu.brain.next_attack.is_empty(),"stale plan on "+item.cancel): return {}
+			return {"id":item.id,"cancel":item.cancel}
+		if board.battle_over:
+			if not _require(board.battle_result==side and cpu.brain.next_attack.is_empty() and
+					i==item.replies.size(),"wrong final result"): return {}
+			break
+		if not _require(i<item.replies.size() and board.current_turn!=side,"missing opposition"): return {}
+		if not _require(await _opposing(board,int(item.replies[i])),"refused defense "+str(i)): return {}
+		if not _require(commands.size()==2*i+2 and board.is_settled() and board.current_turn==side,
+				"failed to complete response"): return {}
+		start = Time.get_ticks_usec()
+	return {"id":item.id,"history":history,"commands":commands,"winner":board.battle_result}
+
+
+func _play(item: Dictionary) -> Dictionary:
+	var s := _decode(item.position)
+	if s == null: return {}
+	var board := ChessBoardModel.new()
+	board.startup_mode = ChessBoardModel.StartupMode.EMPTY
+	board.diagnostic_logging_enabled = false
+	board.forced_pass_delay_seconds = 0
+	root.add_child(board)
+	if not _require(board.load_position(ClassicChessCore.export_position(s)),"load trial"):
+		board.free()
+		return {}
+	var cpu := Trial.new()
+	cpu.model = board
+	root.add_child(cpu)
+	cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
+	cpu.use_book = false
+	cpu.balanced = item.balanced
+	cpu.set_random_seed(15302)
+	var row := await _exercise(board,cpu,item)
+	cpu.free()
+	board.dispose_owned_state()
+	board.free()
+	return row

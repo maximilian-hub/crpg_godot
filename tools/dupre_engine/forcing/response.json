@@ -1,0 +1,8 @@
+{
+  "phase": "3d.3n.7d",
+  "question": "Why did a completed seven-ply search prefer a summon to a win in three primary actions?",
+  "status": "The Queen capture is a discovery from the original direct games. The winning placements were found in exploratory analysis. Freeze this as a regression test. Color reversal is a control on the same position. Keep the builds that played unchanged.",
+  "tests": "Confirm the actual choice and its settled board. Replay every opposing and own placement after the queen capture in both orientations. After each pair, independently determine whether the mover can force victory in the remaining two actions and verify the full strategy or defense. Require the default preview controller to agree with its own placement forecast at every pending prefix. Check a fresh three-action candidate against all responses, including choices during the defense.",
+  "scope": "One occurrence in balanced-necromancer-necromancer-white on action 113. Keep the 120-action result unfinished. Use the public position only. Any subsequent experimental choice handler must work for every possible first placement and may never answer an opponent's prompt.",
+  "work": 4096
+}

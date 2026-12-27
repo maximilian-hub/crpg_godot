@@ -1,0 +1,9 @@
+{
+  "phase":"3d.3h.1c",
+  "question":"Is the six-action loss forecast on Cannon 158 and Quarterly 100 forced? How long can the defending side survive?",
+  "claim":"For a settled public position, an upper bound requires a strategy to win by the stated number of primary actions. A lower bound requires a strategy for the other side to avoid defeat through the previous action. Draws and reaching a live horizon count only toward survival. Always resolve every compulsory subchoice before grading a horizon. Charge no extra ply for subchoices, retained-turn transitions, automatic passes, or effects.",
+  "owner":"One winning witness at nodes owned by the claimant, all legal actions and options at every other node. Look up the side to act each time. Check every route even on a repeated grant. No policy, material score, or assumed player cooperation can supply a leaf. Reject any credited stochastic transition.",
+  "solver":"Offline only. A depth-limited native strategy finder can use move-order hints from the earlier forecasts. The hints, simulator, candidate screen and unproved branches have no authority. Work exhaustion, failure to find a proof and invalid input are not chess results.",
+  "referee":"An independent Godot referee must resolve every supplied branch, starting with the sealed position. It reconstructs the actions, choices, actors and terminal results using the pure core. A positive token selects one option by one-based index. A negative token binds the exact number of legal options and expands each in order. Reject any missing, extra, disconnected, illegal or inconsistent evidence. Save a reproducible strategy and summary.",
+  "use":"Test both directions and one-shorter or adversarial evidence. Reproduce the played first move and the particular threatening reply separately. Separate a general inevitability proof from a claim about a predicted line. No change to the shipped clock or scoring."
+}

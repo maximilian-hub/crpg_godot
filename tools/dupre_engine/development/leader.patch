@@ -1,0 +1,50 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -278,4 +278,47 @@
+             if (it == ordered.end()) throw Stop::unsupported;
+             if (it != ordered.begin()) std::rotate(ordered.begin(),it,it+1);
++            // An unpressed rook sometimes leads every remaining tie by
++            // being searched first. At seven, try one developing move
++            // first instead, then the rook. A bound is never a score.
++            if (left == 7 && b.turn <= 8 && b.count >= 24 && !limits.exact_roots &&
++                !b.pursuit.count && !b.mortar_count && !b.stored[0].piece.id &&
++                !b.stored[1].piece.id && !ordered.front().priority && !ordered.front().category &&
++                prior.kind == Kind::move && prior.via == absent && !b.at(prior.to) &&
++                b.at(prior.from)->type == Type::rook) {
++                bool pressed = false;
++                for (int i = 0; i < b.count; ++i) {
++                    const Piece &p = b.pieces[i];
++                    if (p.side != b.actor && attacks(b,p,prior.from)) pressed = true;
++                }
++                const int home = b.actor == Side::white ? 7 : 0;
++                const auto &six = out.tables[out.tables.size()-2];
++                auto pick = ordered.end();
++                int best_rank = 0;
++                for (auto next = ordered.begin() + 1; !pressed && next != ordered.end(); ++next) {
++                    const Action a = next->action;
++                    if (a.kind != Kind::move || a.via != absent || b.at(a.to) ||
++                        next->category || next->priority || refuted({a,{}})) continue;
++                    const Piece &p = *b.at(a.from);
++                    if (p.moved || p.grant_count) continue;
++                    int rank = 0;
++                    const int file = col(a.from);
++                    if (row(a.from) == home && col(a.to) > 0 && col(a.to) < 7 &&
++                        (p.type == Type::bishop || p.type == Type::knight)) rank = 2;
++                    if (p.type == Type::pawn && (file == 3 || file == 4) && col(a.to) == file &&
++                        row(a.from) == (home == 7 ? 6 : 1)) {
++                        const auto *bishop = b.at(square(home,file == 3 ? 2 : 5));
++                        if (bishop && bishop->side == b.actor && bishop->type == Type::bishop) rank = 1;
++                    }
++                    if (rank <= best_rank) continue;
++                    for (const Row &previous : six) {
++                        if (previous.plan.action == a && previous.score == out.selected.score) {
++                            pick = next;
++                            best_rank = rank;
++                            break;
++                        }
++                    }
++                }
++                if (pick != ordered.end()) std::rotate(ordered.begin(),pick,pick+1);
++            }
+         }
+         for (const Ranked &r : ordered) {

@@ -1,0 +1,13 @@
+{
+  "phase": "3d.3n.5e",
+  "question": "Could either player force victory immediately or within three primary actions in the actual games? Did the played move keep the opportunity?",
+  "reason": "The earlier missed immediate win check used the preview search's first iteration. The regular opponent does not provide that field. Include both sides and every turn independently of the search, result, opening advice, work cap or game length.",
+  "series": ["regular", "quiet", "games", "mirrors"],
+  "repeat": ["regular", "games", "mirrors"],
+  "depths": [1, 3],
+  "limit": 2000000,
+  "method": "Use only the public board and actual side to move. Count every turn, but solve identical questions only once per series. Search all legal actions and give every grant, reaction and promotion to its actual owner. Verify all immediate verdicts, all proposed wins in three and all follow-ups in Godot. Check the cost of verifying the remaining negative screens before taking them on. Show any unverified negative screen separately. A capped answer is open.",
+  "retention": "A win taken immediately counts at either deadline. Otherwise test the settled successor for a forced win in the remaining allowance. Track actual opposing choices separately. A dropped win leaves the opponent a way to survive this deadline. It need not change the long-term result. Also record actual finishes, unfinished observations and the number of distinct games.",
+  "defense": "When the previous primary was by the other player, ask if the attack was already forced at the same absolute deadline before that move. A defense at that time is evidence of a missed opportunity to hold, conditional on recorded choices. Do not assign a mistake to an individual primary or reaction without further analysis.",
+  "limits": "These are in-sample opportunities from actual play. They can overlap and share endings or openings. Keep the two schedules, players, paces and starts separate. Do not infer a win probability from opportunity counts. No tuning of players or use of prospective human games."
+}

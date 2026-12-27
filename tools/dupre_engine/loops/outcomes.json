@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3i.5b.3",
+  "question": "Once the trial leaves a repeating line, does the move it chooses still hold up?",
+  "selection": "All actual decisions with a nonempty list of remembered moves in the 24 game two-player memory trial. Include both sides and repeat interventions after the first departure. Exclude a clock-only divergence from any attribution to memory. Report every affected request. Deduplicate opposing searches by position and the two chosen moves only after checking the actual settlement.",
+  "test": "Run the original and memory search on the identical public position and pacing target. Preserve a cutoff at the recorded work when necessary. Verify the legal order change, matching initial iterations, scores at shared depth, proofs and every line. Check matching settlement of the actual choice. Retain both the intended and actual when a response differs. No credit based solely on reaching different positions, reducing recurrence or playing a longer game.",
+  "defense": "Give the real next actor a fresh five-, six- and seven-ply search on each different continuation. Play each distinct reply then renew at six and seven more. Distinguish a provable loss, a possible horizon effect and a score change with no victory evidence. Compare observed differences against the earlier cross-section. If a conflict could be due to less depth, compare the two first moves separately at the longer horizon."
+}

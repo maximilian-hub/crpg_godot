@@ -1,0 +1,5 @@
+{
+  "phase": "3d.3i.5b.5",
+  "observation": "In Quarterly–Minotaur with White advice, memory's first different move was Black's e3-e2 instead of Kd3-e4 at action 94. Both scored 100 at seven. The original game continued the cycle. In the new game 95 Kf3-f2 was followed by promotion to a queen on e1 and eventually a Minotaur win at 104.",
+  "tests": "Ask whether Black can force promotion or a quicker victory after every legal White action, with each prompt controlled by its owner. Separately ask whether the actual finish by action 104 was forced, starting from every position after the divergence and the original alternative. Check Kf2xe1 as a defense at 97. Preserve failed attempts and independent proofs. A promotion alone is not a win. A defense at this horizon may still lose later."
+}

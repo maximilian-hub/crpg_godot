@@ -1,0 +1,11 @@
+{
+  "phase": "3d.3n.7q.6",
+  "question": "What follows after the ten-action defense test against Openings? Does a way to hold now give Dupré another chance later?",
+  "action": {
+    "white": 65,
+    "black": 76
+  },
+  "cap": 120,
+  "method": "Repeat all twelve short games from the same six starting positions immediately after the first move, including the two played moves for comparison. Preserve each player's pace, the fresh histories, advice off, seed and ordinary deadlines. Change only the last allowed turn, now action 120 in the original game's numbering. Keep the earlier result. Check whether the first nine replies, choices and settled boards match the short test. Distinguish a continuation from a new branch. Audit both players' decisions and any repetitions or late submissions.",
+  "context": "The ten-action results guided this follow-up. The four White starts include all three ways to meet the original deadline. The two Black starts both permit a forced defeat. One opponent may fail to carry it out. A game won against that player is an example, not proof the move can hold indefinitely. Do not pool these games with full matches or count them as independent tests."
+}

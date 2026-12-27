@@ -1,0 +1,118 @@
+--- a/search.hpp
++++ b/search.hpp
+@@ -24,7 +24,10 @@
+ struct Plan {
+     Action action{};
+     std::optional<Type> promotion;
+-    bool operator==(const Plan &p) const { return action == p.action && promotion == p.promotion; }
++    std::optional<Type> grant{};
++    bool operator==(const Plan &p) const {
++        return action == p.action && promotion == p.promotion && grant == p.grant;
++    }
+ };
+ 
+ // The extra entry can only be a resolved terminal witness.
+@@ -73,6 +76,7 @@
+     std::vector<WinningReply> proof;
+     Total estimate{}; // nonzero only when we stop between full iterations
+     Total prompts{}, choices{}, pruned{}, policy_choices{};
++    Total grant_prompts{}, grant_answers{}, grant_pruned{};
+     Total assumed[2][5]{}; // owner, then Prompt minus one
+     std::vector<Iteration> iterations;
+     std::vector<std::vector<Row>> tables;
+--- a/search.cpp
++++ b/search.cpp
+@@ -117,14 +117,27 @@
+         return false;
+     }
+ 
+-    // Branch the moving pawn's own promotion inside this primary. Other
+-    // prompts are conditional on the existing policy, even for the opponent.
++    // The primary actor also selects their promotion or Quarterly grant.
++    // Resolve the prompt inside this ply and retain the best full plan.
++    // Other prompts still depend on policy, including opposing reactions.
+     Line explore(const Board &b, Action a, int left, int ply, Window w, Plan first, Replies &replies) {
+         const Step step = apply(b,Command{a},true);
+         const auto &c = step.state.choice;
+-        const bool branch = c.kind == Prompt::promotion && c.caller == a.id && c.owner == b.actor;
+-        if (branch) ++out.prompts;
+-        const int n = branch ? promotions.size() : 1;
++        const bool own = c.caller == a.id && c.owner == b.actor;
++        const bool promote = own && c.kind == Prompt::promotion;
++        const bool grant = own && c.kind == Prompt::grant;
++        auto options = grant_options;
++        if (promote) ++out.prompts;
++        if (grant) {
++            ++out.grant_prompts;
++            // Use the old policy as a first guess only. Compare the other
++            // options even when the recipient already has this movement.
++            const Type preferred = policy(step.state).selection;
++            auto it = std::find(options.begin(),options.end(),preferred);
++            if (it == options.end()) throw Stop::unsupported;
++            std::rotate(options.begin(),it,it+1);
++        }
++        const int n = promote ? promotions.size() : grant ? options.size() : 1;
+         Line best;
+         for (int i = 0; i < n; ++i) {
+             Plan plan{a,{}};
+@@ -132,9 +145,12 @@
+             // Most actions settle immediately. Only create another
+             // board when the resolver actually needs a second command.
+             std::optional<Step> continuation;
+-            if (branch) {
+-                plan.promotion = promotions[i];
+-                continuation = apply(*settled,Command{{},Prompt::promotion,promotions[i]});
++            if (promote || grant) {
++                const Type selected = promote ? promotions[i] : options[i];
++                if (promote) plan.promotion = selected;
++                else plan.grant = selected;
++                continuation = apply(*settled,Command{{},c.kind,selected});
++                if (grant) ++out.grant_answers;
+                 settled = &continuation->state;
+             }
+             while (settled->choice.kind != Prompt::none) {
+@@ -147,7 +163,8 @@
+             Line child = visit(*settled,left-1,ply+1,w,ply == 0 ? plan : first,replies);
+             child.prepend(plan);
+             if (w.update(best,child)) {
+-                out.pruned += n - i - 1;
++                if (grant) out.grant_pruned += n - i - 1;
++                else out.pruned += n - i - 1;
+                 break;
+             }
+         }
+@@ -458,6 +475,10 @@
+         Plan plan{legal.front(),{}};
+         for (Action a : legal) {
+             if (refuted({a,{}}) || refuted({a,Type::queen})) continue;
++            // The fallback has no searched option. Do not implicitly
++            // reissue a losing grant through the default response.
++            if (a.kind == Kind::ability && std::any_of(out.vetoes.begin(),out.vetoes.end(),
++                    [&](const Veto &v) { return v.root.grant && v.root.action == a; })) continue;
+             const int v = reserve_priority(a,hints,ours,theirs);
+             if (v > high) {
+                 high = v;
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -34,6 +34,11 @@
+             const char *names[] = {"queen","rook","bishop","knight"};
+             for (int i = 0; i < 4; ++i)
+                 if (promotions[i] == p.promotion) cJSON_AddStringToObject(a,"promotion",names[i]);
++        }
++        if (p.grant) {
++            const char *names[] = {"pawn","knight","bishop","rook"};
++            for (int i = 0; i < 4; ++i)
++                if (grant_options[i] == p.grant) cJSON_AddStringToObject(a,"grant",names[i]);
+         }
+         return a;
+     }
+@@ -144,6 +149,9 @@
+         cJSON_AddNumberToObject(dst,"policy_choices",r.policy_choices);
+         cJSON_AddItemToObject(dst,"promotion_work",record({{"prompts",number(r.prompts)},
+             {"choices",number(r.choices)},{"pruned",number(r.pruned)}}));
++        if (r.grant_prompts)
++            cJSON_AddItemToObject(dst,"grant_work",record({{"prompts",number(r.grant_prompts)},
++                {"choices",number(r.grant_answers)},{"pruned",number(r.grant_pruned)}}));
+         const auto &e = r.extension;
+         cJSON_AddNumberToObject(dst,"skipped",e.skipped);
+         cJSON_AddItemToObject(dst,"extension",record({{"tested",number(e.tested)},{"lists",number(e.lists)},

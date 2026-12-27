@@ -1,0 +1,20 @@
+--- a/base.gd
++++ b/base.gd
+@@ -11,6 +11,17 @@
+ 
+ 
+ class Preview extends DupreAiBrain:
++	const Response := preload("res://tools/dupre_engine/flight/response.gd")
++
++	func choose_reaction_target(model: ChessBoardModel, calling_piece: ModelPiece, action_type: String, event_data, targets: Array):
++		if action_type=="split" and calling_piece is SlimeKing and not targets.is_empty():
++			var pending := model.copy_pending_choice_state()
++			if pending!=null and pending.pending_choice!=null:
++				var c := pending.pending_choice
++				if c.kind==&"split" and c.piece_id==calling_piece.piece_id and c.options==targets:
++					return Response.forecast(pending,c)
++		return super.choose_reaction_target(model,calling_piece,action_type,event_data,targets)
++
+ 	func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
+ 		return await player.ticket.decide(actions)
+ 

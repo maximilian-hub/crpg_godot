@@ -1,0 +1,49 @@
+extends SceneTree
+## Exercise the actual user controls on the illustrated Classic finish.
+const GAME := "res://tests/fixtures/dupre_advanced/Classic-60424.crpggame"
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var box = load(args[0]).instantiate()
+	root.add_child(box)
+	await process_frame
+	var ok: bool = await exercise(box)
+	# The result overlay can arrive before a king's final visual effect.
+	# Let any remaining timer release its materials before closing Godot.
+	for node in box.find_children("*","",true,false):
+		if is_instance_valid(node) and node is ChessKingDeathEffect and node.running:
+			await node.completed
+	box.queue_free()
+	for tick in 6: await process_frame
+	if ok: print("CLASSIC STUDY PASSED")
+	quit(0 if ok else 1)
+
+
+func exercise(box) -> bool:
+	box._toggle_record_panel()
+	box._open_game_record_file(GAME)
+	if not box.replay_mode or box.replay_record.frames.size()!=88 or box.replay_cursor!=80:
+		printerr("Could not open study at the puzzle. ", box.record_status_label.text)
+		return false
+	for i in range(1,88):
+		var check: Dictionary = box._validate_replay_turn(i-1,i)
+		if not check.ok:
+			printerr("Transition ", i, " failed. ", check.error)
+			return false
+	if not box.replay_warnings.is_empty() or box.review_flags.item_count!=9: return false
+	var start: String = box._canonical_position(box.replay_record.frames[80].position)
+	for i in range(81,88):
+		await box._replay_next_turn()
+		if box.replay_cursor!=i or not box.replay_warnings.is_empty():
+			printerr("Unexpected replay transition ", i, " ", box.replay_warnings)
+			return false
+	box.review_flags.item_selected.emit(1)
+	if box.replay_cursor!=80 or "White to move" not in box.record_note_edit.text: return false
+	box.replay_fork_button.pressed.emit()
+	await process_frame
+	return not box.replay_mode and box.history.entries.size()==1 and box.mode==box.Mode.EDIT and \
+		box.record_provenance.get("parent_frame")==80 and box._canonical_position(box.model.capture_position())==start

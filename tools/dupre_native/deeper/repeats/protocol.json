@@ -1,0 +1,9 @@
+{
+  "phase": "3d.3f.3d",
+  "question": "Recount reusable subtrees at seven per the M5 direction. The older census at four found very little compatible work.",
+  "control": "3d.3f.3b with threat ordering and history. The observer cannot save a move, replace a score or alter any search counter. Match every deterministic response before reporting.",
+  "panel": "All 22 supported starts at five and seven. Use the public locked positions, unchanged response policy and extra terminal test. Do not mix different request histories or store positions between calls.",
+  "identity": "Full settled state with identical actor, root perspective, ply and remaining depth. Require the saved exact score or a bound that cuts the current window. Preserve root and first-response accounting. An additional diagnostic relaxes only the last move when neither record spans two rows. No use of relaxed identity in play.",
+  "measurement": "Direct-mapped 8192 slots. Count work below compatible hits once per path. Observe the existing traversal including later entries that might not exist with actual reuse. This is potential work on this trace. It excludes lookup cost and changes in later traversal.",
+  "decision": "Prototype score reuse only if more than ten percent of total seven-ply resolutions have compatible strict reuse or at least two middlegames exceed twenty percent. If the alternate definition reaches the same threshold on its own, prove the rules dependency before any future test. Otherwise park score caching until a deeper search, more repeated work or a new rule creates a reason."
+}

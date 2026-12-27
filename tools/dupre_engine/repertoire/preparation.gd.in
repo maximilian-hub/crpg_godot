@@ -1,0 +1,93 @@
+extends "<player>"
+## Time the synchronous work done before asking the search worker. Repeat
+## calls after the proposal to detect a memo left active by a previous turn.
+
+
+class Measured extends Guard:
+	var summons := 0
+	var scans := 0
+	var scan_usec := 0
+
+	func _wraith_summon_is_tactically_available(king: WraithKing) -> bool:
+		summons += 1
+		return super._wraith_summon_is_tactically_available(king)
+
+	func _king_threat_count(king: ModelPiece, coordinate: Vector2i, board: Dictionary) -> int:
+		scans += 1
+		var start := Time.get_ticks_usec()
+		var result := super._king_threat_count(king,coordinate,board)
+		scan_usec += Time.get_ticks_usec()-start
+		return result
+
+
+func _new_cpu() -> ChessCpuPlayer:
+	return Measured.new()
+
+
+# A saved position is sorted by square. The live bridge keeps insertion
+# order through captures and appends new pieces. Ability targets may
+# use that order. Restore it on this disposable model before measuring.
+func restore_order(cpu: ChessCpuPlayer, item: Dictionary) -> bool:
+	if not item.has("order"): return true
+	var s: ChessCoreState = cpu.model._classic_core_bridge.state
+	var ordered: Array[ChessCorePiece] = []
+	for key in item.order:
+		var piece := s.piece_by_id(key)
+		if not _require(piece!=null and not piece in ordered,"unexpected piece"): return false
+		ordered.append(piece)
+	if not _require(ordered.size()==s.pieces.size(),"missing piece"): return false
+	var reference := _position(s)
+	s.pieces.assign(ordered)
+	s.analysis_cache.clear()
+	return _require(_position(s)==reference,"changed public position")
+
+
+func restore(brain: DupreAiBrain, setup: Dictionary) -> void:
+	var session: DupreOpeningSession = brain.opening_session
+	session.selected_family_id = StringName(setup.family)
+	session.exit_reason = StringName(setup.exit_reason)
+	session.last_observed_enemy_move = setup.last_observed_enemy_move
+	session.node_id = int(setup.node_id)
+	session.active = setup.active
+	session.deviated = setup.deviated
+	session.own_actions_played = int(setup.own_actions_played)
+	session.book_moves_played = int(setup.book_moves_played)
+	session.started_global_turn = int(setup.started_global_turn)
+
+
+func _turn(item: Dictionary, cpu: ChessCpuPlayer, _other: ChessCpuPlayer, start: ChessCoreState) -> Dictionary:
+	var brain := cpu.brain as DupreAiBrain
+	var subject := cpu as Measured
+	if item.has("before"): restore(brain,item.before)
+	if not restore_order(cpu,item): return {}
+	var previous := brain.capture_debug_state()
+	var seed_before := cpu.rng.state
+	var actions := cpu.model.get_legal_primary_actions(cpu.controlled_color)
+	var results := []
+	for i in int(item.repeats):
+		var proposal := Guard.Ticket.Proposal.new()
+		subject.summons = 0
+		subject.scans = 0
+		subject.scan_usec = 0
+		var begin := Time.get_ticks_usec()
+		<evaluate>
+		var elapsed := Time.get_ticks_usec()-begin
+		var data := proposal.profile()
+		data.erase("prepare_us")
+		data.erase("hit")
+		data.erase("matched")
+		var calls := subject.summons
+		var work := subject.scans
+		var cost := subject.scan_usec
+		if not _require(previous==brain.capture_debug_state() and cpu.rng.state==seed_before and
+				_position(start)==ChessPositionCodec.to_dictionary(cpu.model.capture_position()),"leaked state"): return {}
+		var king := cpu.model.get_king(cpu.controlled_color)
+		if king is WraithKing and calls>0:
+			var first := subject._wraith_summon_is_tactically_available(king)
+			var count := subject.scans-work
+			var second := subject._wraith_summon_is_tactically_available(king)
+			if not _require(first==second and subject.scans-work==2*count and (not first or count==2),
+					"memo outside proposal"): return {}
+		results.append({"choice":data,"calls":calls,"scans":work,"cost":cost,"elapsed":elapsed,
+				"before":str(proposal.before),"after":str(proposal.after)})
+	return {"id":item.id,"results":results}

@@ -1,0 +1,78 @@
+extends "<clock>"
+## Play the signed preview from both menus. Check the stored thought and the
+## UI at the moment of commitment, including turns that bypass the book.
+
+
+func exercise() -> void:
+	if not check(box.availability.is_empty(),box.availability): return
+	if not check(box.game.black_cpu_player==box.workers.black and box.game.white_cpu_player==box.regular.white and
+			box.ai_brain_options.black.get_selected_id()==Preview.EXPERIMENT and box.workers.black.use_book,
+			"default player"): return
+	for side in Preview.SIDES:
+		var menu: OptionButton = box.ai_brain_options[side]
+		if not check(menu.item_count==7 and box.model.get_king(side).get_position_type_id()==&"classic_king",
+				"unexpected start"): return
+		for id in Preview.CHOICES:
+			var index := menu.get_item_index(id)
+			if not check(index>=0 and not menu.is_item_disabled(index),"unavailable option"): return
+	await snapshot("entry")
+	options = JSON.parse_string(FileAccess.get_file_as_string(folder+"/options.json"))
+	begin("idle")
+	for i in 65: await process_frame
+	phase = ""
+	for key in options.order:
+		if key.begins_with("start/"):
+			await fresh(key)
+		else:
+			await load_board(key)
+		var enabled := {}
+		for side in Preview.SIDES:
+			if not box.ai_sides[side]: box.ai_side_buttons[side].pressed.emit()
+			var fast: bool = side in options.balanced.get(key,[])
+			enabled[side] = not side in options.skip.get(key,[])
+			var id := Preview.BALANCED if fast else Preview.EXPERIMENT
+			if not enabled[side]: id = Preview.BALANCED_WITHOUT if fast else Preview.WITHOUT
+			select_brain(side,id)
+			var member: Preview.TestCpu = box.workers[side]
+			if not check(member.balanced==fast and member.use_book==enabled[side] and
+					box.ai_brain_options[side].get_selected_id()==id,"wrong menu choice"): return
+		box.ai_mode_buttons[Mode.MANUAL].pressed.emit()
+		box._set_ai_seed(int(options.seeds.get(key,90210)))
+		box.mode_button.pressed.emit()
+		if not check(box.mode==BoardSandbox.Mode.PLAY and box.ai_mode==Mode.MANUAL,key+" setup"): return
+		box.model.primary_action_committed.connect(committed)
+		for i in int(options.turns.get(key,1)):
+			var side := box.model.current_turn
+			var cpu: Preview.TestCpu = box.workers[side]
+			var before: Dictionary = cpu.brain.capture_debug_state().opening
+			var old_random := str(cpu.rng.state)
+			if key=="start/classic/classic" and i==2:
+				box.ai_mode_buttons[Mode.DISABLED].pressed.emit()
+				box.ai_mode_buttons[Mode.MANUAL].pressed.emit()
+				if not check(cpu.brain.capture_debug_state().opening==before and str(cpu.rng.state)==old_random,
+						"mode switch reset the family"): return
+			# The harness changes the real brain limits to provoke faults.
+			# The player persists across boards, so undo just those injections.
+			var saved_limits := Vector2i(cpu.brain.think_budget_msec,cpu.brain.max_reply_leaves)
+			await measure(key,i)
+			if key in options.faults:
+				cpu.brain.think_budget_msec = saved_limits.x
+				cpu.brain.max_reply_leaves = saved_limits.y
+			if not failures.is_empty(): return
+			var row: Dictionary = results.back()
+			if row.native:
+				var hit: bool = row.info.book.get("hit",false)
+				var frame: Dictionary = box.history.metadata[i+1]
+				var meta: Dictionary = frame.ai.performance
+				if not check(meta.book_hit==hit and row.info.book_enabled==enabled[side] and
+						meta.unverified==(row.info.depth==0 and not hit),"wrong telemetry"): return
+				if not check(hit==("Book ·" in row.text) and (not hit or (row.info.depth==0 and
+						row.info.checked_plies in [5,6] and not row.fallback)),"wrong label"): return
+				row["before"] = before
+				row["after"] = cpu.brain.capture_debug_state().opening
+				row["random_before"] = old_random
+				row["random_after"] = str(cpu.rng.state)
+			if i==0 and key in options.images: await snapshot(key.replace("/","_")+"_first")
+		box.model.primary_action_committed.disconnect(committed)
+		if key in options.images: await snapshot(key.replace("/","_"))
+		await wait_for(effects_done,"effects "+key,20)

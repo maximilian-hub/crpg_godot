@@ -1,0 +1,20 @@
+{
+  "phase": "3d.3n",
+  "goal": "Bring qualified changes into a single editable search and a separate desktop trial. Preserve the Openings control, original campaign player and archived lab builds.",
+  "reference": "Use the approved screened opening player with the original seven-ply limit. All comparisons use the same public position and same legal choices. Disable the book for CPU and depth comparisons. Measure preparation, tactical approval and rejection separately on both colors with the book enabled.",
+  "order": [
+    "Check the previous-move equivalence rule and CPU improvements on the same search. Adopt a speed change only if it lowers measured time with no unexplained outcome changes. Prefer an equally good simpler implementation.",
+    "Then test retained wins with a root grant or promotion. Include only the exact solution at the start of a covered two- or three-piece Classic position. Never substitute a solved position for the evaluation after a projected trade in this player.",
+    "Give each qualified response its original qualifications and require GDScript and native choices to agree with the game. Test a sequence containing both kinds of prompt. Respect the order of any retained turns or automatic actions.",
+    "Treat memory, Wraith preservation and bishop development as independent options. Leave any with a confirmed new tactical loss or earlier depth regression out. Validate overlapping order preferences and exclude stale history. Hold the two four-piece preferences and learned model outside the build.",
+    "Use the historical depth as a control even if the worker can search further. Consider longer searches by profile only after the actual ceiling comparison. No extension of the seven-second thinking deadline. Recheck certified losses only after the separate timing and proof trials pass."
+  ],
+  "verification": [
+    "Keep a reproducible archive of the editable source, independently check the source of every component and compare the final build with the expected combination. Do not rely on the currently installed player as a source of truth.",
+    "Run the 587 control requests plus the 57 larger cases and targeted probes. Inspect every changed decision and proof including early success, partial work, cancellation, limits, unknown input and book approval. Match legal outcomes and real actions against the game. Require no new unsupported positions, invalid actions, unjustified proof, royal gift or missing immediate win.",
+    "Test the controller through opening preference, eligible and ineligible memory, prompt ownership, reset, stale states, cancellation and fallback. Run actual game segments at each pace. Retest the planning exam without reading any reserved human games.",
+    "For each desktop profile repeat the seven-second clock comparison. Preserve first and later decisions, the emergency count, typical and tail waiting times, coverage and completed plies separately. Count solved endings and book exits as such. An apparent faster move achieved by stopping shallower does not earn a same-quality speedup.",
+    "Only offer a separate experimental launcher after headless and rendered smoke tests. Keep the Openings launcher, its verification and its installer working. This is a development build. Human strength, broad pace, mobile readiness and campaign promotion have separate gates."
+  ],
+  "evidence": "Do not sum speedups from different datasets. Compare combined performance on shared boards to the start of the session. Denote shorter or unfinished matches outright, record any deadline failures and retain failed approaches for future diagnosis."
+}

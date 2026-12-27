@@ -1,0 +1,14 @@
+{
+  "phase":"3d.3h.5",
+  "motivation":"On grant.0 only @f7c3 followed by rook movement forces victory within five. The fixed policy answers bishop. Use this as a known example and preserve its full audit.",
+  "design":"On a Quarterly primary that actually requests an owned grant, compare all four options inside the turn for either side. Prefer the old choice on ties. Preserve a single row per primary with the option in the selected plan, veto, partial comparison and line. Carry the selected answer through the live ticket to the precise pending prompt. Retain the old deterministic choice for an unsearched fallback. Use one existing rules implementation and a separate temporary controller. No changes to the installed player.",
+  "selection":"Freeze new composed problems before querying either player. Generate 512 distinct boards in a fixed sequence. Try three and five primary turns, both colors. Keep at most the first two positions per horizon and side where one specific grant forces a win, every other first command with its response permits survival through the horizon, and the opponent can survive through one fewer action against everything. Enforce the full tests in Godot. Do not require policy failure to select an example. Record excluded candidates. A failed proposal is unknown.",
+  "pieces":"Quarterly with two of knight, bishop and rook against Classic plus a knight or pawn. Alternate White and Black. Defender on the rim. Attacker two to four squares away. All have moved. No attacker pawns. Both free and paid grants. Normal health, cooldown and movement rules. These constructed states need not have occurred in real play.",
+  "seed":231225017,
+  "positions":512,
+  "depths":[3,5],
+  "per_color":2,
+  "work":[25000,200000],
+  "checks":"Compare all analyzed sequences with Godot, including both sides, paid grants, self-defeat before the prompt, unchanged grants, repeated routes, forced passes, promotions and cancellations. Check standalone, sanitizer, optimized, fixed work, every root value on small positions and live submissions in a staged test player. Measure costs on long and public boards. Test the earlier seven-ply planning questions separately. Test a defender facing an opponent who can choose freely. Preserve known tactical defenses. Review any new horizon loss.",
+  "evidence":"Separate an independently forced win, the forecast, the actual answer delivered, and the remaining moves played anew. Choosing an option within an action never counts as another ply. No overall strength estimate from studies."
+}

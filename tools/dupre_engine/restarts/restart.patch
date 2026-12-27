@@ -1,0 +1,20 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -277,6 +277,17 @@
+             });
+             if (it == ordered.end()) throw Stop::unsupported;
+             if (it != ordered.begin()) std::rotate(ordered.begin(),it,it+1);
++        }
++        // A third summon dismisses the oldest pursuit before this
++        // action's movement tick. Try preserving its progress first.
++        // Every restart remains available to the ordinary search.
++        if (!ply && left >= 4 && !limits.exact_roots && b.pursuit.replacement(b.actor)) {
++            const auto &old = *b.pursuit.replacement(b.actor);
++            std::stable_partition(ordered.begin(),ordered.end(),[&](const Ranked &r) {
++                const Action &a = r.action;
++                if (a.kind != Kind::ability || b.at(a.from)->type != Type::wraith) return true;
++                return a.from != old.at || b.at(a.to)->id != old.target;
++            });
+         }
+         for (const Ranked &r : ordered) {
+             poll();

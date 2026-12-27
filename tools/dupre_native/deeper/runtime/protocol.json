@@ -1,0 +1,14 @@
+{
+  "phase": "3d.3f.3c",
+  "question": "Can we make the first complete comparison sooner in both colors, then buy useful time at equal work?",
+  "parent": "tactics",
+  "reference": "both",
+  "arms": {
+    "early": ["early.patch"],
+    "lean": ["early.patch", "continuation.patch", "scratch.patch", "targets.patch", "pass.patch", "generated.patch"]
+  },
+  "timed": ["both", "early", "lean"],
+  "work": "Same 193 and 51 requests at five and seven. Keep exact root improvements and all choices under the same assumptions. The runtime edits must match the early variant in every deterministic result including counts. Include the earlier 327 public positions as a separate five-ply check. No speculative pruning or change to the evaluator.",
+  "checks": "Both stronger defenses at the small work boundaries, no losses relative to the preceding two combined builds, earlier wins, forced-pass exceptions, open roots, full replay, clock injections, sanitizer builds, all generated roots and corrupt public commands. Compile every search action with validation forced on as a separate comparison.",
+  "decision": "Prefer earlier full comparisons with a lower repeated time to the same depth and no new tactical or deadline failures. Report each regression. Retain the previous preview. Keep deadline reserves, the cost of the cache and time allocation for separate studies."
+}

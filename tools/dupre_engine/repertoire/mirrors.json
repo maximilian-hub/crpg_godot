@@ -1,0 +1,13 @@
+{
+  "phase":"3d.3i.3a",
+  "aim":"Do two live searchers keep a coherent start across several decisions? Measure opening variety, safe choices, king-specific interruptions, development, current waits and early rook reversals. Keep book use separate from strength.",
+  "length":16,
+  "controls":"Use the same public setup and seed with the book on and off for both players. Headless, through authoritative commitment, no animation. Swap which arm runs first. Include every supported mirror at Balanced and repeat Classic and Quarterly at Maximum. No result-based replacements.",
+  "mirrors":["classic","quarterly_initiative","cannon","arakne","necromancer","minotaur","slime","wraith"],
+  "maximum":["classic","quarterly_initiative"],
+  "seed":90210,
+  "variety":"From Classic and Quarterly mirrors test six more seeds with the opening player on both sides and six pairs of dissimilar armies at Balanced. Keep failures and every turn. These games share starting boards and deterministic search. Report separately from the matched comparison.",
+  "additional":[1,7,19,88,376,4212],
+  "mixed":[["classic","necromancer"],["cannon","slime"],["quarterly_initiative","minotaur"],["arakne","cannon"],["wraith","classic"],["slime","quarterly_initiative"]],
+  "quality":"Compare each actual player's recommendation, confirmations, family throughout the match and the seven-move ceiling. Replay every command and forecast, identify loss or damage through immediate counterplay. Count a reversal when the next primary by the same player brings the same piece back to its starting cell. Record all such reversals and repeat rook moves even when justified. Compare first four and first eight primaries, quiet development and book exits. Check initial choices on the same positions at longer horizons and the existing archived leads separately. A stylish move by itself earns no strength credit."
+}

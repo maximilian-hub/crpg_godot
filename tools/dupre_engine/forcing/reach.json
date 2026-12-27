@@ -1,0 +1,27 @@
+{
+  "phase": "3d.3n.7r",
+  "question": "Where would the optional attack search actually run, and can an earlier cutoff keep the wins while saving work on ordinary turns?",
+  "scope": "Use every Advanced decision in the four original series, then the three reset series separately. Replay the search after the actual decision, with no prior attack in progress. The result is an estimate on historical turns, not a new match. Repeating the same input in a game still incurs work. No annotations, future boards or played replies go to the worker.",
+  "available": "Require a completed scored worker comparison without prior verification or an opening proposal. Use submission by 6.4 seconds as conservative evidence of enough time before a 6.7-second worker limit for an extra 250 ms plus 10 ms. Keep emergency, book, verified, interrupted and close calls in the denominator.",
+  "usec": 6400000,
+  "window": 250000,
+  "steps": [
+    3,
+    5,
+    7,
+    9,
+    11
+  ],
+  "policies": [
+    "all",
+    "forecast",
+    "one_hp",
+    "other_three",
+    "other_five",
+    "other_seven",
+    "other_nine"
+  ],
+  "method": "Compare the full attack check with checking only positive win forecasts. The other options always keep the complete forecast check and the full discovery search when the opposing king has one hit point. With more health, they stop before discovery or after the indicated full stage. Measure incremental stages while running the unshortened search. Include the work spent checking a certificate and replay each winning tree independently. Use exactly the forecast command from the public record when its score calls for it. Separately count a different submitted move, the same primary with a different choice, and the same command now carrying a guarantee. Estimate added work on each observed encounter.",
+  "timing": "Measure the native calculation alone with no early clock stop, input already decoded. Report exposures over 250 ms separately. Use the optimized implementation on each occurrence and the instrumented version on each successful result plus a fixed sample of at least one in fifty, including the start of each series. Controller clocks and conversion tests are distinct.",
+  "decision": "Prefer an earlier whole-stage stop only if it preserves all full-search successes in the original and repeat samples separately, and saves at least 20 percent of total extra transitions in both. Keep unseen transfers, actual submission clocks, the human test, and implementation qualification separate from this diagnostic."
+}

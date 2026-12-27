@@ -1,0 +1,6 @@
+{
+ "phase":"3d.3h.2a",
+ "reason":"The size-limited searches were far cheaper than expected and found only two exact three-action plans. Broaden the screen before any playing measurements.",
+ "protocol":"Check every remaining board for a five- and seven-action plan with the same objectives and limits. Account for all earlier results. Exclude the exact three- and five-action candidates before a longer test. Use the same earliest chronological candidate per game and distance and independent Godot replay. Preserve the size-limited record. Keep misses without an exact proof inconclusive.",
+ "positions":"Use only the same hash-locked 327 public snapshots. Do not load comments, moves by human players, other games or rankings by the tested engine."
+}

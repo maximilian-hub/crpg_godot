@@ -1,0 +1,9 @@
+{
+  "phase": "3d.3j.3",
+  "question": "Can the player stop as soon as a promotion or Quarterly grant guarantees its own follow-up wins the battle?",
+  "control": "The installed seven-ply Openings search, unchanged. Use the same limits on an isolated trial. Keep the higher ceiling separate until the result is confirmed.",
+  "proof": "Only consider an exact selected two-ply win after a complete second iteration without a contrary veto. The first action must open exactly the planned promotion or grant, with the player, piece and square checked. Use the selected option and no automatic response. Require a settled live position with the same actor to move. Replay the published follow-up without any prompt and require a settled win. Charge all three commands, publish a complete strategy only after the final poll and use the original cutoff on interruption.",
+  "positive": "Both colors of each knight promotion, queen promotion and Quarterly grant in the full 193-position pack. Recheck predictions from the submitted board and every token under the pure rules. Verify forced passes and actual played choices and follow-up actions through the controller. Count three replay commands separately from primary plies.",
+  "negative": "Check modified, missing and extra options, owner, caller, grant recipient, released pawn, goal square, action, line length, retained turn, loss, veto and every possible work cutoff during proof. Run sanitizer checks, include clock and cancellation, exact diagnostics, and unchanged search with the proof switched off. Compare the entire prior panel (0, 840, 150000 commands) and book controls. Check any additional differences.",
+  "decision": "Require exact agreement on the search prefix. No change to the action or outcome on any of the six controls. Verify every additional earlier win before adoption. Keep launchers unchanged for this experiment."
+}

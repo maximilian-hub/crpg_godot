@@ -1,0 +1,6 @@
+{
+  "phase": "3d.3k.4b",
+  "question": "Did looking up known endings give a demonstrably worse move a higher score, or did the position look level? Can ordinary search detect the mistakes with more time?",
+  "observations": "On 186 preselected cases the player with the new leaves recorded eleven misses including four regressions, all four with locked pawns. Review every definite miss from either arm, including previously shared failures. Keep uncertain outcomes out of the error count.",
+  "procedure": "At depth seven, force an independent full window on each first action of both players. Require consistency with the actual ordered search at every iteration. Count moves that really keep the outcome among the best scores. Then use the unmodified extended player with a ceiling of twenty and six million transitions on every miss. Verify the selected line at every depth through the game. Count the actual selected route, including any partial switch, separately from depth. An equality or a change after one extra ply is not a cure."
+}

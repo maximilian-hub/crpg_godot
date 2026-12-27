@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3i.3d.6b",
+  "question": "Does trying an early developing move ahead of an unpressed rook retain the same benefit on Advanced with the faster search and new pacing?",
+  "source": "Use all 692 distinct opening requests from the original test and no new games. Match the existing controller's opening hints. Apply the new limit and pacing for the corresponding mode. Preserve the 24 historical work cuts. In all other cases use a fixed ceiling of six million transitions. This is an offline comparison, not a clock trial.",
+  "checks": "Build two otherwise identical Advanced players. Require the first six completed iterations, all shared completed scores and all existing opening acceptances to agree. Explain every difference. Replay changed searches and every prompt, challenge both decisions and give changed moves the same renewed opposition. Report changes in depth and price, including effects beyond seven. Disallow new immediate defeats or missed wins. Qualify development on actual opening sequences as well.",
+  "work": 6000000
+}

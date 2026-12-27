@@ -1,0 +1,98 @@
+extends SceneTree
+## Exercise the installed preview. Give the CPU the turn at a recorded fork.
+## For a human reaction use the first legal square, without consulting the solution.
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func choose(box, side: String, pace: String) -> bool:
+	for color in box.SIDES:
+		if box.ai_sides[color] != (side == color):
+			box.ai_side_buttons[color].pressed.emit()
+	var menu: OptionButton = box.ai_brain_options[side]
+	var index := menu.get_item_index(box.EXPERIMENT if pace == "maximum" else box.BALANCED)
+	if index < 0 or menu.is_item_disabled(index): return false
+	menu.select(index)
+	menu.item_selected.emit(index)
+	return box.selected[side] and box.workers[side].balanced == (pace == "balanced")
+
+
+func play(box, job: Dictionary, dest: String) -> bool:
+	if not box.record_panel.visible: box._toggle_record_panel()
+	box._open_game_record_file(job.file)
+	if not box.replay_mode or not box.replay_warnings.is_empty(): return false
+	var frame := int(job.frame)
+	if box.replay_cursor != frame:
+		var option: int = box.replay_record.flagged_frames().find(frame)
+		if option < 0: return false
+		box.review_flags.item_selected.emit(option+1)
+	if box.replay_cursor != frame or box.replay_fork_button.disabled: return false
+	var before: String = box._canonical_position(box.replay_record.frames[frame].position)
+	box.replay_fork_button.pressed.emit()
+	await process_frame
+	if box.record_panel.visible: box._toggle_record_panel()
+	var side: String = box.model.current_turn
+	if box.replay_mode or box.mode != box.Mode.EDIT or box.history.cursor != 0 or \
+			box._canonical_position(box.model.capture_position()) != before: return false
+	if not choose(box,side,job.pace): return false
+	box.mode_button.pressed.emit()
+	if box.mode != box.Mode.PLAY or box.ai_mode != ChessCpuPlayer.ExecutionMode.AUTO: return false
+	var end := Time.get_ticks_usec() + 30000000
+	while box.history.cursor == 0 and Time.get_ticks_usec() < end:
+		await process_frame
+		if not box.model.has_pending_reaction(): continue
+		var pending: Dictionary = box.model.get_pending_reaction()
+		if pending.calling_piece.color == side: continue
+		if not box.game_controller.non_move_selection_mode: continue
+		await box.game_controller._on_square_clicked(pending.targets[0])
+	if box.history.cursor != 1 or not box.model.is_settled(): return false
+	var actual: Dictionary = box.history.metadata[1]
+	var info: Dictionary = actual.ai.get("native_preview",{})
+	if actual.action.color != side or info.get("pace") != job.pace or info.get("player") != "worker": return false
+	if not info.book_enabled or not info.tried.is_empty(): return false
+	var after: String = box._canonical_position(box.model.capture_position())
+	box.record_save_clean = false
+	box._save_game_record_file(dest)
+	if not FileAccess.file_exists(dest): return false
+	box.mode_button.pressed.emit()
+	if box.mode != box.Mode.EDIT: return false
+	box._open_game_record_file(dest)
+	if not box.replay_mode or not box.replay_warnings.is_empty() or \
+			box.replay_record.frames.size() != 2 or box.replay_cursor != 0: return false
+	if not box._validate_replay_turn(0,1).ok: return false
+	await box._replay_next_turn()
+	return box.replay_cursor == 1 and box.replay_warnings.is_empty() and \
+		box._canonical_position(box.model.capture_position()) == after
+
+
+func run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var box = load(args[0]).instantiate()
+	root.add_child(box)
+	await process_frame
+	box.seed_spin.value = 43742
+	var ok: bool = box.availability.is_empty() and not box.random_seed_check.button_pressed
+	var jobs = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
+	for job in jobs:
+		if not ok: break
+		print("Starting ",job.id)
+		ok = await play(box,job,args[2]+"/"+job.id+".crpggame")
+		if not ok:
+			printerr("Fork failed ",job.id," at ",box.history.cursor," ",box.record_status_label.text)
+			break
+		print("Replayed ",job.id)
+	# Raise Dead dismisses its skull particles after their lifetime elapses.
+	# Keep the scene alive through that timer, outside any measured turn.
+	var end := Time.get_ticks_usec() + 5000000
+	while get_first_node_in_group(&"reaction_skull_anchor") != null:
+		if Time.get_ticks_usec() > end:
+			printerr("Reaction effect did not finish")
+			ok = false
+			break
+		await process_frame
+	box.queue_free()
+	for i in 8: await process_frame
+	if ok: print("FORK PLAY PASSED")
+	quit(0 if ok else 1)

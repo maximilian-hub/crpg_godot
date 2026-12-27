@@ -1,0 +1,149 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -280,13 +280,2 @@
+         }
+-        // Change only tie order on repeated roots. Keep every legal action,
+-        // including a necessary retreat. The existing window rules require
+-        // a real improvement to displace the first exact leader.
+-        if (!ply && left >= 7 && limits.visits > 0 && !limits.opening && !limits.exact_roots) {
+-            auto uses = [&](const Ranked &r) {
+-                return std::count(limits.tried.begin(),limits.tried.begin()+limits.visits,r.action);
+-            };
+-            std::stable_sort(ordered.begin(),ordered.end(),[&](const Ranked &a, const Ranked &b) {
+-                return uses(a) < uses(b);
+-            });
+-        }
+         for (const Ranked &r : ordered) {
+@@ -663,2 +652,107 @@
+ 
++    // Check a pawn approaching promotion first. Otherwise try another
++    // route for the same piece if the previous level left it in contention.
++    int variation_priority(const Action &a) const {
++        if (a.kind == Kind::move && root.at(a.from)->type == Type::pawn &&
++                row(a.to) == (a.side == Side::white ? 1 : 6)) return 0;
++        if (a.id == out.selected.moves[0].action.id) {
++            const auto depth = out.iterations.size()-2;
++            for (const Row &r : out.tables[depth])
++                if (a == r.plan.action && r.score >= out.iterations[depth].line.score) return 1;
++        }
++        return 2;
++    }
++
++    // A tie alone cannot justify giving the opponent a free king hit.
++    // Test every reply, even adverse prompt choices on either side.
++    bool intact(const Board &b, const Piece &king_piece, int answers=0) {
++        const Choice &c = b.choice;
++        if (c.kind == Prompt::none) {
++            const Piece *after = b.find(king_piece.id);
++            return after && after->hp >= king_piece.hp;
++        }
++        if (answers >= 16) return false;
++        const int n = c.kind == Prompt::grant ? int(grant_options.size()) :
++                      c.kind == Prompt::promotion ? int(promotions.size()) : int(c.count);
++        for (int i=0; i<n; ++i) {
++            const Step next = apply(b,Strategy::option(c,i));
++            if (!intact(next.state,king_piece,answers+1)) return false;
++        }
++        return n>0;
++    }
++
++    bool protected_route(const Plan &move) {
++        const Piece *ours = nullptr;
++        for (int i=0; i<root.count; ++i) {
++            const Piece &p = root.pieces[i];
++            if (p.side == root.actor && king(p.type)) ours = &p;
++        }
++        if (!ours) return false;
++        const Step first = apply(root,Command{move.action});
++        const Board &b = first.state;
++        if (b.choice.kind != Prompt::none || b.result != Result::ongoing ||
++                !intact(b,*ours)) return false;
++        if (b.actor == root.actor) return true;
++        Actions replies;
++        generate(b,replies);
++        for (Action reply : replies) {
++            const Step next = apply(b,Command{reply});
++            if (!intact(next.state,*ours)) return false;
++        }
++        return !replies.empty();
++    }
++
++    // A completed root scored the selected move exactly and gave every
++    // other candidate an upper bound. A fresh search of a tied upper
++    // bound with [score-1, score] can supply the matching lower bound.
++    // Keep both the full root table and its principal variation as
++    // originally searched. Only the published choice may change.
++    void confirm_tie(int depth, int count) {
++        const int score = out.selected.score;
++        const auto uses = [&](const Action &a) {
++            return std::count(limits.tried.begin(),limits.tried.begin()+limits.visits,a);
++        };
++        Replies replies{};
++        for (int n=0; n<count; ++n) for (int tier=0; tier<3; ++tier) {
++            for (const Row &r : out.tables.back()) {
++                if (r.score != score || uses(r.plan.action) != n ||
++                        variation_priority(r.plan.action) != tier || !protected_route(r.plan)) continue;
++                ++out.variation_probes;
++                const Line check = explore(root,r.plan.action,depth,0,{score-1,score,true},{},replies);
++                poll();
++                if (check.score > score) throw Stop::unsupported;
++                if (check.score != score || refuted(check.moves[0])) continue;
++                out.selected = check;
++                out.varied = true;
++                return;
++            }
++        }
++    }
++
++    void vary(int depth) {
++        if (depth < 7 || !limits.visits || limits.opening || limits.exact_roots ||
++                std::abs(out.selected.score) >= victory-max_depth-1) return;
++        const int count = int(std::count(limits.tried.begin(),limits.tried.begin()+limits.visits,
++                                         out.selected.moves[0].action));
++        if (!count) return;
++        const Total start = out.counts.resolutions;
++        if (start > 1000000000) return;
++        // This additional work is optional. It shares every external
++        // limit, including the original deadline and cancellation flag.
++        const int cap = int(start + std::min<Total>(375000,start/2));
++        const int original = limits.work;
++        const bool capped = original < 0 || cap <= original;
++        if (capped) limits.work = cap;
++        try {
++            confirm_tie(depth,count);
++        } catch (Stop stop) {
++            limits.work = original;
++            out.variation_work = out.counts.resolutions-start;
++            if (stop != Stop::work || !capped) throw;
++            out.variation_limited = true;
++        }
++        limits.work = original;
++        out.variation_work = out.counts.resolutions-start;
++    }
++
+     // Adjacent levels often alternate between many and few cutoffs.
+@@ -752,3 +846,3 @@
+             if (accept_book(depth)) { out.book = true; break; }
+-            if (enough(depth)) break;
++            if (enough(depth) || depth == limits.depth) { vary(depth); break; }
+         }
+--- a/search.hpp
++++ b/search.hpp
+@@ -73,2 +73,5 @@
+     ReplyCounts replies{};
++    Total variation_work{};
++    int variation_probes{};
++    bool varied{}, variation_limited{};
+     Total scouts{}, retries{}, retry_work{};
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -89,2 +89,9 @@
+             r.stop == Stop::clock ? "clock" : r.book ? "book" : r.estimate ? "target" : "");
++        if (r.variation_work) {
++            auto v = cJSON_AddObjectToObject(dst,"variation");
++            cJSON_AddNumberToObject(v,"work",r.variation_work);
++            cJSON_AddNumberToObject(v,"probes",r.variation_probes);
++            cJSON_AddBoolToObject(v,"changed",r.varied);
++            cJSON_AddBoolToObject(v,"limited",r.variation_limited);
++        }
+         if (r.estimate) cJSON_AddNumberToObject(dst,"estimated_work",r.estimate);

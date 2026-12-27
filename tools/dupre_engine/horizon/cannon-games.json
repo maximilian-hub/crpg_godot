@@ -1,0 +1,6 @@
+{
+  "phase": "3d.3j.5c",
+  "question": "After finding Kb6 against the recorded attack, can the real player keep the game alive? Does the answer depend on the attacker's depth?",
+  "test": "Use the same active position as the verified Cannon decision at 90. Replay 24 primaries or to a terminal. Give White and Black independent ceilings of seven and twenty with both paces. Play all four combinations for each pace. Use the same twenty-cap library with a separate requested depth per actor. Check requests at seven against the earlier compatible command-line player as well. No advice or history. Keep settings, clock, seed and real board fixed. Give the player no line from the proof.",
+  "measure": "Report actual moves including the first defense, end of action 99, end of the segment, last board, winner if any, repeats, moves with immediate defeat available, interruptions, verified wins, controller submissions and clocks. The objective is resisting White's recorded finish through 99. Survival through 24 actions is still an unfinished game. Compare a defender only against the matching opponent. If a defense crumbles, identify the first new failure for the next proof."
+}

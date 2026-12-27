@@ -1,0 +1,11 @@
+{
+ "phase":"3d.3h.2a",
+ "purpose":"Find forced plans at exact distances using public boards, never annotations or similarity to a suggested move. No player responses may be selected on the basis of success.",
+ "input":"Only the 327 public positions locked at first playtest review. The board and its chronological development group may enter. No recorded moves, text, opponent predictions, private randomness, unreviewed matches or blind files.",
+ "horizons":[3,5,7],
+ "pieces":[64,16,7],
+ "limits":[100000,1500000,5000000],
+ "procedure":"At each horizon run a strategy search for the moving side to win. Also require evidence that the opposing side can survive one action less. Test each eligible board, omitting those with an established shorter candidate. Treat exhausted limits and unproved branches as inconclusive. Restrict later screens to the named size cutoffs. Keep all candidate counts and report any limited attempts. Include prompts under their true owners.",
+ "sample":"Before grading a player freeze the first candidate per game and horizon in chronological order, at most 21. Require Godot to validate both complete strategies. Record a rejection, never skip to a more convenient case. Only a setup with actual resistance and follow-through can receive planning credit.",
+ "limits_on_interpretation":"Correlated training positions. Proof gives the result of the position, not an automatic solution by a CPU. A supplement to M4 v2, never a replacement. If the sample is small add a separately frozen set of constructed positions."
+}

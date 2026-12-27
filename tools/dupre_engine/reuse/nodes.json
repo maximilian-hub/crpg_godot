@@ -1,0 +1,10 @@
+{
+  "phase": "3d.3l.4",
+  "question": "Can search skip copies of empty slots and avoid sorting unvisited replies without changing any decision?",
+  "parent": "The two attack optimizations on top of previous-move reuse. Confirm the frozen source and its timing report before starting. Leave evaluation, tactical priorities and resolution unchanged.",
+  "arms": ["active", "first", "both"],
+  "active": "For freshly generated actions only, assign a new scratch step per ply and copy the prefix up to the last active piece. Preserve all nonpiece state. Fresh and released pieces must overwrite the entire new slot before the count is increased. No scratch for policy replies, verification or public calls.",
+  "first": "For interior nodes only, order the highest-priority move first by the exact total comparator including the original index. Sort the remaining moves only when necessary and before looking at the next move. Never drop identical routes.",
+  "eligibility": "Reject any difference in 587 fixed requests and 57 larger requests including counters, partial results, proof, selection and memo bytes. Compare the complete active state in a debug build against the original resolving function, check every generated action for legality and check parent immutability. Test insertion and release after poisoning spare slots. Sanitizers and interruption replays required before combining.",
+  "time": "Use the same eight rotations and groups as the attack trial. Require lower median CPU and wall time with at least six of eight faster CPU totals. Prefer the simpler arm if within one percentage point. Keep clock results separate from choice quality."
+}

@@ -1,0 +1,147 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -367,6 +367,97 @@
+         return true;
+     }
+ 
++    // After ordinary search, try to certify the selected move against
++    // every defense, including an opponent's prompts during our turn.
++    // A successful proof gives an upper bound on the time to win.
++    struct Strategy {
++        Engine &engine;
++        const Line &line;
++        Total allowance;
++        std::vector<int> tokens{};
++        std::array<std::optional<Action>,max_depth> previous{};
++
++        static Command option(const Choice &c, int index) {
++            Command cmd{};
++            cmd.answer = c.kind;
++            if (c.kind == Prompt::promotion) cmd.selection = promotions[index];
++            else if (c.kind == Prompt::grant) cmd.selection = grant_options[index];
++            else cmd.target = c.targets[index];
++            return cmd;
++        }
++
++        bool covers(const Board &b, int ply, int commands) {
++            engine.poll();
++            const auto side = engine.root.actor;
++            const Choice &c = b.choice;
++            const bool primary = c.kind == Prompt::none;
++            if (primary && b.result != Result::ongoing) return won(b.result,side);
++            if ((primary && ply >= line.count) || commands >= 32) return false;
++            // Do not depend on the real controller picking a particular
++            // prompt answer. Refuse such a path on our own choices.
++            if (!primary && c.owner == side) return false;
++            const bool pick = primary && b.actor == side;
++            Actions actions;
++            if (primary) generate(b,actions);
++            const int count = primary ? int(actions.size()) :
++                c.kind == Prompt::grant ? int(grant_options.size()) :
++                c.kind == Prompt::promotion ? int(promotions.size()) : int(c.count);
++            if (!count) return false;
++            std::vector<Ranked> ordered;
++            if (pick) {
++                ordered = rank(b,actions);
++                auto prefer = [&](Action a) {
++                    const auto it = std::find_if(ordered.begin(),ordered.end(),
++                        [&](const Ranked &r) { return r.action == a; });
++                    if (it == ordered.end()) return false;
++                    std::rotate(ordered.begin(),it,it+1);
++                    return true;
++                };
++                if (!prefer(line.moves[ply].action) && ply == 0) return false;
++                if (previous[ply]) prefer(*previous[ply]);
++            }
++            const bool last = pick && ply+1 == line.count;
++            const auto screen = last ? threatened(b) : WinScreen{};
++            const auto mark = tokens.size();
++            tokens.push_back(-count);
++            for (int i = 0; i < (commands ? count : 1); ++i) {
++                const int n = pick ? ordered[i].index : i;
++                if (last && (!screen.target || !candidate(b,actions[n],screen))) continue;
++                if (engine.out.strategy_work >= allowance) break;
++                const Step next = engine.apply(b,primary ? Command{actions[n]} : option(c,n));
++                ++engine.out.strategy_work;
++                const bool ok = covers(next.state,ply+int(primary),commands+1);
++                if (pick && ok) {
++                    previous[ply] = actions[n];
++                    tokens[mark] = n+1;
++                    return true;
++                }
++                if (!pick && !ok) break;
++                if (!pick && i+1 == count) return true;
++            }
++            tokens.resize(mark);
++            return false;
++        }
++    };
++
++    bool verify_strategy(const Line &line, int depth) {
++        if (depth < 3 || depth >= limits.depth || limits.exact_roots || line.count < 3 ||
++            line.count > max_depth || line.count > depth+int(limits.witness) ||
++            line.score != victory-line.count || line.moves[0].promotion || refuted(line.moves[0])) return false;
++        const auto &table = out.tables.back();
++        if (std::none_of(table.begin(),table.end(),[&](const Row &r) {
++            return r.bound == Bound::exact && r.plan == line.moves[0] && r.score == line.score;
++        })) return false;
++        // A failed earlier attempt cannot inflate a new allowance.
++        const Total ordinary = out.counts.resolutions - out.strategy_work;
++        Strategy strategy{*this,line,std::clamp<Total>(ordinary/4,64,65536)};
++        if (!strategy.covers(root,0,0)) return false;
++        poll();
++        out.strategy = std::move(strategy.tokens);
++        out.verification = Verification::strategy_win;
++        return true;
++    }
++
+     bool verify(const Line &line) {
+         if (line.score != victory-1 || line.count != 1 || line.moves[0].promotion) return false;
+         for (const Row &r : out.tables.back()) {
+@@ -536,6 +627,7 @@
+             out.scored = true;
+             if (depth == 1 && limits.depth > 1 && verify(line)) break;
+             if (limits.retained_wins && verify_line(line,depth)) break;
++            if (limits.retained_wins && verify_strategy(line,depth)) break;
+             if (enough(depth)) break;
+         }
+     }
+--- a/search.hpp
++++ b/search.hpp
+@@ -48,7 +48,7 @@
+ struct Extension { Total tested{}, lists{}, resolutions{}, wins{}, nonwins{}, pending{}, skipped{}; };
+ enum class Stop { none, work, clock, cancelled, unsupported };
+ enum class Selection { completed, last, fallback, refuted, partial };
+-enum class Verification { none, won, rejected, retained_win, reply_win };
++enum class Verification { none, won, rejected, retained_win, reply_win, strategy_win };
+ // An empty finish means the opponent lost on the defense itself.
+ struct WinningReply { Action defense; std::optional<Action> finish; };
+ 
+@@ -71,6 +71,8 @@
+     Extension extension;
+     Total replay_work{};
+     std::vector<WinningReply> proof;
++    Total strategy_work{};
++    std::vector<int> strategy;
+     Total estimate{}; // nonzero only when we stop between full iterations
+     Total prompts{}, choices{}, pruned{}, policy_choices{};
+     Total assumed[2][5]{}; // owner, then Prompt minus one
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -60,7 +60,15 @@
+         Document result(counts(r.counts),cJSON_Delete);
+         auto dst = result.get();
+         const char *statuses[] = {"completed","last_completed","unverified_fallback","all_refuted","partial_comparison"};
+-        const char *verification[] = {"none","won","rejected","retained_win","reply_win"};
++        const char *verification[] = {"none","won","rejected","retained_win","reply_win","strategy_win"};
++        if (r.strategy_work) cJSON_AddNumberToObject(dst,"strategy_work",r.strategy_work);
++        if (!r.strategy.empty()) {
++            cJSON_AddNumberToObject(dst,"strategy_size",r.strategy.size());
++            if (tables) {
++                auto tokens = cJSON_AddArrayToObject(dst,"strategy");
++                for (int v : r.strategy) add(tokens,number(v));
++            }
++        }
+         if (r.replay_work) cJSON_AddNumberToObject(dst,"replay_work",r.replay_work);
+         if (!r.proof.empty()) {
+             cJSON_AddNumberToObject(dst,"verified_replies",r.proof.size());

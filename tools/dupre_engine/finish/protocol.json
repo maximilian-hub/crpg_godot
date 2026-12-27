@@ -1,0 +1,7 @@
+{
+  "phase":"3d.3g.3c",
+  "issue":"After h8-b8, White found a forced win in three primary actions but the maximum search spent the clock trying for seven. Test an early stop only after proving every opponent response.",
+  "criterion":"Require a fully completed iteration at three or more plies, an exact top score of victory minus three, an unrefuted first command and a principal variation that itself wins legally. Starting from the original public root, replay the first action, enumerate every legal reply, and verify an actual winning answer after each. Count every simulation. Reject an empty legal list, any unmodeled choice, chance, non-alternating line, interrupted proof or changed stream. No heuristic, memo entry, optimistic score or opponent policy can supply a win.",
+  "checks":"Reproduce all 193 original requests and all 51 longer requests at each pace. Report changes only on independently verified outcomes, including positions where the proof fails. Exercise both colors, a single hidden defense, promotions, grants, retained turns, mixed kings, misleading wins, exact work limits, every proof interruption and cancellation. Preserve the earlier safe result on time and work stops. Compare every legal winning certificate against Godot.",
+  "clock":"Time both builds in the actual controller with Maximum, Balanced and Quick on the discovered positions. Include a separate unforced comparison. Keep exact root diagnostics available. No early stopping on a loss. Keep M4 separate from a post-discovery benchmark."
+}

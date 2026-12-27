@@ -1,0 +1,23 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -116,15 +116,17 @@
+         for (int i = 0; i < n; ++i) {
+             Plan plan{a,{}};
+             const Board *settled = &step.state;
+-            Step continuation;
++            // Most actions settle immediately. Only create another
++            // board when the resolver actually needs a second command.
++            std::optional<Step> continuation;
+             if (branch) {
+                 plan.promotion = promotions[i];
+                 continuation = apply(*settled,Command{{},Prompt::promotion,promotions[i]});
+-                settled = &continuation.state;
++                settled = &continuation->state;
+             }
+             while (settled->choice.kind != Prompt::none) {
+                 continuation = answer(*settled);
+-                settled = &continuation.state;
++                settled = &continuation->state;
+             }
+             if (ply == 1 && !w.maximize && won(settled->result,b.actor) && !refuted(first))
+                 out.vetoes.push_back({first,plan});

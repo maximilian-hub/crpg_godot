@@ -1,0 +1,17 @@
+{
+  "phase": "3d.3n.7",
+  "question": "Can a bounded attack search certify wins beyond the ordinary search horizon using the actual Advanced rules engine?",
+  "status": "Offline experiment. The two repetition forks were used to develop the method. Keep results separate from the installed player, the existing full-width depth measures, defaults and prospective games.",
+  "inputs": "Use only public positions in the signed graded match records. Include both players and every actual decision, even losses, book moves and repetitions. Solve identical public inputs once per series. Count turns, different boards and games separately. Report the later fresh-start games separately and keep the developed starts just once.",
+  "series": ["mirrors", "games", "regular", "quiet"],
+  "repeat": ["regular", "games", "mirrors"],
+  "steps": [[3, 512], [5, 1536], [7, 4096], [9, 16384], [11, 40960]],
+  "budget": 63488,
+  "method": "Give each attempt a fresh tree. Stop at the first successful strategy or when there are no selected opening moves. Try immediate wins, hits on the opposing king, promotions and projected attacks including discoveries. Consider every legal response and assign each prompt to its owner. Reuse failed searches only on matching positions and horizons. Failure or exhaustion is inconclusive. No action is submitted in play.",
+  "control": "Test the optimized and instrumented executables, discarded searches and false certificates. On each original fork compare with and without the failure table, with quiet moves allowed, and with the older general strategy finder built against the same rules engine. Give each 65536 commands at the same horizon. Record every outcome even if inconclusive. Replay all positive strategies in Godot.",
+  "comparison": 65536,
+  "replay": "Verify each positive proposal independently including every defending choice, terminal outcome and unchanged random streams. Record the latest forced win in the submitted strategy, without claiming a minimum. A different primary route or a later finish in actual play need not be an error. Count the recorded result at the same absolute deadline and separately report censoring and any prompt on the first move. Do not grade the quality of a reported move by matching notation.",
+  "timing": "Work is the number of native resolutions including prompts. Keep timing separate from offline grade cost. In isolation repeat the full schedule on the fork boards, one early, one middle and one late public board per original game, with stable reversed and rotated orders. Use a single 250000 microsecond cap across all steps per query. Include elapsed time from the start of the first attempt through the end of the last. Exclude serialization, loading the position, process launch and offline Godot verification. Any interrupted proposal is discarded. Compare with the unlimited-clock result.",
+  "usec": 250000,
+  "rounds": 3
+}

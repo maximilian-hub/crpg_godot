@@ -1,0 +1,10 @@
+{
+  "phase": "3d.3n.3b",
+  "goal": "How reliably do both desktop players reach at least five primary actions in busy positions after the opening? Use ordinary completed depth in two of three repetitions. Show seven, eight and nine separately. The roadmap target is 90 percent at five. A proof or lookup gets its own credit and contributes no ordinary depth.",
+  "population": "Use all 24 earlier Godot Openings games, including the eight king mirrors and four mixed matchups with the advised side swapped. These games were already used in development. No human reserve games. Keep correlated boards, repetition and stalls visible.",
+  "sample": "Take the first settled decision for the previously advised side after 24 primary actions. Then take the first decision for the other side after 40. Retained moves and passes can shift the actual action number. Include every result independently of branching, danger, clock history and move quality.",
+  "control": "Cold board, empty visits, book off. Use the signed Openings and Advanced controllers in both paces with the usual seven-second deadline. Three rotated rounds. Repeat from the same saved position. Start each group of six in a new process, counterbalancing the builds and paces. Give changed moves fresh opposition.",
+  "after": [24, 40],
+  "rounds": 3,
+  "batch": 6
+}

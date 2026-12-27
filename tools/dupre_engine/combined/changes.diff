@@ -1,0 +1,1094 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -19,12 +19,12 @@
+ constexpr int col(Square s) { return s % 8; }
+ 
+ enum class Side : Byte { white, black };
+-enum class Type : Byte { pawn, bone, knight, bishop, rook, queen, classic, cannon, necromancer, arakne, quarterly, slime, slime_pawn, wraith };
++enum class Type : Byte { pawn, bone, knight, bishop, rook, queen, classic, cannon, necromancer, arakne, quarterly, slime, slime_pawn, wraith, minotaur };
+ enum class Kind : Byte { move, ability };
+ enum class Result : Byte { ongoing, white, black, draw };
+ enum class Prompt : Byte { none, promotion, raise_dead, grant, split, release };
+ constexpr bool king(Type t) {
+-    return t == Type::classic || t == Type::cannon || t == Type::necromancer || t == Type::arakne || t == Type::quarterly || t == Type::slime || t == Type::wraith;
++    return t == Type::classic || t == Type::cannon || t == Type::necromancer || t == Type::arakne || t == Type::quarterly || t == Type::slime || t == Type::wraith || t == Type::minotaur;
+ }
+ constexpr std::array<Type, 4> promotions{Type::queen, Type::rook, Type::bishop, Type::knight};
+ 
+@@ -110,7 +110,7 @@
+ };
+ 
+ // Queue only the cause. Available squares can change at every answer.
+-enum class Priority : Byte { own_raise = 0, opposing_raise = 1, split = 90 };
++enum class Priority : Byte { own_raise = 0, opposing_raise = 1, split = 90, rage = 100 };
+ struct Reaction {
+     std::uint32_t sequence{};
+     Id caller{};
+@@ -119,11 +119,23 @@
+     bool precedes(const Reaction &other) const {
+         return priority == other.priority ? sequence < other.sequence : priority > other.priority;
+     }
+-    Prompt kind() const { return priority == Priority::split ? Prompt::split : Prompt::raise_dead; }
+-};
+-
+-// Resume after the primary action, end-of-turn pursuits or turn-entry impacts.
+-enum class Phase : Byte { primary, pursuit, entry };
++    const char *name() const {
++        return priority == Priority::rage ? "retaliating_rage" :
++               priority == Priority::split ? "split" : "raise_dead";
++    }
++    Prompt kind() const {
++        if (priority == Priority::rage) return Prompt::none;
++        return priority == Priority::split ? Prompt::split : Prompt::raise_dead;
++    }
++};
++
++// Passing starts a fresh action context. A prompt inside the pass loop
++// finishes the old action before the passing side takes over. A prompt
++// that interrupts normal completion must instead resume that completion.
++enum class Phase : Byte { primary, pursuit, entry, pass_pursuit, pass_entry };
++
++constexpr bool switched_turn(Phase p) { return p == Phase::entry || p == Phase::pass_entry; }
++constexpr bool interrupted_completion(Phase p) { return p == Phase::entry || p == Phase::pursuit; }
+ 
+ struct Choice {
+     Prompt kind{};
+@@ -132,7 +144,7 @@
+     std::uint32_t sequence{};
+     Phase phase{};
+     bool promoted{};
+-    bool switched() const { return phase == Phase::entry; }
++    bool switched() const { return switched_turn(phase); }
+     Square event = absent;
+     Byte remaining = 1;
+     Square previous = absent;
+@@ -192,6 +204,28 @@
+ 
+ static_assert(std::is_trivially_copyable_v<Board> && std::is_trivially_copyable_v<Action>);
+ using Actions = std::vector<Action>;
++
++// Scan a cardinal lane from the Minotaur. The first blocker can
++// be an ally. An unobstructed lane ends at the edge of the board.
++inline Square charge_target(const Board &b, Square from, int dr, int dc) {
++    int r = row(from)+dr, c = col(from)+dc, empty = 0;
++    while (inside(r,c) && !b.at(square(r,c))) {
++        ++empty;
++        r += dr;
++        c += dc;
++    }
++    if (empty < 2) return absent;
++    return inside(r,c) ? square(r,c) : square(r-dr,c-dc);
++}
++
++// The lane must already be legal. Against a durable piece stop one
++// square short even when this particular attack would kill it.
++inline Square charge_landing(const Board &b, Action a) {
++    const Piece *target = b.at(a.to);
++    if (!target || target->max_hp <= 1) return a.to;
++    auto toward = [](int x,int y) { return x+(x<y)-(x>y); };
++    return square(toward(row(a.to),row(a.from)),toward(col(a.to),col(a.from)));
++}
+ void generate(const Board &board, Actions &out);
+ bool en_passant(const Board &b, const Piece &p, Square to);
+ bool has_action(const Board &board);
+--- a/codec.cpp
++++ b/codec.cpp
+@@ -10,7 +10,7 @@
+ namespace {
+ constexpr const char *types[] = {"pawn", "bone_pawn", "knight", "bishop", "rook", "queen",
+                                  "classic_king", "cannon_king", "necromancer_king", "arakne_king", "quarterly_initiative_king",
+-                                 "slime_king", "slime_pawn", "wraith_king"};
++                                 "slime_king", "slime_pawn", "wraith_king", "minotaur_king"};
+ constexpr const char *streams[] = {"archer_volley", "lunacy", "wraith_curse_mark"};
+ constexpr const char *results[] = {"", "white", "black", "draw"};
+ 
+@@ -656,7 +656,7 @@
+         if (ch.primary) cJSON_AddItemToObject(context, "primary_piece_id", str(s.names.at(ch.primary)));
+         if (!ch.promoted) cJSON_AddBoolToObject(context, "wraith_bonus_used", false);
+         if (ch.phase != Phase::primary) {
+-            if (!s.board.passes) cJSON_AddBoolToObject(context, "completion_interrupted", true);
++            if (interrupted_completion(ch.phase)) cJSON_AddBoolToObject(context, "completion_interrupted", true);
+             if (ch.switched()) cJSON_AddBoolToObject(context, "turn_switched", true);
+             cJSON_AddBoolToObject(context, "wraith_phase_resolved", true);
+         }
+@@ -743,7 +743,7 @@
+         const auto &r = b.queue[i];
+         auto q = array();
+         append(q, str(s.names.at(r.caller)));
+-        append(q, str(r.kind() == Prompt::split ? "split" : "raise_dead"));
++        append(q, str(r.name()));
+         append(q, num(static_cast<int>(r.priority)));
+         append(q, num(r.sequence));
+         append(q, coordinate(r.event));
+@@ -781,6 +781,7 @@
+ namespace {
+ struct FieldWriter {
+     const Snapshot &s;
++    Node operator()(std::nullptr_t) const { return cJSON_CreateNull(); }
+     Node operator()(int v) const { return num(v); }
+     Node operator()(std::uint32_t v) const { return cJSON_CreateNumber(v); }
+     Node operator()(bool v) const { return flag(v); }
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -121,6 +121,11 @@
+     const Piece *target = b.at(a.to);
+     // Summoning does not attack the target on this action.
+     if (a.kind == Kind::ability && p.type == Type::wraith) return 0;
++    if (a.kind == Kind::ability && p.type == Type::minotaur) {
++        if (!target || target->side == p.side) return 0;
++        if (!king(target->type)) return 2;
++        return target->hp <= 2 ? 4 : 3;
++    }
+     const bool summon = a.kind == Kind::ability && p.type == Type::necromancer;
+     if (a.kind == Kind::ability && p.type == Type::quarterly) {
+         const int bonus = b.turn % 4 == 0 ? 48 : -24;
+@@ -166,6 +171,36 @@
+     return total;
+ }
+ 
++// Valid only at a static leaf with a direct handoff. No other effect
++// can then depend on the grant. The grantor cannot improve the material
++// or HP term, or own king safety. The only remaining term is whether
++// the recipient attacks the other king. Revisit if evaluate changes.
++bool grant_at_ceiling(const Board &prompt, const Board &after) {
++    if (prompt.mortar_count || prompt.queued ||
++            prompt.stored[0].piece.id || prompt.stored[1].piece.id ||
++            after.actor == prompt.actor || after.result != Result::ongoing ||
++            after.turn != prompt.turn + (prompt.actor == Side::black)) return false;
++    // Pursuit advances only for the actor completing this primary.
++    // An inactive shot changes neither the settled state nor the
++    // estimated range of a king when a non-king receives a grant.
++    for (int i = 0; i < prompt.pursuit.count; ++i) {
++        const auto &shot = prompt.pursuit.shots[i];
++        if (shot.owner == prompt.actor && shot.due <= prompt.turn) return false;
++    }
++    const auto *target = after.find(prompt.choice.recipient);
++    if (!target || king(target->type) || target->side != prompt.actor) return false;
++    for (int i = 0; i < after.count; ++i) {
++        const auto &other = after.pieces[i];
++        if (other.side != after.actor || !king(other.type)) continue;
++        if (attacks(after,*target,other.at)) return true;
++        Piece all = *target;
++        all.grants = grant_options;
++        all.grant_count = grant_options.size();
++        return !attacks(after,all,other.at);
++    }
++    return false;
++}
++
+ static int base_priority(const Board &b, Action a) {
+     if (a.kind == Kind::ability && b.at(a.from)->type == Type::wraith) {
+         // The zero-work fallback uses this same priority. Postpone
+@@ -178,6 +213,11 @@
+         return 500;
+     }
+     const Piece *target = b.at(a.to);
++    if (a.kind == Kind::ability && b.at(a.from)->type == Type::minotaur) {
++        // Avoid self-stunning and friendly fire in a zero-work fallback.
++        if (!target || target->side == a.side) return -1;
++        if (king(target->type) && target->hp <= 2) return 10000;
++    }
+     if (target && target->side != a.side)
+         return king(target->type) ? 10000 : 1000 + material(target->type);
+     return a.kind == Kind::ability ? 500 : 0;
+@@ -239,7 +279,7 @@
+         const auto next = b.turn + (defending && w.owner == Side::white);
+         const auto turns = (w.due > next ? w.due - next : 0) + defending;
+         // Skip routes whose range cannot be estimated with ordinary steps.
+-        if (turns > 3 || (turns && (k->type == Type::arakne || k->grant_count ||
++        if (turns > 3 || (turns && (k->type == Type::arakne || k->type == Type::minotaur || k->grant_count ||
+             (!k->moved && k->at == square(k->side == Side::white ? 7 : 0,4))))) continue;
+         auto possible = std::uint64_t{1} << k->at;
+         for (unsigned j = 0; j < turns; ++j) possible = neighbors(possible);
+@@ -323,12 +363,37 @@
+ }
+ } // namespace
+ 
++static bool charge_hits(const Board &b, const Piece &p, const Piece &k) {
++    if (p.stunned || (!b.cooldowns_disabled && (p.cooldown || p.reset_pending))) return false;
++    const int dr = row(k.at)-row(p.at), dc = col(k.at)-col(p.at);
++    return (!dr || !dc) && std::abs(dr)+std::abs(dc) >= 3 &&
++           charge_target(b,p.at,(dr>0)-(dr<0),(dc>0)-(dc<0)) == k.at;
++}
++
+ WinScreen threatened(const Board &b) {
+     if (b.choice.kind != Prompt::none || b.result != Result::ongoing) return {};
+     for (int i = 0; i < b.count; ++i) {
+         const Piece &k = b.pieces[i];
+         if (k.side == b.actor || !king(k.type)) continue;
+-        const auto test = b.pursuit.present() ? hazards(b,k) : WinScreen{&k};
++        const Piece *bull = nullptr;
++        // A surviving Minotaur can deal repeated collateral damage
++        // without moving again. Check for this before any direct hit.
++        if (k.type == Type::minotaur || b.mortar_count || b.pursuit.count) {
++            for (int j = 0; j < b.count; ++j) {
++                const auto &p = b.pieces[j];
++                if (p.type == Type::minotaur && p.side == b.actor) { bull = &p; break; }
++            }
++        }
++        auto test = b.pursuit.present() || ((bull || k.type == Type::minotaur) && b.mortar_count)
++                    ? hazards(b,k) : WinScreen{&k};
++        // Without external damage only a direct attack on another
++        // Minotaur can start an exchange. Our king must be next to
++        // the other king already or able to Charge into contact.
++        if (bull && bull->hp > 1 && (b.mortar_count || b.pursuit.count ||
++            (!k.stunned && (attacks(b,*bull,k.at) || charge_hits(b,*bull,k))))) {
++            test.rage = bull;
++            return test;
++        }
+         const int bonus = test.blasts + (test.shot != nullptr);
+         if (bonus >= k.hp) return test;
+         for (int j = 0; j < b.count; ++j) {
+@@ -336,11 +401,12 @@
+             if (p.side != b.actor) continue;
+             // A newly launched mortar could land during an extended
+             // pass sequence on an authored Cannon versus Wraith board.
+-            if (p.type == Type::cannon && b.pursuit.present() && may_pass(b,k)) {
++            if (p.type == Type::cannon && (b.pursuit.present() || k.type == Type::minotaur) && may_pass(b,k)) {
+                 auto extended = test;
+                 extended.passes = true;
+                 return extended;
+             }
++            if (p.type == Type::minotaur && k.hp <= bonus+2 && charge_hits(b,p,k)) return test;
+             // Preserve the ordinary Spike Burst screen. It intentionally
+             // overestimates damage. The resolver establishes every win.
+             const bool spike = p.type == Type::arakne && k.hp <= bonus+2 &&
+@@ -356,10 +422,21 @@
+     if (test.passes) return true;
+     const Piece &k = *test.target;
+     const Piece &p = *b.at(a.from);
++    if (test.rage) {
++        if (!b.mortar_count && !b.pursuit.count) return a.to == k.at;
++        // A nonlethal ordinary strike stays put. Conservatively keep
++        // both possible squares. Only settlement can prove a win.
++        auto adjacent = [&](Square at) {
++            return std::max(std::abs(row(at)-row(k.at)),std::abs(col(at)-col(k.at))) <= 1;
++        };
++        if (adjacent(test.rage->at)) return true;
++        if (p.id == test.rage->id &&
++            adjacent(a.kind == Kind::ability ? charge_landing(b,a) : a.to)) return true;
++    }
+     int damage = test.blasts;
+     if (a.to == k.at) {
+         if (a.kind == Kind::move) damage += p.power;
+-        else if (p.type == Type::arakne) damage += 2;
++        else if (p.type == Type::arakne || p.type == Type::minotaur) damage += 2;
+     }
+     if (damage >= k.hp) return true;
+     if (!test.shot || damage+1 < k.hp) return false;
+@@ -395,10 +472,21 @@
+     constexpr int band = 60000;
+     const auto *danger = hints.contact;
+     const auto *victim = b.at(a.to);
++    if (victim && victim->type == Type::minotaur && !victim->stunned && victim->side != a.side) {
++        const Piece &mover = *b.at(a.from);
++        if (mover.type == Type::minotaur) {
++            // Both kings will be adjacent. The king that took the
++            // initial damage retaliates first. Ordering only.
++            const int damage = a.kind == Kind::ability ? 2 : mover.power;
++            if (damage && mover.hp <= victim->hp-damage) return -band;
++        }
++    }
+     if (danger && a.id == danger->target) {
+         const Piece &mover = *b.at(a.from);
+         // A nonlethal strike stays put. Capturing the source first
+         // removes the projectile. Skitter can return to its origin.
++        if (a.kind == Kind::ability && mover.type == Type::minotaur &&
++            charge_landing(b,a) == danger->at && !(victim && king(victim->type) && victim->hp <= 2)) return -band;
+         const bool lands = a.kind == Kind::move ?
+             (!victim || a.via != absent || (!king(victim->type) && victim->hp <= mover.power)) :
+             (mover.type == Type::slime && !b.cargo(a.side).piece.id);
+--- a/judgment.hpp
++++ b/judgment.hpp
+@@ -34,6 +34,7 @@
+ 
+ bool attacks(const Board &b, const Piece &p, Square target);
+ int evaluate(const Board &b, Side perspective, int ply);
++bool grant_at_ceiling(const Board &prompt, const Board &after);
+ std::vector<Ranked> rank(const Board &b, const Actions &legal, const CutHistory *pattern = nullptr);
+ void rank_into(const Board &b, const Actions &legal, const CutHistory *pattern,
+                std::vector<Ranked> &result);
+@@ -43,6 +44,7 @@
+     const Wraith *shot{};
+     int blasts{};
+     bool needs_mark{}, passes{};
++    const Piece *rage{};
+ };
+ // Precompute the Wraith-specific part of ordering once per position.
+ struct OrderHints {
+--- a/moves.cpp
++++ b/moves.cpp
+@@ -106,6 +106,7 @@
+         }
+         [[fallthrough]];
+     }
++    case Type::minotaur:
+     case Type::wraith:
+     case Type::quarterly:
+     case Type::arakne:
+@@ -135,7 +136,13 @@
+         if (castle(b, p, 0) && move(square(r, 2))) return true;
+         if (castle(b, p, 7) && move(square(r, 6))) return true;
+         if (!b.cooldowns_disabled && (p.cooldown || p.reset_pending)) return false;
+-        if (type == Type::wraith) {
++        if (type == Type::minotaur) {
++            for (int i = 0; i < 4; ++i) {
++                const auto d = directions[i];
++                const Square target = charge_target(b,p.at,d.r,d.c);
++                if (target != absent && ability(target)) return true;
++            }
++        } else if (type == Type::wraith) {
+             const Id blocked = b.pursuit.protected_target(p.side);
+             for (Square sq = 0; sq < 64; ++sq) {
+                 const Piece *target = b.at(sq);
+--- a/replay.cpp
++++ b/replay.cpp
+@@ -62,7 +62,8 @@
+     IdSupply ids;
+     const cJSON *reject_options = nullptr;
+     explicit Replay(const cJSON *v, bool detailed) : s(wire::decode(v, detailed)), ids(wire::reserve_ids(s, 32)) {
+-        if (!detailed && s.board.pursuit.present()) s.include_order = true;
++        // The extended oracle also records the ordering of mortars without Wraiths.
++        if (!detailed) s.include_order = true;
+     }
+ 
+     Document legal_list() const {
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -420,11 +420,54 @@
+         else {
+             victim.hp = static_cast<Byte>(remaining);
+             if (victim.type == Type::slime && !b.defeats) queue_split(victim);
++            if (victim.type == Type::minotaur && !victim.stunned && !b.defeats) {
++                enqueue(victim,victim.at,Priority::rage);
++                if (events) event("reaction_queued", {{"piece_id", Name{victim.id}},
++                    {"action_type", "retaliating_rage"}, {"event_coordinate", nullptr},
++                    {"sequence", b.sequence}});
++            }
+         }
+     }
+ 
+     void landed(Id id, Square from, Square to) {
+         if (events) event("piece_landed", {{"piece_id", Name{id}}, {"from", Point{from}}, {"to", Point{to}}});
++    }
++
++    void capture(Action a, Square captured) {
++        const Id victim = piece(captured).id;
++        destroy(captured, false);
++        move(a.from, a.to);
++        if (events) {
++            event("piece_captured", {{"attacker_id", Name{a.id}}, {"defender_id", Name{victim}},
++                {"from", Point{a.from}}, {"to", Point{a.to}}, {"captured_at", Point{captured}}});
++            event("piece_destroyed", {{"piece_id", Name{victim}}, {"coordinate", Point{captured}}});
++        }
++        landed(a.id, a.from, a.to);
++        mark(a.side,captured);
++    }
++
++    void charge(Action a) {
++        const auto to = charge_landing(b,a);
++        const bool empty = !b.at(a.to);
++        if (!empty && to == a.to) {
++            capture(a,a.to);
++        } else {
++            move(a.from,to);
++            if (events) event("piece_moved", {{"piece_id", Name{a.id}}, {"from", Point{a.from}}, {"to", Point{to}}});
++            landed(a.id,a.from,to);
++            if (empty) {
++                auto &mover = piece(to);
++                mover.stunned = true;
++                mover.stun_timer = 2;
++                if (events) event("piece_stunned", {{"piece_id", Name{a.id}}, {"duration", 2}});
++            } else damage(a.to,2);
++        }
++        contact(a.id,to);
++        // The core schedules the ability on the original piece even
++        // after it dies on arrival. Never touch a recycled board slot.
++        if (b.at(to)) schedule(piece(to));
++        else if (events) event(b.cooldowns_disabled ? "cooldown_ready" : "cooldown_scheduled",
++                               {{"piece_id", Name{a.id}}});
+     }
+ 
+     void movement(Action a) {
+@@ -458,16 +501,7 @@
+             contact(rook,end);
+         } else if (passant || (target && target->hp <= mover.power)) {
+             const Square captured = passant ? square(row(a.from), col(a.to)) : a.to;
+-            const Id victim = piece(captured).id;
+-            destroy(captured, false);
+-            move(a.from, a.to);
+-            if (events) {
+-                event("piece_captured", {{"attacker_id", Name{a.id}}, {"defender_id", Name{victim}},
+-                    {"from", Point{a.from}}, {"to", Point{a.to}}, {"captured_at", Point{captured}}});
+-                event("piece_destroyed", {{"piece_id", Name{victim}}, {"coordinate", Point{captured}}});
+-            }
+-            landed(a.id, a.from, a.to);
+-            mark(a.side,captured);
++            capture(a,captured);
+         } else if (target) {
+             damage(a.to, mover.power);
+         } else {
+@@ -523,6 +557,7 @@
+         } else if (p.reset_pending) {
+             p.reset_pending = p.initial_pending = false;
+             p.cooldown = p.type == Type::cannon ? (p.scheduled ? p.scheduled : 4) :
++                         p.type == Type::minotaur ? 4 :
+                          p.type == Type::slime ? 3 :
+                          (p.type == Type::necromancer || p.type == Type::quarterly ? 2 : (p.type == Type::arakne ? 1 : 0));
+             if (events) event("cooldown_changed", {{"piece_id", Name{p.id}}, {"value", int(p.cooldown)}});
+@@ -558,15 +593,20 @@
+     void finish(Side actor, Id primary, Phase phase, bool promoted) {
+         // A pursuit reaction pauses before the switch. A mortar reaction
+         // pauses after it. Both resume once the last answer has been given.
+-        bool switched = phase == Phase::entry;
+-        bool interrupted = phase != Phase::primary && !b.passes;
++        bool switched = switched_turn(phase);
++        bool interrupted = interrupted_completion(phase);
++        // The pass counter can already be positive on resuming a prompt.
++        // This flag describes only the current invocation of the pass loop.
++        bool passing = false;
+         if (phase == Phase::primary && b.pursuit.count) {
+             advance_wraiths(actor);
+             if (battle()) return;
+             if (b.queued) {
+                 prepare_reaction(primary,actor,Phase::pursuit,promoted);
+-                if (b.choice.kind != Prompt::none) return;
+-                interrupted = true;
++                if (b.result != Result::ongoing || b.choice.kind != Prompt::none) return;
++                // An automatic reaction drains immediately, before the
++                // core restarts completion with its interrupt flag cleared.
++                interrupted = false;
+             }
+         }
+         for (;;) {
+@@ -575,16 +615,24 @@
+                 impact();
+                 if (battle()) return;
+                 if (b.queued) {
+-                    // Pass-entry reactions use a different action owner.
+-                    if (b.passes) throw Unsupported{};
+-                    prepare_reaction(primary,actor,Phase::entry,promoted);
+-                    if (b.choice.kind != Prompt::none) return;
+-                    interrupted = true;
++                    if (passing) {
++                        prepare_reaction(0,action_owner,Phase::pass_entry,false);
++                        // The core falls out of the pass loop after a
++                        // terminal automatic response at turn entry.
++                        if (b.result != Result::ongoing) { b.passes = 0; return; }
++                        if (b.choice.kind != Prompt::none) {
++                            if (events) event("action_finished", {{"color", actor}});
++                            return;
++                        }
++                    } else {
++                        prepare_reaction(primary,actor,Phase::entry,promoted);
++                        if (b.result != Result::ongoing || b.choice.kind != Prompt::none) return;
++                        interrupted = false;
++                    }
+                 }
+             }
+             // The core checks forced release once, before its pass loop.
+-            if (!b.passes || phase == Phase::pursuit) {
+-                phase = Phase::primary;
++            if (!passing) {
+                 force_release();
+                 if (b.choice.kind != Prompt::none) return;
+             }
+@@ -598,14 +646,19 @@
+                 if (events) event("battle_finished", {{"result", "draw"}});
+                 return;
+             }
++            passing = true;
++            action_owner = b.actor;
+             if (b.pursuit.count) {
+-                action_owner = b.actor;
+                 advance_wraiths(b.actor);
+                 if (battle()) return;
+                 if (b.queued) {
+                     // A pass starts a new action context. Finish the prior
+                     // action now, then resume the passing side after its prompt.
+-                    prepare_reaction(0,b.actor,Phase::pursuit,false);
++                    prepare_reaction(0,b.actor,Phase::pass_pursuit,false);
++                    // Mirror the core's unconditional switch after a
++                    // pass pursuit drains. In the pass_end fixture Rage
++                    // has already won, so the core reports it twice.
++                    // Retire this exception with the shared rules fix.
+                     if (b.choice.kind != Prompt::none) {
+                         if (events) event("action_finished", {{"color", actor}});
+                         return;
+@@ -640,18 +693,54 @@
+             {"event_coordinate", Point{ch.event}}, {"sequence", ch.sequence}, {"resolved", resolved}});
+     }
+ 
++    void rage(const Reaction &next) {
++        const auto *caller = b.find(next.caller);
++        if (!caller || !caller->hp) {
++            if (events) event("reaction_finished", {{"piece_id", Name{next.caller}},
++                {"action_type", next.name()}, {"event_coordinate", Point{next.event}},
++                {"sequence", next.sequence}, {"resolved", false}});
++            return;
++        }
++        const bool active = caller->type == Type::minotaur && !caller->stunned;
++        if (active) {
++            if (events) event("automatic_reaction_started", {{"piece_id", Name{next.caller}},
++                {"action_type", next.name()}, {"sequence", next.sequence}});
++            // Damage can remove a piece and shift all later slots.
++            const Square center = caller->at;
++            Targets affected{};
++            for (int r = row(center)-1; r <= row(center)+1; ++r)
++                for (int c = col(center)-1; c <= col(center)+1; ++c) {
++                    if (!inside(r,c)) continue;
++                    const auto at = square(r,c);
++                    if (at == center) continue;
++                    if (events) affected.data[affected.count++] = at;
++                    if (b.at(at)) damage(at,1);
++                }
++            if (events) event("automatic_reaction_resolved", {{"piece_id", Name{next.caller}},
++                {"action_type", next.name()}, {"affected_coordinates", affected}, {"sequence", next.sequence}});
++        }
++        if (events) event("reaction_finished", {{"piece_id", Name{next.caller}},
++            {"action_type", next.name()}, {"event_coordinate", nullptr},
++            {"sequence", next.sequence}, {"resolved", active}});
++    }
++
+     void prepare_reaction(Id primary, Side actor, Phase phase, bool promoted) {
+         // Godot leaves insertion order visible while promotion is pending.
+         // Order only when draining, including the tail visible at each prompt.
+-        if (b.queued > 1) {
+-            std::sort(b.queue.begin(), b.queue.begin() + b.queued, [](Reaction a, Reaction other) {
+-                return a.precedes(other);
+-            });
+-        }
+         while (b.queued) {
++            if (b.queued > 1) {
++                std::sort(b.queue.begin(), b.queue.begin() + b.queued, [](Reaction a, Reaction other) {
++                    return a.precedes(other);
++                });
++            }
+             const Reaction next = b.queue[0];
+             --b.queued;
+             for (int i = 0; i < b.queued; ++i) b.queue[i] = b.queue[i+1];
++            if (next.priority == Priority::rage) {
++                rage(next);
++                if (battle()) return;
++                continue; // new automatic reactions take priority
++            }
+             Choice ch;
+             ch.kind = next.kind();
+             ch.caller = next.caller;
+@@ -763,11 +852,13 @@
+             const Piece *victim = b.at(a.to);
+             event("ability_committed", {{"piece_id", Name{a.id}},
+                 {"ability_id", type == Type::slime ? (b.cargo(a.side).piece.id ? "spit_out" : "engulf") :
++                    type == Type::minotaur ? "charge" :
+                     type == Type::wraith ? "summon_wraith" :
+                     type == Type::quarterly ? "stakeholder_pandering" :
+                     cannon ? "arc_mortar" : (spike ? "spike_burst" : "summon_bone_pawn")},
+                 {"target", Point{a.to}}, {"target_piece_id", Name{victim ? victim->id : Id{}}}});
+         }
++        if (type == Type::minotaur) return charge(a);
+         if (type == Type::slime) {
+             if (!b.cargo(a.side).piece.id) engulf(a);
+             else {
+@@ -818,7 +909,7 @@
+         }
+         if (battle() || b.choice.kind != Prompt::none) return;
+         if (b.queued) prepare_reaction(primary,actor,phase,promoted);
+-        if (b.choice.kind == Prompt::none) finish(actor,primary,phase,promoted);
++        if (b.result == Result::ongoing && b.choice.kind == Prompt::none) finish(actor,primary,phase,promoted);
+     }
+ };
+ 
+--- a/resolve.hpp
++++ b/resolve.hpp
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include "board.hpp"
++#include <cstddef>
+ #include <variant>
+ 
+ namespace dupre {
+@@ -30,7 +31,7 @@
+ struct Targets { std::array<Square, 9> data; Byte count; };
+ struct PromotionOptions {};
+ struct GrantOptions {};
+-using Value = std::variant<int, std::uint32_t, bool, const char *, Side, Type, Name, Point, Piece, Targets, PromotionOptions, GrantOptions>;
++using Value = std::variant<std::nullptr_t, int, std::uint32_t, bool, const char *, Side, Type, Name, Point, Piece, Targets, PromotionOptions, GrantOptions>;
+ struct Field { const char *key; Value value; };
+ struct Event { const char *kind; std::vector<Field> data; };
+ using Events = std::vector<Event>;
+--- a/search.cpp
++++ b/search.cpp
+@@ -117,14 +117,27 @@
+         return false;
+     }
+ 
+-    // Branch the moving pawn's own promotion inside this primary. Other
+-    // prompts are conditional on the existing policy, even for the opponent.
++    // The primary actor also selects their promotion or Quarterly grant.
++    // Resolve the prompt inside this ply and retain the best full plan.
++    // Other prompts still depend on policy, including opposing reactions.
+     Line explore(const Board &b, Action a, int left, int ply, Window w, Plan first, Replies &replies) {
+         const Step step = apply(b,Command{a},true);
+         const auto &c = step.state.choice;
+-        const bool branch = c.kind == Prompt::promotion && c.caller == a.id && c.owner == b.actor;
+-        if (branch) ++out.prompts;
+-        const int n = branch ? promotions.size() : 1;
++        const bool own = c.caller == a.id && c.owner == b.actor;
++        const bool promote = own && c.kind == Prompt::promotion;
++        const bool grant = own && c.kind == Prompt::grant;
++        auto options = grant_options;
++        if (promote) ++out.prompts;
++        if (grant) {
++            ++out.grant_prompts;
++            // Use the old policy as a first guess only. Compare the other
++            // options even when the recipient already has this movement.
++            const Type preferred = policy(step.state).selection;
++            auto it = std::find(options.begin(),options.end(),preferred);
++            if (it == options.end()) throw Stop::unsupported;
++            std::rotate(options.begin(),it,it+1);
++        }
++        const int n = promote ? promotions.size() : grant ? options.size() : 1;
+         Line best;
+         for (int i = 0; i < n; ++i) {
+             Plan plan{a,{}};
+@@ -132,11 +145,15 @@
+             // Most actions settle immediately. Only create another
+             // board when the resolver actually needs a second command.
+             std::optional<Step> continuation;
+-            if (branch) {
+-                plan.promotion = promotions[i];
+-                continuation = apply(*settled,Command{{},Prompt::promotion,promotions[i]});
++            if (promote || grant) {
++                const Type selected = promote ? promotions[i] : options[i];
++                if (promote) plan.promotion = selected;
++                else plan.grant = selected;
++                continuation = apply(*settled,Command{{},c.kind,selected});
++                if (grant) ++out.grant_answers;
+                 settled = &continuation->state;
+             }
++            const bool direct = settled->choice.kind == Prompt::none;
+             while (settled->choice.kind != Prompt::none) {
+                 continuation = answer(*settled);
+                 settled = &continuation->state;
+@@ -147,7 +164,17 @@
+             Line child = visit(*settled,left-1,ply+1,w,ply == 0 ? plan : first,replies);
+             child.prepend(plan);
+             if (w.update(best,child)) {
+-                out.pruned += n - i - 1;
++                if (grant) out.grant_pruned += n - i - 1;
++                else out.pruned += n - i - 1;
++                break;
++            }
++            // The first child is the static score only if no winning
++            // reply was appended. A later opponent witness can only
++            // hurt the mover. The preferred answer wins a static tie.
++            if (!i && grant && left==1 && direct && child.count==1 &&
++                    grant_at_ceiling(step.state,*settled)) {
++                out.grant_pruned += n - 1;
++                out.grant_skips += n - 1;
+                 break;
+             }
+         }
+@@ -233,6 +260,17 @@
+         auto &ordered = lists[ply].ranked;
+         rank_into(b,actions,ply ? &history : nullptr,ordered);
+         if (!ply && out.iterations.size() >= 2 && b.pursuit.count) compare_escape(ordered);
++        // An upper bound equal to the leader is not proof of a tie.
++        // Search the previous best primary with a full window, then
++        // require an actual improvement. Do not drop duplicate grants.
++        if (!ply && out.iterations.size() >= 4 && !refuted(out.selected.moves[0])) {
++            const Action prior = out.selected.moves[0].action;
++            auto it = std::find_if(ordered.begin(),ordered.end(),[&](const Ranked &r) {
++                return r.action == prior;
++            });
++            if (it == ordered.end()) throw Stop::unsupported;
++            if (it != ordered.begin()) std::rotate(ordered.begin(),it,it+1);
++        }
+         for (const Ranked &r : ordered) {
+             poll();
+             if (!ply && (limits.work < 0 || out.counts.resolutions < limits.work))
+@@ -279,9 +317,66 @@
+         return best;
+     }
+ 
++    // Proofs use the checked resolver, including its stream and ID checks.
++    // Charge every attempt to the same hard work and time limits as search.
++    Step replay(const Board &b, Action action) {
++        Step step = apply(b,Command{action});
++        ++out.replay_work;
++        poll();
++        return step;
++    }
++
++    // A three-ply score is a reason to *try* a proof. Enumerate every
++    // defense again. For the published variation require that exact finish.
++    // Elsewhere any single legal, unconditional win suffices. The threat
++    // screen can miss a proof, but cannot establish one.
++    bool verify_replies(const Board &b, const Line &line) {
++        if (line.moves[1].promotion || line.moves[2].promotion) return false;
++        auto &defenses = lists[1].moves;
++        auto &finishes = lists[2].moves;
++        generate(b,defenses);
++        if (defenses.empty()) return false;
++        std::vector<WinningReply> proof;
++        proof.reserve(defenses.size());
++        bool principal = false;
++        for (Action reply : defenses) {
++            const Step step = replay(b,reply);
++            const auto &next = step.state;
++            if (step.status != Status::completed || next.choice.kind != Prompt::none) return false;
++            const bool pv = reply == line.moves[1].action;
++            if (next.result != Result::ongoing) {
++                // Walking onto a Wraith, for example, can end the game now.
++                if (pv || !won(next.result,root.actor)) return false;
++                proof.push_back({reply,{}});
++                continue;
++            }
++            if (next.actor != root.actor) return false;
++            const auto test = threatened(next);
++            if (!pv && !test.target) return false;
++            generate(next,finishes);
++            bool found = false;
++            for (Action action : finishes) {
++                if (pv ? !(action == line.moves[2].action) : !candidate(next,action,test)) continue;
++                const Step last = replay(next,action);
++                if (last.status != Status::completed || last.state.choice.kind != Prompt::none ||
++                    !won(last.state.result,root.actor)) continue;
++                proof.push_back({reply,action});
++                found = true;
++                break;
++            }
++            if (!found) return false;
++            principal |= pv;
++        }
++        if (!principal || proof.size() != defenses.size()) return false;
++        poll();
++        out.proof = std::move(proof);
++        out.verification = Verification::reply_win;
++        return true;
++    }
++
+     // Called only after all legal roots have been scored and the iteration
+     // has been published. Never use a policy answer to complete this proof.
+-    bool verify_retained(const Line &line, int depth) {
++    bool verify_line(const Line &line, int depth) {
+         const int extra = limits.witness && depth >= 3 ? 1 : 0;
+         if (depth < 2 || depth >= limits.depth || line.count < 2 || line.count > depth+extra ||
+             line.score != victory-line.count || refuted(line.moves[0])) return false;
+@@ -296,17 +391,127 @@
+         for (int i = 0; i < line.count; ++i) {
+             poll();
+             const auto &p = line.moves[i];
+-            if (b.result != Result::ongoing || b.actor != root.actor || b.choice.kind != Prompt::none ||
+-                p.promotion || !dupre::legal(b,p.action)) return false;
+-            const Step step = apply(b,Command{p.action});
+-            ++out.replay_work;
+-            poll();
++            if (b.result != Result::ongoing || b.choice.kind != Prompt::none) return false;
++            if (b.actor != root.actor)
++                return i == 1 && depth >= 3 && line.count == 3 && !limits.exact_roots && verify_replies(b,line);
++            if (p.promotion || !dupre::legal(b,p.action)) return false;
++            const Step step = replay(b,p.action);
+             if (step.status != Status::completed || step.state.choice.kind != Prompt::none) return false;
+             b = step.state;
+         }
+         if (!won(b.result,root.actor)) return false;
+         poll();
+         out.verification = Verification::retained_win;
++        return true;
++    }
++
++    // After ordinary search, try to certify the selected move against
++    // every defense, including an opponent's prompts during our turn.
++    // A successful proof gives an upper bound on the time to win.
++    struct Strategy {
++        Engine &engine;
++        const Line &line;
++        Total allowance;
++        std::vector<int> tokens{};
++        std::array<std::optional<Action>,max_depth> previous{};
++
++        static Command option(const Choice &c, int index) {
++            Command cmd{};
++            cmd.answer = c.kind;
++            if (c.kind == Prompt::promotion) cmd.selection = promotions[index];
++            else if (c.kind == Prompt::grant) cmd.selection = grant_options[index];
++            else cmd.target = c.targets[index];
++            return cmd;
++        }
++
++        bool covers(const Board &b, int ply, int commands) {
++            engine.poll();
++            const auto side = engine.root.actor;
++            const Choice &c = b.choice;
++            const bool primary = c.kind == Prompt::none;
++            if (primary && b.result != Result::ongoing) return won(b.result,side);
++            if ((primary && ply >= line.count) || commands >= 32) return false;
++            // A root grant is part of the submitted command. Certify the
++            // same option on the same target. A different grant may be
++            // winning while the one we actually intend to send is not.
++            if (!primary && c.owner == side) {
++                const auto &root = line.moves[0];
++                const auto *piece = b.find(c.recipient);
++                if (commands != 1 || ply != 1 || c.kind != Prompt::grant ||
++                        !root.grant || c.caller != root.action.id || !piece ||
++                        piece->at != root.action.to || engine.out.strategy_work >= allowance)
++                    return false;
++                auto it = std::find(grant_options.begin(),grant_options.end(),*root.grant);
++                if (it == grant_options.end()) return false;
++                const int index = int(it-grant_options.begin());
++                const Step next = engine.apply(b,option(c,index));
++                ++engine.out.strategy_work;
++                tokens.push_back(index+1);
++                if (covers(next.state,ply,commands+1)) return true;
++                tokens.pop_back();
++                return false;
++            }
++            const bool pick = primary && b.actor == side;
++            Actions actions;
++            if (primary) generate(b,actions);
++            const int count = primary ? int(actions.size()) :
++                c.kind == Prompt::grant ? int(grant_options.size()) :
++                c.kind == Prompt::promotion ? int(promotions.size()) : int(c.count);
++            if (!count) return false;
++            std::vector<Ranked> ordered;
++            if (pick) {
++                ordered = rank(b,actions);
++                auto prefer = [&](Action a) {
++                    const auto it = std::find_if(ordered.begin(),ordered.end(),
++                        [&](const Ranked &r) { return r.action == a; });
++                    if (it == ordered.end()) return false;
++                    std::rotate(ordered.begin(),it,it+1);
++                    return true;
++                };
++                if (!prefer(line.moves[ply].action) && ply == 0) return false;
++                if (previous[ply]) prefer(*previous[ply]);
++            }
++            const bool last = pick && ply+1 == line.count;
++            const auto screen = last ? threatened(b) : WinScreen{};
++            const auto mark = tokens.size();
++            tokens.push_back(-count);
++            for (int i = 0; i < (commands ? count : 1); ++i) {
++                const int n = pick ? ordered[i].index : i;
++                if (last && (!screen.target || !candidate(b,actions[n],screen))) continue;
++                if (engine.out.strategy_work >= allowance) break;
++                const Step next = engine.apply(b,primary ? Command{actions[n]} : option(c,n));
++                ++engine.out.strategy_work;
++                if (!commands && (line.moves[0].grant.has_value() !=
++                        (next.state.choice.kind == Prompt::grant && next.state.choice.owner == side))) break;
++                const bool ok = covers(next.state,ply+int(primary),commands+1);
++                if (pick && ok) {
++                    previous[ply] = actions[n];
++                    tokens[mark] = n+1;
++                    return true;
++                }
++                if (!pick && !ok) break;
++                if (!pick && i+1 == count) return true;
++            }
++            tokens.resize(mark);
++            return false;
++        }
++    };
++
++    bool verify_strategy(const Line &line, int depth) {
++        if (depth < 3 || depth >= limits.depth || limits.exact_roots || line.count < 3 ||
++            line.count > max_depth || line.count > depth+int(limits.witness) ||
++            line.score != victory-line.count || line.moves[0].promotion || refuted(line.moves[0])) return false;
++        const auto &table = out.tables.back();
++        if (std::none_of(table.begin(),table.end(),[&](const Row &r) {
++            return r.bound == Bound::exact && r.plan == line.moves[0] && r.score == line.score;
++        })) return false;
++        // A failed earlier attempt cannot inflate a new allowance.
++        const Total ordinary = out.counts.resolutions - out.strategy_work;
++        Strategy strategy{*this,line,std::clamp<Total>(ordinary/4,64,65536)};
++        if (!strategy.covers(root,0,0)) return false;
++        poll();
++        out.strategy = std::move(strategy.tokens);
++        out.verification = Verification::strategy_win;
+         return true;
+     }
+ 
+@@ -324,6 +529,60 @@
+         return false;
+     }
+ 
++    // Last resort when no iteration is available. These are ordering
++    // hints only. No extra resolution after a work or clock cutoff.
++    int reserve_priority(Action a, const OrderHints &hints, const Piece *ours, const Piece *theirs) const {
++        int value = priority(root,a,hints);
++        if (!ours || !theirs) return value;
++        const Piece &p = *root.at(a.from);
++        if (a.kind == Kind::ability && p.type == Type::quarterly && p.hp == 1 && root.turn % 4)
++            return -infinity+1; // the grant itself consumes the last HP
++        if (theirs->type != Type::minotaur || theirs->stunned) return value;
++        auto near = [&](Square at) {
++            return std::max(std::abs(row(at)-row(theirs->at)),std::abs(col(at)-col(theirs->at))) <= 1;
++        };
++        if (a.to == theirs->at) {
++            const int damage = a.kind == Kind::move ? p.power :
++                p.type == Type::minotaur ? 2 : p.type == Type::arakne ? 1 : 0;
++            if (damage >= theirs->hp) return value+20000;
++            // Any friendly piece can provoke retaliation onto our king.
++            if (damage && near(ours->at) && (ours->hp == 1 ||
++                (ours->type == Type::minotaur && !ours->stunned && ours->hp <= theirs->hp-damage)))
++                return -infinity+1;
++        }
++        // A one-HP king that simply waits next to the Minotaur also
++        // loses on the reply. Check open walking squares against normal
++        // attack geometry with the old origin vacated. No settlement.
++        if (ours->hp == 1 && p.id == ours->id && a.kind == Kind::move && !root.at(a.to) &&
++            near(ours->at) && !near(a.to) && value >= 0 && a.via == absent &&
++            std::abs(col(a.from)-col(a.to)) <= 1 && std::abs(row(a.from)-row(a.to)) <= 1) {
++            Board view = root;
++            view.cells[a.from] = 0;
++            bool clear = true;
++            for (int i = 0; i < root.count; ++i) {
++                const auto &enemy = root.pieces[i];
++                if (enemy.side != ours->side && attacks(view,enemy,a.to)) { clear = false; break; }
++            }
++            if (clear) value += 15000;
++        }
++        // Prefer walking clear of a rival about to be hit by an
++        // incoming mortar. A non-lethal strike leaves the king in place.
++        if (root.mortar_count && p.id == ours->id && a.kind == Kind::move && !root.at(a.to)
++            && near(ours->at) && !near(a.to) && value >= 0) {
++            const auto entry = root.turn + (root.actor == Side::black);
++            for (int i = 0; i < root.mortar_count; ++i) {
++                const auto &m = root.mortars[i];
++                auto covers = [&](Square at) {
++                    const int dr = row(at)-row(m.anchor), dc = col(at)-col(m.anchor);
++                    return dr >= 0 && dr < 2 && dc >= 0 && dc < 2;
++                };
++                if (m.owner == theirs->side && m.landing <= entry &&
++                    covers(theirs->at) && !covers(a.to)) return value+5000;
++            }
++        }
++        return value;
++    }
++
+     void fallback() {
+         out.status = Selection::fallback;
+         const Row *best = nullptr;
+@@ -338,11 +597,20 @@
+             return;
+         }
+         const auto hints = order_hints(root);
++        const Piece *ours = nullptr, *theirs = nullptr;
++        for (int i = 0; i < root.count; ++i) {
++            const auto &p = root.pieces[i];
++            if (king(p.type)) (p.side == root.actor ? ours : theirs) = &p;
++        }
+         int high = -infinity;
+         Plan plan{legal.front(),{}};
+         for (Action a : legal) {
+             if (refuted({a,{}}) || refuted({a,Type::queen})) continue;
+-            const int v = priority(root,a,hints);
++            // The fallback has no searched option. Do not implicitly
++            // reissue a losing grant through the default response.
++            if (a.kind == Kind::ability && std::any_of(out.vetoes.begin(),out.vetoes.end(),
++                    [&](const Veto &v) { return v.root.grant && v.root.action == a; })) continue;
++            const int v = reserve_priority(a,hints,ours,theirs);
+             if (v > high) {
+                 high = v;
+                 plan = {a,{}};
+@@ -419,7 +687,8 @@
+             out.selected = line;
+             out.scored = true;
+             if (depth == 1 && limits.depth > 1 && verify(line)) break;
+-            if (limits.retained_wins && verify_retained(line,depth)) break;
++            if (limits.retained_wins && verify_line(line,depth)) break;
++            if (limits.retained_wins && verify_strategy(line,depth)) break;
+             if (enough(depth)) break;
+         }
+     }
+--- a/search.hpp
++++ b/search.hpp
+@@ -24,7 +24,10 @@
+ struct Plan {
+     Action action{};
+     std::optional<Type> promotion;
+-    bool operator==(const Plan &p) const { return action == p.action && promotion == p.promotion; }
++    std::optional<Type> grant{};
++    bool operator==(const Plan &p) const {
++        return action == p.action && promotion == p.promotion && grant == p.grant;
++    }
+ };
+ 
+ // The extra entry can only be a resolved terminal witness.
+@@ -48,7 +51,9 @@
+ struct Extension { Total tested{}, lists{}, resolutions{}, wins{}, nonwins{}, pending{}, skipped{}; };
+ enum class Stop { none, work, clock, cancelled, unsupported };
+ enum class Selection { completed, last, fallback, refuted, partial };
+-enum class Verification { none, won, rejected, retained_win };
++enum class Verification { none, won, rejected, retained_win, reply_win, strategy_win };
++// An empty finish means the opponent lost on the defense itself.
++struct WinningReply { Action defense; std::optional<Action> finish; };
+ 
+ struct ReplyCounts {
+     Total probes{}, matches{}, early_cuts{}, generated{}, ranked{};
+@@ -68,8 +73,12 @@
+     Counts counts;
+     Extension extension;
+     Total replay_work{};
++    std::vector<WinningReply> proof;
++    Total strategy_work{};
++    std::vector<int> strategy;
+     Total estimate{}; // nonzero only when we stop between full iterations
+     Total prompts{}, choices{}, pruned{}, policy_choices{};
++    Total grant_prompts{}, grant_answers{}, grant_pruned{}, grant_skips{};
+     Total assumed[2][5]{}; // owner, then Prompt minus one
+     std::vector<Iteration> iterations;
+     std::vector<std::vector<Row>> tables;
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -35,6 +35,11 @@
+             for (int i = 0; i < 4; ++i)
+                 if (promotions[i] == p.promotion) cJSON_AddStringToObject(a,"promotion",names[i]);
+         }
++        if (p.grant) {
++            const char *names[] = {"pawn","knight","bishop","rook"};
++            for (int i = 0; i < 4; ++i)
++                if (grant_options[i] == p.grant) cJSON_AddStringToObject(a,"grant",names[i]);
++        }
+         return a;
+     }
+     Node line(const Line &l) const {
+@@ -60,8 +65,25 @@
+         Document result(counts(r.counts),cJSON_Delete);
+         auto dst = result.get();
+         const char *statuses[] = {"completed","last_completed","unverified_fallback","all_refuted","partial_comparison"};
+-        const char *verification[] = {"none","won","rejected","retained_win"};
++        const char *verification[] = {"none","won","rejected","retained_win","reply_win","strategy_win"};
++        if (r.strategy_work) cJSON_AddNumberToObject(dst,"strategy_work",r.strategy_work);
++        if (!r.strategy.empty()) {
++            cJSON_AddNumberToObject(dst,"strategy_size",r.strategy.size());
++            if (tables) {
++                auto tokens = cJSON_AddArrayToObject(dst,"strategy");
++                for (int v : r.strategy) add(tokens,number(v));
++            }
++        }
+         if (r.replay_work) cJSON_AddNumberToObject(dst,"replay_work",r.replay_work);
++        if (!r.proof.empty()) {
++            cJSON_AddNumberToObject(dst,"verified_replies",r.proof.size());
++            if (tables) {
++                auto proof = cJSON_AddArrayToObject(dst,"proof");
++                for (const auto &w : r.proof)
++                    add(proof,record({{"reply",move(s,w.defense)},
++                                      {"finish",w.finish ? move(s,*w.finish) : cJSON_CreateNull()}}));
++            }
++        }
+         cJSON_AddStringToObject(dst,"status",statuses[int(r.status)]);
+         cJSON_AddStringToObject(dst,"stop",r.stop == Stop::work ? "work" :
+             r.stop == Stop::clock ? "clock" : r.estimate ? "target" : "");
+@@ -135,6 +157,10 @@
+         cJSON_AddNumberToObject(dst,"policy_choices",r.policy_choices);
+         cJSON_AddItemToObject(dst,"promotion_work",record({{"prompts",number(r.prompts)},
+             {"choices",number(r.choices)},{"pruned",number(r.pruned)}}));
++        if (r.grant_skips) cJSON_AddNumberToObject(dst,"grant_skips",r.grant_skips);
++        if (r.grant_prompts)
++            cJSON_AddItemToObject(dst,"grant_work",record({{"prompts",number(r.grant_prompts)},
++                {"choices",number(r.grant_answers)},{"pruned",number(r.grant_pruned)}}));
+         const auto &e = r.extension;
+         cJSON_AddNumberToObject(dst,"skipped",e.skipped);
+         cJSON_AddItemToObject(dst,"extension",record({{"tested",number(e.tested)},{"lists",number(e.lists)},

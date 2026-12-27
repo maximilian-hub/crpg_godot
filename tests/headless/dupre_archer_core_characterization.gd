@@ -109,6 +109,7 @@ func _test_pending_draw_threat() -> void:
 	_expect(layer.collect_ability_threats(model, archer, escaped, 1).is_empty(), "a tracked target escaping range removes the pending Draw threat")
 	var captured_archer := occupancy.duplicate(); captured_archer.erase(archer.coordinate)
 	_expect(layer.collect_ability_threats(model, archer, captured_archer, 1).is_empty(), "capturing the Archer removes its pending Draw threat")
+	suppressor.free()
 	model.free()
 	await get_tree().process_frame
 
@@ -336,10 +337,7 @@ func _think(position: ChessPosition, backend: int) -> Dictionary:
 
 func _empty_model() -> ChessBoardModel:
 	var model := ChessBoardModel.new(); model.startup_mode = ChessBoardModel.StartupMode.EMPTY; model.diagnostic_logging_enabled = false; add_child(model); model.initialize_battle()
-	for row in model.board:
-		for piece in row:
-			if piece != null: model.unregister_piece(piece)
-	model.board.clear()
+	model.dispose_owned_state()
 	for _row in range(8): model.board.append([null, null, null, null, null, null, null, null])
 	model.last_move = {}; model.current_turn = "white"; model.battle_over = false; model.defeated_king_colors.clear()
 	return model

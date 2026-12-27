@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3i.5b.2",
+  "question": "When both sides have short-term memory, does the game actually depart from repeating lines and how often does either player convert?",
+  "controls": "Replay the entire 24-game arrangement from 3d.3i.5a.2 with both sides using the visit ordering. Keep the existing Openings advice allocation, initial board, seed, response policies, clock, Balanced target and 120-primary cap. Do not seed prior visits. Retain both controllers and their own histories until that game ends.",
+  "observation": "Reconstruct every previous visit from previous submitted moves on the exact same public board. Preserve Quarterly cost phase. Exclude autonomous actions and advised roots. Record the first affected action, first different played command, score, proof, actual reply safety and whether outcomes change. Investigate any early divergence before the first visit. Independently verify every settled board and primary choice, every recovered search and issued hint, strategies, forecast replay and opening request. Check every immediate opposing answer. Record interruptions explicitly.",
+  "success": "Compare the total games and turns caught in strict cycles, the number still caught at the cap, looser placement patterns, finished games, material and king damage, missed victories, direct defeats, actual decisions with and without suggestions, calls through commitment and emergency moves. Do not infer relative rating from a two-sided intervention or count an unfinished game as a draw."
+}

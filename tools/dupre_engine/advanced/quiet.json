@@ -1,0 +1,10 @@
+{
+  "phase": "3d.3n.5a",
+  "question": "Can either preview win the same mirror from a developed position when neither gets opening advice?",
+  "setup": "Use exactly the quiet series from the regular comparison. Keep its eight 16-ply sequences, fresh histories, controllers, seeds, age of the game, assignment order and rules. Give each build both colors at Maximum. Replace only the regular player with Openings. Each game starts in a fresh process with both books off. The 120 primary decisions start after setup. Leave the ordinary opening and Classic-seed tests separate.",
+  "first_seed": 71504,
+  "limit": 120,
+  "controls": "Verify both controllers and clocks, game replay, legal prompts and private ownership. Match the settled positions of the original quiet preflight, independent of what happens in the new matches. Recheck every committed search at the reported stopping point including fallback and policy changes. Evaluate all terminal results under the game rules. Audit immediate threats and the last four decisions as in the normal duel tests.",
+  "measures": "Publish each game by color and king. Count distinct lines up to 16 played decisions after setup, exact repetitions at the cap, unfinished games, draws and victories separately. Report emergencies and waits per player. Identify the first decision at which the two games in each pair diverge. Count a mirrored pair of identical games as one trajectory as well as reporting both results. Record adverse cases and keep any new rule change out of this study.",
+  "limits": "Small, selected starts, one run per color. No adjudication by material or forecast, no pooling with book games, no human rating inference. This additional test is separate from the package qualification."
+}

@@ -1,0 +1,14 @@
+{
+  "phase": "3d.3n.5b",
+  "question": "Where could the losing side have prevented the observed finish, and does a fresh desktop search find a way to hold that long?",
+  "scope": "Supplemental. The 16 decisive preview games were already lost with four moves left. Advanced provisionally won 25 of 32 regular games when this test was designed. Include all decisive games from the four series. Keep unfinished games out of this question without changing their scores. The same decisions can occur in several games.",
+  "series": ["games", "mirrors", "regular", "quiet"],
+  "depth": 8,
+  "limit": 2000000,
+  "find": "Work backward from each actual finish. Reuse the verified last four actions. At each earlier board, give the eventual winner the remaining number of actions through the real finish, with the entire decision tree including prompts on their owners. Stop at the first proven survival or inconclusive question, after eight primaries at most. Never cross a gap in the proof. Retain the opportunity horizon, one verified alternative if available, each workload, and all exclusions.",
+  "cases": "The previous board must allow survival and the actual choice must lead to a verified forced loss by the original deadline. Test only those where the defeated side is the primary actor. Separate reversals on a winning actor's move. Deduplicate exact questions. Allow every move that survives. The deadline is specific to this game. Holding for this long can still lead to a loss.",
+  "challenge": "Use actual preview controllers from fresh histories, advice off, both paces, same seed, seven seconds, three rounds, rotating order. Supply only the game position with the normal public view to the player. Do not reveal the answer or the opponent's forecast. Track the move, every answer, timing, completed search, partial decisions and actual settled state. Compare against the original finish using the same independent verification. A fresh attempt can change both history and available work.",
+  "rounds": 3,
+  "seed": 72839,
+  "grade": "Prove survival from the settled board through the original finish by searching all further legal choices. Credit no late, fallback, emergency or open answers. Score separately any survival conditional on the opposing player's response during the submitted move. Report cases passing on two or three of three timely unconditional successes. Keep any immediate danger and missed direct win. A better outcome against the limit does not imply a win, a drawn game or a higher human rating."
+}

@@ -1,0 +1,6 @@
+{
+  "phase":"3d.3g.3c",
+  "finding":"In both later positions a king can walk directly onto a Wraith. Godot already ends the game in the attacker's favor on that reply.",
+  "decision":"For an alternative defense, allow the game to end on that defense only when fully resolved as a victory for the original player. Record a null finish. Continue to require an actual three-action win on the variation the player will publish. Reject a draw, a win by the defender, a pending decision, an unexpected actor or any instruction to play on after the game ends.",
+  "test":"Verify both cases independently. Require identical completed iterations up through the win and distinguish the shorter win from a defense with a genuine winning reply."
+}

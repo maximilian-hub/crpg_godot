@@ -1,0 +1,95 @@
+--- a/search.hpp
++++ b/search.hpp
+@@ -15,6 +15,7 @@
+     bool retained_wins = false;
+     bool exact_roots = false; // CLI diagnostic only
+     int depth = 3, work = -1;
++    int target = 0; // optional soft resolution goal, zero for maximum search
+     Clock::time_point deadline = Clock::time_point::max();
+     const std::atomic<bool> *cancel = nullptr;
+     std::atomic<bool> *searched = nullptr;
+@@ -62,6 +63,7 @@
+     Counts counts;
+     Extension extension;
+     Total replay_work{};
++    Total estimate{}; // nonzero only when we stop between full iterations
+     Total prompts{}, choices{}, pruned{}, policy_choices{};
+     Total assumed[2][5]{}; // owner, then Prompt minus one
+     std::vector<Iteration> iterations;
+--- a/search.cpp
++++ b/search.cpp
+@@ -360,11 +360,35 @@
+         out.scored = false;
+     }
+ 
++    // Adjacent levels often alternate between many and few cutoffs.
++    // Use the growth into the last level of matching parity. This is
++    // a work estimate only, never permission to exceed a hard limit.
++    bool enough(int depth) {
++        if (!limits.target || depth < 5 || depth >= limits.depth) return false;
++        const auto used = out.counts.resolutions;
++        if (used >= limits.target) {
++            out.estimate = used;
++            return true;
++        }
++        // used < target <= 1e9. All three cumulative counters are
++        // positive and nondecreasing, so this fits in signed 64 bits.
++        const auto before = out.iterations[depth-2].counts.resolutions;
++        const auto previous = out.iterations[depth-3].counts.resolutions;
++        const auto next = (used*before + previous-1)/previous;
++        if (next <= limits.target) return false;
++        // Preserve integer precision over the JSON transport even
++        // if a synthetic tree implies a wildly excessive estimate.
++        out.estimate = std::min<Total>(next,9007199254740991LL);
++        return true;
++    }
++
+     void run() {
+         const auto begin = Clock::now();
+         // A deadline or zero work can otherwise return an unsearched fallback.
+         if (root.pursuit.present() && !limits.offline_wraith) throw Stop::unsupported;
+         if (limits.depth < 1 || limits.depth > max_depth || limits.work < -1) throw Stop::unsupported;
++        if (limits.target < 0 || limits.target > 1000000000 ||
++            (limits.target && limits.exact_roots)) throw Stop::unsupported;
+         generate(root,legal);
+         if (legal.empty()) throw Stop::unsupported;
+         for (int depth = 1; depth <= limits.depth; ++depth) {
+@@ -381,6 +405,7 @@
+             out.scored = true;
+             if (depth == 1 && limits.depth > 1 && verify(line)) break;
+             if (limits.retained_wins && verify_retained(line,depth)) break;
++            if (enough(depth)) break;
+         }
+     }
+ };
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -63,7 +63,9 @@
+         const char *verification[] = {"none","won","rejected","retained_win"};
+         if (r.replay_work) cJSON_AddNumberToObject(dst,"replay_work",r.replay_work);
+         cJSON_AddStringToObject(dst,"status",statuses[int(r.status)]);
+-        cJSON_AddStringToObject(dst,"stop",r.stop == Stop::work ? "work" : r.stop == Stop::clock ? "clock" : "");
++        cJSON_AddStringToObject(dst,"stop",r.stop == Stop::work ? "work" :
++            r.stop == Stop::clock ? "clock" : r.estimate ? "target" : "");
++        if (r.estimate) cJSON_AddNumberToObject(dst,"estimated_work",r.estimate);
+         cJSON_AddStringToObject(dst,"verification",verification[int(r.verification)]);
+         const int depth = r.iterations.size();
+         cJSON_AddNumberToObject(dst,"depth",depth);
+@@ -145,7 +147,8 @@
+     const auto input = parse(bytes);
+     const auto v = input.get();
+     const auto exact = cJSON_GetObjectItemCaseSensitive(v,"exact");
+-    if (!cJSON_IsObject(v) || cJSON_GetArraySize(v) != (exact ? 6 : 5) ||
++    const auto target = cJSON_GetObjectItemCaseSensitive(v,"target");
++    if (!cJSON_IsObject(v) || cJSON_GetArraySize(v) != 5 + (exact!=nullptr) + (target!=nullptr) ||
+         (exact && (!tables || !cJSON_IsBool(exact))) || !cJSON_IsBool(field(v,"witness")))
+         throw std::invalid_argument("request");
+     Limits limits;
+@@ -157,6 +160,7 @@
+     limits.witness = cJSON_IsTrue(field(v,"witness"));
+     limits.exact_roots = exact && cJSON_IsTrue(exact);
+     limits.work = limit(v,"work",-1,1000000000);
++    if (target) limits.target = limit(v,"target",0,1000000000);
+     const int ms = limit(v,"ms",-1,3600000);
+     if (ms >= 0) limits.deadline = start + std::chrono::milliseconds(ms);
+     auto s = decode(field(v,"position"),false);

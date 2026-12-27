@@ -1,0 +1,87 @@
+#pragma once
+// Two consecutive CLI requests only. No worker, persisted file or cross-game lookup.
+#include "search.hpp"
+#include "search_json.hpp"
+#include <algorithm>
+
+namespace dupre::repeat_test {
+constexpr bool keep_history = <history>;
+struct Entry {
+    std::string key;
+    std::uint32_t turn;
+    Search result;
+    std::vector<CutHistory> pattern;
+    Action submitted{};
+};
+inline thread_local std::optional<Entry> previous;
+inline thread_local std::string current;
+inline thread_local Total credit{}, bytes{};
+
+inline bool late_classic(const Board &b, const Limits &l) {
+    if (l.opening || !l.witness || l.exact_roots || !l.retained_wins ||
+            b.turn <= 8 || b.turn > 1000000 || b.count < 4 || b.pursuit.present() ||
+            b.pursuit.count || b.mortar_count || b.stored[0].piece.id || b.stored[1].piece.id) return false;
+    int kings[2]{};
+    for (int i=0;i<b.count;++i) {
+        const Piece &p = b.pieces[i];
+        if (p.type==Type::bone || p.type>Type::classic || p.grant_count) return false;
+        if (p.type==Type::classic) ++kings[int(p.side)];
+    }
+    return kings[0]==1 && kings[1]==1;
+}
+
+inline void prepare(const cJSON *position, const Board &b, const Limits &l) {
+    current.clear();
+    bytes = credit = 0;
+    if (!late_classic(b,l)) { previous.reset(); return; }
+    wire::Document clean(cJSON_Duplicate(position,true),cJSON_Delete);
+    if (!clean) throw std::bad_alloc();
+    cJSON_DeleteItemFromObjectCaseSensitive(clean.get(),"random_states");
+    cJSON_DeleteItemFromObjectCaseSensitive(clean.get(),"global_turn_number");
+    current = wire::print(clean)+"/"+std::to_string(l.depth)+"/"+std::to_string(l.target)+
+              "/"+std::to_string(l.pace_from);
+    if (!previous || !l.visits || previous->key!=current || b.turn<=previous->turn ||
+            b.turn-previous->turn>12 || l.work==0 ||
+            !(previous->submitted==l.tried[l.visits-1])) previous.reset();
+}
+
+template<class T> inline Total memory(const std::vector<T> &v) {
+    return Total(v.capacity())*sizeof(T);
+}
+
+inline void save(const Board &b, const Search &s, const CutHistory &order) {
+    if (current.empty() || s.verification!=Verification::none || s.iterations.size()<7 ||
+            s.counts.resolutions>1000000000 || s.book || !s.scored || !s.selected.count) return;
+    previous.emplace(Entry{current,b.turn,s,{},{}});
+    if (keep_history) previous->pattern.push_back(order);
+    // Retained field sizes and backing arrays. Allocator overhead and
+    // transient workspace do not count towards this storage estimate.
+    const auto &r = previous->result;
+    bytes = sizeof(Entry)+previous->key.capacity()+1+memory(previous->pattern)+memory(r.proof)+
+        memory(r.force)+memory(r.delay)+memory(r.strategy)+memory(r.iterations)+memory(r.tables)+
+        memory(r.started)+memory(r.vetoes)+memory(r.solution);
+    for (const auto &rows : r.tables) bytes += memory(rows);
+}
+
+inline void finish(const Search &r) {
+    std::string().swap(current);
+    if (!previous) return;
+    if (r.stop!=Stop::none || r.status!=Selection::completed || !r.selected.count) {
+        previous.reset();
+        bytes = 0;
+        return;
+    }
+    // The second visit must include this exact route as the last submission.
+    previous->submitted = r.selected.moves[0].action;
+}
+
+inline void restore(Search &s, CutHistory &order, Limits &l) {
+    if (keep_history) order = previous->pattern.at(0);
+    s = std::move(previous->result);
+    previous.reset();
+    credit = s.counts.resolutions;
+    // The old iteration counters remain visible as historical work.
+    // A hard limit applies only to resolutions made after restoring.
+    if (l.work >= 0) l.work += int(credit);
+}
+} // namespace dupre::repeat_test

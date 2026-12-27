@@ -1,0 +1,655 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -19,12 +19,12 @@
+ constexpr int col(Square s) { return s % 8; }
+ 
+ enum class Side : Byte { white, black };
+-enum class Type : Byte { pawn, bone, knight, bishop, rook, queen, classic, cannon, necromancer, arakne, quarterly, slime, slime_pawn, wraith };
++enum class Type : Byte { pawn, bone, knight, bishop, rook, queen, classic, cannon, necromancer, arakne, quarterly, slime, slime_pawn, wraith, minotaur };
+ enum class Kind : Byte { move, ability };
+ enum class Result : Byte { ongoing, white, black, draw };
+ enum class Prompt : Byte { none, promotion, raise_dead, grant, split, release };
+ constexpr bool king(Type t) {
+-    return t == Type::classic || t == Type::cannon || t == Type::necromancer || t == Type::arakne || t == Type::quarterly || t == Type::slime || t == Type::wraith;
++    return t == Type::classic || t == Type::cannon || t == Type::necromancer || t == Type::arakne || t == Type::quarterly || t == Type::slime || t == Type::wraith || t == Type::minotaur;
+ }
+ constexpr std::array<Type, 4> promotions{Type::queen, Type::rook, Type::bishop, Type::knight};
+ 
+@@ -110,7 +110,7 @@
+ };
+ 
+ // Queue only the cause. Available squares can change at every answer.
+-enum class Priority : Byte { own_raise = 0, opposing_raise = 1, split = 90 };
++enum class Priority : Byte { own_raise = 0, opposing_raise = 1, split = 90, rage = 100 };
+ struct Reaction {
+     std::uint32_t sequence{};
+     Id caller{};
+@@ -119,11 +119,23 @@
+     bool precedes(const Reaction &other) const {
+         return priority == other.priority ? sequence < other.sequence : priority > other.priority;
+     }
+-    Prompt kind() const { return priority == Priority::split ? Prompt::split : Prompt::raise_dead; }
+-};
+-
+-// Resume after the primary action, end-of-turn pursuits or turn-entry impacts.
+-enum class Phase : Byte { primary, pursuit, entry };
++    const char *name() const {
++        return priority == Priority::rage ? "retaliating_rage" :
++               priority == Priority::split ? "split" : "raise_dead";
++    }
++    Prompt kind() const {
++        if (priority == Priority::rage) return Prompt::none;
++        return priority == Priority::split ? Prompt::split : Prompt::raise_dead;
++    }
++};
++
++// Passing starts a fresh action context. A prompt inside the pass loop
++// finishes the old action before the passing side takes over. A prompt
++// that interrupts normal completion must instead resume that completion.
++enum class Phase : Byte { primary, pursuit, entry, pass_pursuit, pass_entry };
++
++constexpr bool switched_turn(Phase p) { return p == Phase::entry || p == Phase::pass_entry; }
++constexpr bool interrupted_completion(Phase p) { return p == Phase::entry || p == Phase::pursuit; }
+ 
+ struct Choice {
+     Prompt kind{};
+@@ -132,7 +144,7 @@
+     std::uint32_t sequence{};
+     Phase phase{};
+     bool promoted{};
+-    bool switched() const { return phase == Phase::entry; }
++    bool switched() const { return switched_turn(phase); }
+     Square event = absent;
+     Byte remaining = 1;
+     Square previous = absent;
+@@ -192,6 +204,28 @@
+ 
+ static_assert(std::is_trivially_copyable_v<Board> && std::is_trivially_copyable_v<Action>);
+ using Actions = std::vector<Action>;
++
++// Scan a cardinal lane from the Minotaur. The first blocker can
++// be an ally. An unobstructed lane ends at the edge of the board.
++inline Square charge_target(const Board &b, Square from, int dr, int dc) {
++    int r = row(from)+dr, c = col(from)+dc, empty = 0;
++    while (inside(r,c) && !b.at(square(r,c))) {
++        ++empty;
++        r += dr;
++        c += dc;
++    }
++    if (empty < 2) return absent;
++    return inside(r,c) ? square(r,c) : square(r-dr,c-dc);
++}
++
++// The lane must already be legal. Against a durable piece stop one
++// square short even when this particular attack would kill it.
++inline Square charge_landing(const Board &b, Action a) {
++    const Piece *target = b.at(a.to);
++    if (!target || target->max_hp <= 1) return a.to;
++    auto toward = [](int x,int y) { return x+(x<y)-(x>y); };
++    return square(toward(row(a.to),row(a.from)),toward(col(a.to),col(a.from)));
++}
+ void generate(const Board &board, Actions &out);
+ bool en_passant(const Board &b, const Piece &p, Square to);
+ bool has_action(const Board &board);
+--- a/codec.cpp
++++ b/codec.cpp
+@@ -10,7 +10,7 @@
+ namespace {
+ constexpr const char *types[] = {"pawn", "bone_pawn", "knight", "bishop", "rook", "queen",
+                                  "classic_king", "cannon_king", "necromancer_king", "arakne_king", "quarterly_initiative_king",
+-                                 "slime_king", "slime_pawn", "wraith_king"};
++                                 "slime_king", "slime_pawn", "wraith_king", "minotaur_king"};
+ constexpr const char *streams[] = {"archer_volley", "lunacy", "wraith_curse_mark"};
+ constexpr const char *results[] = {"", "white", "black", "draw"};
+ 
+@@ -656,7 +656,7 @@
+         if (ch.primary) cJSON_AddItemToObject(context, "primary_piece_id", str(s.names.at(ch.primary)));
+         if (!ch.promoted) cJSON_AddBoolToObject(context, "wraith_bonus_used", false);
+         if (ch.phase != Phase::primary) {
+-            if (!s.board.passes) cJSON_AddBoolToObject(context, "completion_interrupted", true);
++            if (interrupted_completion(ch.phase)) cJSON_AddBoolToObject(context, "completion_interrupted", true);
+             if (ch.switched()) cJSON_AddBoolToObject(context, "turn_switched", true);
+             cJSON_AddBoolToObject(context, "wraith_phase_resolved", true);
+         }
+@@ -743,7 +743,7 @@
+         const auto &r = b.queue[i];
+         auto q = array();
+         append(q, str(s.names.at(r.caller)));
+-        append(q, str(r.kind() == Prompt::split ? "split" : "raise_dead"));
++        append(q, str(r.name()));
+         append(q, num(static_cast<int>(r.priority)));
+         append(q, num(r.sequence));
+         append(q, coordinate(r.event));
+@@ -781,6 +781,7 @@
+ namespace {
+ struct FieldWriter {
+     const Snapshot &s;
++    Node operator()(std::nullptr_t) const { return cJSON_CreateNull(); }
+     Node operator()(int v) const { return num(v); }
+     Node operator()(std::uint32_t v) const { return cJSON_CreateNumber(v); }
+     Node operator()(bool v) const { return flag(v); }
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -121,6 +121,11 @@
+     const Piece *target = b.at(a.to);
+     // Summoning does not attack the target on this action.
+     if (a.kind == Kind::ability && p.type == Type::wraith) return 0;
++    if (a.kind == Kind::ability && p.type == Type::minotaur) {
++        if (!target || target->side == p.side) return 0;
++        if (!king(target->type)) return 2;
++        return target->hp <= 2 ? 4 : 3;
++    }
+     const bool summon = a.kind == Kind::ability && p.type == Type::necromancer;
+     if (a.kind == Kind::ability && p.type == Type::quarterly) {
+         const int bonus = b.turn % 4 == 0 ? 48 : -24;
+@@ -178,6 +183,11 @@
+         return 500;
+     }
+     const Piece *target = b.at(a.to);
++    if (a.kind == Kind::ability && b.at(a.from)->type == Type::minotaur) {
++        // Avoid self-stunning and friendly fire in a zero-work fallback.
++        if (!target || target->side == a.side) return -1;
++        if (king(target->type) && target->hp <= 2) return 10000;
++    }
+     if (target && target->side != a.side)
+         return king(target->type) ? 10000 : 1000 + material(target->type);
+     return a.kind == Kind::ability ? 500 : 0;
+@@ -239,7 +249,7 @@
+         const auto next = b.turn + (defending && w.owner == Side::white);
+         const auto turns = (w.due > next ? w.due - next : 0) + defending;
+         // Skip routes whose range cannot be estimated with ordinary steps.
+-        if (turns > 3 || (turns && (k->type == Type::arakne || k->grant_count ||
++        if (turns > 3 || (turns && (k->type == Type::arakne || k->type == Type::minotaur || k->grant_count ||
+             (!k->moved && k->at == square(k->side == Side::white ? 7 : 0,4))))) continue;
+         auto possible = std::uint64_t{1} << k->at;
+         for (unsigned j = 0; j < turns; ++j) possible = neighbors(possible);
+@@ -323,12 +333,37 @@
+ }
+ } // namespace
+ 
++static bool charge_hits(const Board &b, const Piece &p, const Piece &k) {
++    if (p.stunned || (!b.cooldowns_disabled && (p.cooldown || p.reset_pending))) return false;
++    const int dr = row(k.at)-row(p.at), dc = col(k.at)-col(p.at);
++    return (!dr || !dc) && std::abs(dr)+std::abs(dc) >= 3 &&
++           charge_target(b,p.at,(dr>0)-(dr<0),(dc>0)-(dc<0)) == k.at;
++}
++
+ WinScreen threatened(const Board &b) {
+     if (b.choice.kind != Prompt::none || b.result != Result::ongoing) return {};
+     for (int i = 0; i < b.count; ++i) {
+         const Piece &k = b.pieces[i];
+         if (k.side == b.actor || !king(k.type)) continue;
+-        const auto test = b.pursuit.present() ? hazards(b,k) : WinScreen{&k};
++        const Piece *bull = nullptr;
++        // A surviving Minotaur can deal repeated collateral damage
++        // without moving again. Check for this before any direct hit.
++        if (k.type == Type::minotaur || b.mortar_count || b.pursuit.count) {
++            for (int j = 0; j < b.count; ++j) {
++                const auto &p = b.pieces[j];
++                if (p.type == Type::minotaur && p.side == b.actor) { bull = &p; break; }
++            }
++        }
++        auto test = b.pursuit.present() || ((bull || k.type == Type::minotaur) && b.mortar_count)
++                    ? hazards(b,k) : WinScreen{&k};
++        // Without external damage only a direct attack on another
++        // Minotaur can start an exchange. Our king must be next to
++        // the other king already or able to Charge into contact.
++        if (bull && bull->hp > 1 && (b.mortar_count || b.pursuit.count ||
++            (!k.stunned && (attacks(b,*bull,k.at) || charge_hits(b,*bull,k))))) {
++            test.rage = bull;
++            return test;
++        }
+         const int bonus = test.blasts + (test.shot != nullptr);
+         if (bonus >= k.hp) return test;
+         for (int j = 0; j < b.count; ++j) {
+@@ -336,11 +371,12 @@
+             if (p.side != b.actor) continue;
+             // A newly launched mortar could land during an extended
+             // pass sequence on an authored Cannon versus Wraith board.
+-            if (p.type == Type::cannon && b.pursuit.present() && may_pass(b,k)) {
++            if (p.type == Type::cannon && (b.pursuit.present() || k.type == Type::minotaur) && may_pass(b,k)) {
+                 auto extended = test;
+                 extended.passes = true;
+                 return extended;
+             }
++            if (p.type == Type::minotaur && k.hp <= bonus+2 && charge_hits(b,p,k)) return test;
+             // Preserve the ordinary Spike Burst screen. It intentionally
+             // overestimates damage. The resolver establishes every win.
+             const bool spike = p.type == Type::arakne && k.hp <= bonus+2 &&
+@@ -356,10 +392,21 @@
+     if (test.passes) return true;
+     const Piece &k = *test.target;
+     const Piece &p = *b.at(a.from);
++    if (test.rage) {
++        if (!b.mortar_count && !b.pursuit.count) return a.to == k.at;
++        // A nonlethal ordinary strike stays put. Conservatively keep
++        // both possible squares. Only settlement can prove a win.
++        auto adjacent = [&](Square at) {
++            return std::max(std::abs(row(at)-row(k.at)),std::abs(col(at)-col(k.at))) <= 1;
++        };
++        if (adjacent(test.rage->at)) return true;
++        if (p.id == test.rage->id &&
++            adjacent(a.kind == Kind::ability ? charge_landing(b,a) : a.to)) return true;
++    }
+     int damage = test.blasts;
+     if (a.to == k.at) {
+         if (a.kind == Kind::move) damage += p.power;
+-        else if (p.type == Type::arakne) damage += 2;
++        else if (p.type == Type::arakne || p.type == Type::minotaur) damage += 2;
+     }
+     if (damage >= k.hp) return true;
+     if (!test.shot || damage+1 < k.hp) return false;
+@@ -395,10 +442,21 @@
+     constexpr int band = 60000;
+     const auto *danger = hints.contact;
+     const auto *victim = b.at(a.to);
++    if (victim && victim->type == Type::minotaur && !victim->stunned && victim->side != a.side) {
++        const Piece &mover = *b.at(a.from);
++        if (mover.type == Type::minotaur) {
++            // Both kings will be adjacent. The king that took the
++            // initial damage retaliates first. Ordering only.
++            const int damage = a.kind == Kind::ability ? 2 : mover.power;
++            if (damage && mover.hp <= victim->hp-damage) return -band;
++        }
++    }
+     if (danger && a.id == danger->target) {
+         const Piece &mover = *b.at(a.from);
+         // A nonlethal strike stays put. Capturing the source first
+         // removes the projectile. Skitter can return to its origin.
++        if (a.kind == Kind::ability && mover.type == Type::minotaur &&
++            charge_landing(b,a) == danger->at && !(victim && king(victim->type) && victim->hp <= 2)) return -band;
+         const bool lands = a.kind == Kind::move ?
+             (!victim || a.via != absent || (!king(victim->type) && victim->hp <= mover.power)) :
+             (mover.type == Type::slime && !b.cargo(a.side).piece.id);
+--- a/judgment.hpp
++++ b/judgment.hpp
+@@ -43,6 +43,7 @@
+     const Wraith *shot{};
+     int blasts{};
+     bool needs_mark{}, passes{};
++    const Piece *rage{};
+ };
+ // Precompute the Wraith-specific part of ordering once per position.
+ struct OrderHints {
+--- a/moves.cpp
++++ b/moves.cpp
+@@ -106,6 +106,7 @@
+         }
+         [[fallthrough]];
+     }
++    case Type::minotaur:
+     case Type::wraith:
+     case Type::quarterly:
+     case Type::arakne:
+@@ -135,7 +136,13 @@
+         if (castle(b, p, 0) && move(square(r, 2))) return true;
+         if (castle(b, p, 7) && move(square(r, 6))) return true;
+         if (!b.cooldowns_disabled && (p.cooldown || p.reset_pending)) return false;
+-        if (type == Type::wraith) {
++        if (type == Type::minotaur) {
++            for (int i = 0; i < 4; ++i) {
++                const auto d = directions[i];
++                const Square target = charge_target(b,p.at,d.r,d.c);
++                if (target != absent && ability(target)) return true;
++            }
++        } else if (type == Type::wraith) {
+             const Id blocked = b.pursuit.protected_target(p.side);
+             for (Square sq = 0; sq < 64; ++sq) {
+                 const Piece *target = b.at(sq);
+--- a/replay.cpp
++++ b/replay.cpp
+@@ -62,7 +62,8 @@
+     IdSupply ids;
+     const cJSON *reject_options = nullptr;
+     explicit Replay(const cJSON *v, bool detailed) : s(wire::decode(v, detailed)), ids(wire::reserve_ids(s, 32)) {
+-        if (!detailed && s.board.pursuit.present()) s.include_order = true;
++        // The extended oracle also records the ordering of mortars without Wraiths.
++        if (!detailed) s.include_order = true;
+     }
+ 
+     Document legal_list() const {
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -420,11 +420,54 @@
+         else {
+             victim.hp = static_cast<Byte>(remaining);
+             if (victim.type == Type::slime && !b.defeats) queue_split(victim);
++            if (victim.type == Type::minotaur && !victim.stunned && !b.defeats) {
++                enqueue(victim,victim.at,Priority::rage);
++                if (events) event("reaction_queued", {{"piece_id", Name{victim.id}},
++                    {"action_type", "retaliating_rage"}, {"event_coordinate", nullptr},
++                    {"sequence", b.sequence}});
++            }
+         }
+     }
+ 
+     void landed(Id id, Square from, Square to) {
+         if (events) event("piece_landed", {{"piece_id", Name{id}}, {"from", Point{from}}, {"to", Point{to}}});
++    }
++
++    void capture(Action a, Square captured) {
++        const Id victim = piece(captured).id;
++        destroy(captured, false);
++        move(a.from, a.to);
++        if (events) {
++            event("piece_captured", {{"attacker_id", Name{a.id}}, {"defender_id", Name{victim}},
++                {"from", Point{a.from}}, {"to", Point{a.to}}, {"captured_at", Point{captured}}});
++            event("piece_destroyed", {{"piece_id", Name{victim}}, {"coordinate", Point{captured}}});
++        }
++        landed(a.id, a.from, a.to);
++        mark(a.side,captured);
++    }
++
++    void charge(Action a) {
++        const auto to = charge_landing(b,a);
++        const bool empty = !b.at(a.to);
++        if (!empty && to == a.to) {
++            capture(a,a.to);
++        } else {
++            move(a.from,to);
++            if (events) event("piece_moved", {{"piece_id", Name{a.id}}, {"from", Point{a.from}}, {"to", Point{to}}});
++            landed(a.id,a.from,to);
++            if (empty) {
++                auto &mover = piece(to);
++                mover.stunned = true;
++                mover.stun_timer = 2;
++                if (events) event("piece_stunned", {{"piece_id", Name{a.id}}, {"duration", 2}});
++            } else damage(a.to,2);
++        }
++        contact(a.id,to);
++        // The core schedules the ability on the original piece even
++        // after it dies on arrival. Never touch a recycled board slot.
++        if (b.at(to)) schedule(piece(to));
++        else if (events) event(b.cooldowns_disabled ? "cooldown_ready" : "cooldown_scheduled",
++                               {{"piece_id", Name{a.id}}});
+     }
+ 
+     void movement(Action a) {
+@@ -458,16 +501,7 @@
+             contact(rook,end);
+         } else if (passant || (target && target->hp <= mover.power)) {
+             const Square captured = passant ? square(row(a.from), col(a.to)) : a.to;
+-            const Id victim = piece(captured).id;
+-            destroy(captured, false);
+-            move(a.from, a.to);
+-            if (events) {
+-                event("piece_captured", {{"attacker_id", Name{a.id}}, {"defender_id", Name{victim}},
+-                    {"from", Point{a.from}}, {"to", Point{a.to}}, {"captured_at", Point{captured}}});
+-                event("piece_destroyed", {{"piece_id", Name{victim}}, {"coordinate", Point{captured}}});
+-            }
+-            landed(a.id, a.from, a.to);
+-            mark(a.side,captured);
++            capture(a,captured);
+         } else if (target) {
+             damage(a.to, mover.power);
+         } else {
+@@ -523,6 +557,7 @@
+         } else if (p.reset_pending) {
+             p.reset_pending = p.initial_pending = false;
+             p.cooldown = p.type == Type::cannon ? (p.scheduled ? p.scheduled : 4) :
++                         p.type == Type::minotaur ? 4 :
+                          p.type == Type::slime ? 3 :
+                          (p.type == Type::necromancer || p.type == Type::quarterly ? 2 : (p.type == Type::arakne ? 1 : 0));
+             if (events) event("cooldown_changed", {{"piece_id", Name{p.id}}, {"value", int(p.cooldown)}});
+@@ -558,15 +593,20 @@
+     void finish(Side actor, Id primary, Phase phase, bool promoted) {
+         // A pursuit reaction pauses before the switch. A mortar reaction
+         // pauses after it. Both resume once the last answer has been given.
+-        bool switched = phase == Phase::entry;
+-        bool interrupted = phase != Phase::primary && !b.passes;
++        bool switched = switched_turn(phase);
++        bool interrupted = interrupted_completion(phase);
++        // The pass counter can already be positive on resuming a prompt.
++        // This flag describes only the current invocation of the pass loop.
++        bool passing = false;
+         if (phase == Phase::primary && b.pursuit.count) {
+             advance_wraiths(actor);
+             if (battle()) return;
+             if (b.queued) {
+                 prepare_reaction(primary,actor,Phase::pursuit,promoted);
+-                if (b.choice.kind != Prompt::none) return;
+-                interrupted = true;
++                if (b.result != Result::ongoing || b.choice.kind != Prompt::none) return;
++                // An automatic reaction drains immediately, before the
++                // core restarts completion with its interrupt flag cleared.
++                interrupted = false;
+             }
+         }
+         for (;;) {
+@@ -575,16 +615,24 @@
+                 impact();
+                 if (battle()) return;
+                 if (b.queued) {
+-                    // Pass-entry reactions use a different action owner.
+-                    if (b.passes) throw Unsupported{};
+-                    prepare_reaction(primary,actor,Phase::entry,promoted);
+-                    if (b.choice.kind != Prompt::none) return;
+-                    interrupted = true;
++                    if (passing) {
++                        prepare_reaction(0,action_owner,Phase::pass_entry,false);
++                        // The core falls out of the pass loop after a
++                        // terminal automatic response at turn entry.
++                        if (b.result != Result::ongoing) { b.passes = 0; return; }
++                        if (b.choice.kind != Prompt::none) {
++                            if (events) event("action_finished", {{"color", actor}});
++                            return;
++                        }
++                    } else {
++                        prepare_reaction(primary,actor,Phase::entry,promoted);
++                        if (b.result != Result::ongoing || b.choice.kind != Prompt::none) return;
++                        interrupted = false;
++                    }
+                 }
+             }
+             // The core checks forced release once, before its pass loop.
+-            if (!b.passes || phase == Phase::pursuit) {
+-                phase = Phase::primary;
++            if (!passing) {
+                 force_release();
+                 if (b.choice.kind != Prompt::none) return;
+             }
+@@ -598,14 +646,19 @@
+                 if (events) event("battle_finished", {{"result", "draw"}});
+                 return;
+             }
++            passing = true;
++            action_owner = b.actor;
+             if (b.pursuit.count) {
+-                action_owner = b.actor;
+                 advance_wraiths(b.actor);
+                 if (battle()) return;
+                 if (b.queued) {
+                     // A pass starts a new action context. Finish the prior
+                     // action now, then resume the passing side after its prompt.
+-                    prepare_reaction(0,b.actor,Phase::pursuit,false);
++                    prepare_reaction(0,b.actor,Phase::pass_pursuit,false);
++                    // Mirror the core's unconditional switch after a
++                    // pass pursuit drains. In the pass_end fixture Rage
++                    // has already won, so the core reports it twice.
++                    // Retire this exception with the shared rules fix.
+                     if (b.choice.kind != Prompt::none) {
+                         if (events) event("action_finished", {{"color", actor}});
+                         return;
+@@ -640,18 +693,54 @@
+             {"event_coordinate", Point{ch.event}}, {"sequence", ch.sequence}, {"resolved", resolved}});
+     }
+ 
++    void rage(const Reaction &next) {
++        const auto *caller = b.find(next.caller);
++        if (!caller || !caller->hp) {
++            if (events) event("reaction_finished", {{"piece_id", Name{next.caller}},
++                {"action_type", next.name()}, {"event_coordinate", Point{next.event}},
++                {"sequence", next.sequence}, {"resolved", false}});
++            return;
++        }
++        const bool active = caller->type == Type::minotaur && !caller->stunned;
++        if (active) {
++            if (events) event("automatic_reaction_started", {{"piece_id", Name{next.caller}},
++                {"action_type", next.name()}, {"sequence", next.sequence}});
++            // Damage can remove a piece and shift all later slots.
++            const Square center = caller->at;
++            Targets affected{};
++            for (int r = row(center)-1; r <= row(center)+1; ++r)
++                for (int c = col(center)-1; c <= col(center)+1; ++c) {
++                    if (!inside(r,c)) continue;
++                    const auto at = square(r,c);
++                    if (at == center) continue;
++                    if (events) affected.data[affected.count++] = at;
++                    if (b.at(at)) damage(at,1);
++                }
++            if (events) event("automatic_reaction_resolved", {{"piece_id", Name{next.caller}},
++                {"action_type", next.name()}, {"affected_coordinates", affected}, {"sequence", next.sequence}});
++        }
++        if (events) event("reaction_finished", {{"piece_id", Name{next.caller}},
++            {"action_type", next.name()}, {"event_coordinate", nullptr},
++            {"sequence", next.sequence}, {"resolved", active}});
++    }
++
+     void prepare_reaction(Id primary, Side actor, Phase phase, bool promoted) {
+         // Godot leaves insertion order visible while promotion is pending.
+         // Order only when draining, including the tail visible at each prompt.
+-        if (b.queued > 1) {
+-            std::sort(b.queue.begin(), b.queue.begin() + b.queued, [](Reaction a, Reaction other) {
+-                return a.precedes(other);
+-            });
+-        }
+         while (b.queued) {
++            if (b.queued > 1) {
++                std::sort(b.queue.begin(), b.queue.begin() + b.queued, [](Reaction a, Reaction other) {
++                    return a.precedes(other);
++                });
++            }
+             const Reaction next = b.queue[0];
+             --b.queued;
+             for (int i = 0; i < b.queued; ++i) b.queue[i] = b.queue[i+1];
++            if (next.priority == Priority::rage) {
++                rage(next);
++                if (battle()) return;
++                continue; // new automatic reactions take priority
++            }
+             Choice ch;
+             ch.kind = next.kind();
+             ch.caller = next.caller;
+@@ -763,11 +852,13 @@
+             const Piece *victim = b.at(a.to);
+             event("ability_committed", {{"piece_id", Name{a.id}},
+                 {"ability_id", type == Type::slime ? (b.cargo(a.side).piece.id ? "spit_out" : "engulf") :
++                    type == Type::minotaur ? "charge" :
+                     type == Type::wraith ? "summon_wraith" :
+                     type == Type::quarterly ? "stakeholder_pandering" :
+                     cannon ? "arc_mortar" : (spike ? "spike_burst" : "summon_bone_pawn")},
+                 {"target", Point{a.to}}, {"target_piece_id", Name{victim ? victim->id : Id{}}}});
+         }
++        if (type == Type::minotaur) return charge(a);
+         if (type == Type::slime) {
+             if (!b.cargo(a.side).piece.id) engulf(a);
+             else {
+@@ -818,7 +909,7 @@
+         }
+         if (battle() || b.choice.kind != Prompt::none) return;
+         if (b.queued) prepare_reaction(primary,actor,phase,promoted);
+-        if (b.choice.kind == Prompt::none) finish(actor,primary,phase,promoted);
++        if (b.result == Result::ongoing && b.choice.kind == Prompt::none) finish(actor,primary,phase,promoted);
+     }
+ };
+ 
+--- a/resolve.hpp
++++ b/resolve.hpp
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include "board.hpp"
++#include <cstddef>
+ #include <variant>
+ 
+ namespace dupre {
+@@ -30,7 +31,7 @@
+ struct Targets { std::array<Square, 9> data; Byte count; };
+ struct PromotionOptions {};
+ struct GrantOptions {};
+-using Value = std::variant<int, std::uint32_t, bool, const char *, Side, Type, Name, Point, Piece, Targets, PromotionOptions, GrantOptions>;
++using Value = std::variant<std::nullptr_t, int, std::uint32_t, bool, const char *, Side, Type, Name, Point, Piece, Targets, PromotionOptions, GrantOptions>;
+ struct Field { const char *key; Value value; };
+ struct Event { const char *kind; std::vector<Field> data; };
+ using Events = std::vector<Event>;
+--- a/search.cpp
++++ b/search.cpp
+@@ -324,6 +324,60 @@
+         return false;
+     }
+ 
++    // Last resort when no iteration is available. These are ordering
++    // hints only. No extra resolution after a work or clock cutoff.
++    int reserve_priority(Action a, const OrderHints &hints, const Piece *ours, const Piece *theirs) const {
++        int value = priority(root,a,hints);
++        if (!ours || !theirs) return value;
++        const Piece &p = *root.at(a.from);
++        if (a.kind == Kind::ability && p.type == Type::quarterly && p.hp == 1 && root.turn % 4)
++            return -infinity+1; // the grant itself consumes the last HP
++        if (theirs->type != Type::minotaur || theirs->stunned) return value;
++        auto near = [&](Square at) {
++            return std::max(std::abs(row(at)-row(theirs->at)),std::abs(col(at)-col(theirs->at))) <= 1;
++        };
++        if (a.to == theirs->at) {
++            const int damage = a.kind == Kind::move ? p.power :
++                p.type == Type::minotaur ? 2 : p.type == Type::arakne ? 1 : 0;
++            if (damage >= theirs->hp) return value+20000;
++            // Any friendly piece can provoke retaliation onto our king.
++            if (damage && near(ours->at) && (ours->hp == 1 ||
++                (ours->type == Type::minotaur && !ours->stunned && ours->hp <= theirs->hp-damage)))
++                return -infinity+1;
++        }
++        // A one-HP king that simply waits next to the Minotaur also
++        // loses on the reply. Check open walking squares against normal
++        // attack geometry with the old origin vacated. No settlement.
++        if (ours->hp == 1 && p.id == ours->id && a.kind == Kind::move && !root.at(a.to) &&
++            near(ours->at) && !near(a.to) && value >= 0 && a.via == absent &&
++            std::abs(col(a.from)-col(a.to)) <= 1 && std::abs(row(a.from)-row(a.to)) <= 1) {
++            Board view = root;
++            view.cells[a.from] = 0;
++            bool clear = true;
++            for (int i = 0; i < root.count; ++i) {
++                const auto &enemy = root.pieces[i];
++                if (enemy.side != ours->side && attacks(view,enemy,a.to)) { clear = false; break; }
++            }
++            if (clear) value += 15000;
++        }
++        // Prefer walking clear of a rival about to be hit by an
++        // incoming mortar. A non-lethal strike leaves the king in place.
++        if (root.mortar_count && p.id == ours->id && a.kind == Kind::move && !root.at(a.to)
++            && near(ours->at) && !near(a.to) && value >= 0) {
++            const auto entry = root.turn + (root.actor == Side::black);
++            for (int i = 0; i < root.mortar_count; ++i) {
++                const auto &m = root.mortars[i];
++                auto covers = [&](Square at) {
++                    const int dr = row(at)-row(m.anchor), dc = col(at)-col(m.anchor);
++                    return dr >= 0 && dr < 2 && dc >= 0 && dc < 2;
++                };
++                if (m.owner == theirs->side && m.landing <= entry &&
++                    covers(theirs->at) && !covers(a.to)) return value+5000;
++            }
++        }
++        return value;
++    }
++
+     void fallback() {
+         out.status = Selection::fallback;
+         const Row *best = nullptr;
+@@ -338,11 +392,16 @@
+             return;
+         }
+         const auto hints = order_hints(root);
++        const Piece *ours = nullptr, *theirs = nullptr;
++        for (int i = 0; i < root.count; ++i) {
++            const auto &p = root.pieces[i];
++            if (king(p.type)) (p.side == root.actor ? ours : theirs) = &p;
++        }
+         int high = -infinity;
+         Plan plan{legal.front(),{}};
+         for (Action a : legal) {
+             if (refuted({a,{}}) || refuted({a,Type::queen})) continue;
+-            const int v = priority(root,a,hints);
++            const int v = reserve_priority(a,hints,ours,theirs);
+             if (v > high) {
+                 high = v;
+                 plan = {a,{}};

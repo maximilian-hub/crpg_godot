@@ -1,0 +1,10 @@
+{
+  "phase":"3d.3i.3c.2",
+  "question":"On which boards does the strength of a move depend on the horizon, the advice or the strength of the opposition?",
+  "panel":"Use all 66 distinct pairs of historical frame and played move across the 18 positions with different observed choices. Retain all sample links across the 194 decisions. No commentary, later turns or player hints for either side. These are development games.",
+  "method":"Start after the actual choice and its prompts. Give White five, six and seven plies, keeping every distinct first response. After each, give Black six and seven fresh plies. Check every reported iteration and the game transition independently. Separate forced saves and wins from quiet points. Preserve results including contradictory signs and unusual seeds. Do not count agreement as quality.",
+  "risk":"Compare among tested moves only and give priority to a change in forced outcome or king safety. Flag a gap of one pawn or worse after renewal, any gap that lasts across all four horizons, and cases where advice displaced a seven-ply search. Compare the extra seeds with the same no-book control. Use direct examination before changing selection. Avoid a special rule for these games.",
+  "must_keep":["6.4","1.8","4.6","7.6","7.12"],
+  "horizons":[5,6,7],
+  "renew":[6,7]
+}

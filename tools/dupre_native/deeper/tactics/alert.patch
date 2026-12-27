@@ -1,0 +1,13 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -175,7 +175,9 @@
+         const bool bounded = w.maximize ? w.hi < infinity : w.lo > -infinity;
+         // Revalidate the exact command using the piece generator. A hint is
+         // never a score. Only an ordinary alpha-beta cutoff saves the list.
+-        if (ply && bounded && hint) {
++        // If a new route to a terminal win may have opened, give the
++        // normal tactical order a chance before reusing a costlier line.
++        if (ply && bounded && hint && (left == 1 || !threatened(b).target)) {
+             ++stats.probes;
+             if (dupre::legal(b,*hint)) {
+                 ++stats.matches;

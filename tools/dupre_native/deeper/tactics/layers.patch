@@ -1,0 +1,102 @@
+--- a/search.hpp
++++ b/search.hpp
+@@ -55,6 +55,10 @@
+ 
+ struct Search {
+     ReplyCounts replies{};
++    struct Trace {
++        std::array<Total,max_depth+1> tries{}, hits{}, cuts{}, skipped{}, failed{}, ranked{};
++        std::vector<Total> roots;
++    } trace;
+     Total scouts{}, retries{}, retry_work{};
+     Stop stop{};
+     Selection status{};
+--- a/search.cpp
++++ b/search.cpp
+@@ -36,6 +36,7 @@
+     IdSupply ids;
+     Limits limits;
+     Search out{};
++    int layers = std::getenv("DUPRE_LAYERS") ? std::atoi(std::getenv("DUPRE_LAYERS")) : max_depth;
+     Actions legal{};
+ 
+     void poll() const {
+@@ -175,17 +176,24 @@
+         const bool bounded = w.maximize ? w.hi < infinity : w.lo > -infinity;
+         // Revalidate the exact command using the piece generator. A hint is
+         // never a score. Only an ordinary alpha-beta cutoff saves the list.
+-        if (ply && bounded && hint) {
++        auto &trace = out.trace;
++        if (ply && bounded && hint && left<=layers) {
+             ++stats.probes;
++            ++trace.tries[left];
+             if (dupre::legal(b,*hint)) {
+                 ++stats.matches;
++                ++trace.hits[left];
++                const auto initial = out.counts.resolutions;
+                 Line child = explore(b,*hint,left,ply,w,first,replies);
+                 poll();
+                 if (w.update(best,child)) {
+                     ++out.counts.cutoffs;
+                     ++stats.early_cuts;
++                    ++trace.cuts[left];
++                    trace.skipped[left] += out.counts.resolutions-initial;
+                     return best;
+                 }
++                trace.failed[left] += out.counts.resolutions-initial;
+             }
+         }
+         Actions actions;
+@@ -199,6 +207,7 @@
+             actions.erase(used);
+         }
+         stats.ranked += actions.size();
++        trace.ranked[left] += actions.size();
+         auto ordered = rank(b,actions);
+         if (!ply && out.iterations.size() >= 2 && b.pursuit.count) compare_escape(ordered);
+         for (const Ranked &r : ordered) {
+@@ -209,6 +218,7 @@
+             // A later move only needs to beat the current bound. Scores are
+             // integral. An improvement inside the original window needs a
+             // fresh full search before use, including at the root.
++            const auto first_work = out.counts.resolutions;
+             Window probe = local;
+             const bool scout = best.count && left>1 && local.hi-local.lo>1 &&
+                                (ply || !limits.exact_roots);
+@@ -227,6 +237,7 @@
+                 out.retry_work = nested+out.counts.resolutions-start;
+                 poll();
+             }
++            if (!ply) trace.roots.push_back(out.counts.resolutions-first_work);
+             if (!ply) out.tables.back().push_back({child.moves[0],child.score,local.bound(child.score)});
+             if (w.update(best,child)) {
+                 hint = r.action;
+@@ -343,6 +354,7 @@
+         for (int depth = 1; depth <= limits.depth; ++depth) {
+             out.tables.emplace_back();
+             out.started.clear();
++            out.trace.roots.clear();
+             Replies empty{};
+             const Line line = visit(root,depth,0,{-infinity,infinity,true},{},empty);
+             poll();
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -94,6 +94,18 @@
+         cJSON_AddNumberToObject(sibling,"unranked_remainder",0);
+         cJSON_AddNumberToObject(sibling,"generated",h.generated);
+         cJSON_AddNumberToObject(sibling,"ranked",h.ranked);
++        auto trace = cJSON_AddObjectToObject(dst,"trace");
++        auto counts_by_depth = [&](const char *key,const auto &values) {
++            auto row = cJSON_AddArrayToObject(trace,key);
++            for (auto v : values) add(row,number(v));
++        };
++        counts_by_depth("roots",r.trace.roots);
++        counts_by_depth("tries",r.trace.tries);
++        counts_by_depth("hits",r.trace.hits);
++        counts_by_depth("cuts",r.trace.cuts);
++        counts_by_depth("cut_work",r.trace.skipped);
++        counts_by_depth("fail_work",r.trace.failed);
++        counts_by_depth("ranked",r.trace.ranked);
+         auto scout = cJSON_AddObjectToObject(dst,"scout");
+         cJSON_AddNumberToObject(scout,"probes",r.scouts);
+         cJSON_AddNumberToObject(scout,"retries",r.retries);

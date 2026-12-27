@@ -1,0 +1,10 @@
+{
+  "phase":"3d.3h.3b",
+  "scope":"Diagnosis after observing the first screen. Treat the b7 position and all known reference outcomes as development examples.",
+  "eligibility":"Use every changed first route on the long panel at Maximum, Balanced or Quick, plus the b7 summon. Include the first chronological disagreement from each public game for either arm at five. Keep identical positions and actions only once. Publish the chosen games, roots and differences.",
+  "method":"Commit each distinct tested primary on each board, settle prompts under the current engine policy and play ten further decisions. For each start, run the control against each challenger that chose differently, then exchange controllers on the same board. The alternate opening action is held fixed when controllers swap. No suggestions, private future state or prior forecast are passed to search. Play the remaining turns with normal Balanced search at its existing target without a clock cap. Use Godot to commit each primary. Verify every forecast separately including stopped or proven wins.",
+  "measurement":"Record HP, pieces, damage, pending effects, terminal results and the control's new assessment up to seven on both outcomes. Assess every pair from the starting actor's perspective. End on a real result, never declare a win from the assessment. Keep hard losses, ties and conflicting evidence visible. Distinguish a better branch from a better player.",
+  "limits":"Do not pool causal claims across correlated observations. The public games are a training set. These trials supplement the separate fixed-work, time, choice, original planning, interruption and solved-game tests.",
+  "turns":10,
+  "target":1500000
+}

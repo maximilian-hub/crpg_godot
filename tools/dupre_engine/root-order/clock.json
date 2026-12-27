@@ -1,0 +1,10 @@
+{
+ "phase":"3d.3h.3c",
+ "goal":"Measure the performance effect of both offline variants under the same real deadline. The fixed-work screen exposed a lost Slime ply on Quick and additional depth on Balanced. Evaluate the two actual lab settings.",
+ "players":["static","early","late"],
+ "profiles":["maximum","balanced"],
+ "isolation":"On the same Intel Mac, use a headless seven-second release controller, no book, with the test library as the only player difference. Set Balanced in the CPU factory. Never edit the installation. Rotate the players and positions three ways. Stop other heavy work. Seal the results before replay and review.",
+ "positions":"Original 22 packed starts, both additional Minotaur positions, both mirror colors and horizons with knight and queen bait under the same resistance, the rook discovery and the two verified terminal controls. Count the 24 packed roots separately. Preserve failed and unsupported attempts. Unsupported kings are outside this test. Keep repeated responses separate from primary timings.",
+ "safety":"Require zero new urgent losses, missed wins, failed pursuits, unverified proofs, emergency actions or late commitments. Recheck all real decisions against fixed work, every played transition in Godot and all completed forecasts. Measure deadline interruptions separately. Complete the original promotion objective and the earlier M4 safety checks. Keep the Wraith queen and the Cannon pressure dispute visible.",
+ "decision":"Compare total, median, p95 and slowest turn through commitment. Count seven-ply decisions per position and by the eight original middlegames including the two still unsupported. Prefer a broadly repeatable benefit on the actual clock without lost important decisions. Additional search or a saved ply counts separately from elapsed time. Resolve inconclusive results against keeping extra complexity."
+}

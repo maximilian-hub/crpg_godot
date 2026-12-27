@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3i.5b.6",
+  "question": "Can memory still vary an equal move without giving up a depth due to the soft pace target?",
+  "change": "Keep the existing controller, 12 actual decisions per player and route frequency. Defer the frequency sort from iteration four to seven. The first six searches and the forecast to begin seven must then match the player without history. Preserve every action and require the full-depth preference to be an exact best choice. No room for a new penalty or forced departure.",
+  "panel": "Recreate all 310 requests in the original replay and all 32 opportunities in the memory games, including repeats of the same decision in both sets. Preserve original clock and target cuts. Compare completed depth, exact root leader score, response, status, commitments, variations and immediate danger under the game. Keep forecast discrepancies and every change available for fresh review. Check the Arakne–Wraith regression, Minotaur HP, the two Classic repetitions and the Minotaur win separately.",
+  "decision": "If it preserves all previous depths and keeps decisive departures without a new exposure to immediate defeat, test actual play with the same code. Treat loss of important departures as a cost. The new limit is an experiment at seven. Reconsider independently with a larger ceiling and in weaker paces."
+}

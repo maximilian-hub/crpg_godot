@@ -1,0 +1,6 @@
+{
+  "phase": "3d.3i.5b.7",
+  "question": "Do the saved levels pay for the loss of earlier departures when both players use memory for the seventh iteration only?",
+  "sample": "Recreate all 24 games with the same Balanced targets, two retained controllers per game, fixed opening advice allocations, seed, king combinations, real seven-second workers and 120-primary cap as the earlier trials. Both players defer their frequency preference. Reconstruct every attempted visit from submissions. Opening advice takes precedence. Keep the final positions distinct from any game ends.",
+  "checks": "Replay the normal game and validate every request, forecast, prior-use preference, proof, prompt, handoff, immediate defeat and legal root. Compare the earlier player without memory and the player ordering by frequency starting at four. Record divergences, spells of identical play, caps in a cycle, victories and actual emergencies. Check Minotaur and Slime separately. Keep a disposition for a trial that retains depth but regresses in full play."
+}

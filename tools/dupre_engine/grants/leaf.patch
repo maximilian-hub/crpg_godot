@@ -1,0 +1,89 @@
+--- a/judgment.hpp
++++ b/judgment.hpp
+@@ -34,6 +34,7 @@
+ 
+ bool attacks(const Board &b, const Piece &p, Square target);
+ int evaluate(const Board &b, Side perspective, int ply);
++bool grant_at_ceiling(const Board &prompt, const Board &after);
+ std::vector<Ranked> rank(const Board &b, const Actions &legal, const CutHistory *pattern = nullptr);
+ void rank_into(const Board &b, const Actions &legal, const CutHistory *pattern,
+                std::vector<Ranked> &result);
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -169,6 +169,29 @@
+         total += p.side == perspective ? value : -value;
+     }
+     return total;
++}
++
++// Valid only at a static leaf with a direct handoff. No other effect
++// can then depend on the grant. The grantor cannot improve the material
++// or HP term, or own king safety. The only remaining term is whether
++// the recipient attacks the other king. Revisit if evaluate changes.
++bool grant_at_ceiling(const Board &prompt, const Board &after) {
++    if (prompt.mortar_count || prompt.pursuit.count || prompt.queued ||
++            prompt.stored[0].piece.id || prompt.stored[1].piece.id ||
++            after.actor == prompt.actor || after.result != Result::ongoing ||
++            after.turn != prompt.turn + (prompt.actor == Side::black)) return false;
++    const auto *target = after.find(prompt.choice.recipient);
++    if (!target || target->side != prompt.actor) return false;
++    for (int i = 0; i < after.count; ++i) {
++        const auto &other = after.pieces[i];
++        if (other.side != after.actor || !king(other.type)) continue;
++        if (attacks(after,*target,other.at)) return true;
++        Piece all = *target;
++        all.grants = grant_options;
++        all.grant_count = grant_options.size();
++        return !attacks(after,all,other.at);
++    }
++    return false;
+ }
+ 
+ static int base_priority(const Board &b, Action a) {
+--- a/search.hpp
++++ b/search.hpp
+@@ -76,7 +76,7 @@
+     std::vector<WinningReply> proof;
+     Total estimate{}; // nonzero only when we stop between full iterations
+     Total prompts{}, choices{}, pruned{}, policy_choices{};
+-    Total grant_prompts{}, grant_answers{}, grant_pruned{};
++    Total grant_prompts{}, grant_answers{}, grant_pruned{}, grant_skips{};
+     Total assumed[2][5]{}; // owner, then Prompt minus one
+     std::vector<Iteration> iterations;
+     std::vector<std::vector<Row>> tables;
+--- a/search.cpp
++++ b/search.cpp
+@@ -153,6 +153,7 @@
+                 if (grant) ++out.grant_answers;
+                 settled = &continuation->state;
+             }
++            const bool direct = settled->choice.kind == Prompt::none;
+             while (settled->choice.kind != Prompt::none) {
+                 continuation = answer(*settled);
+                 settled = &continuation->state;
+@@ -165,6 +166,15 @@
+             if (w.update(best,child)) {
+                 if (grant) out.grant_pruned += n - i - 1;
+                 else out.pruned += n - i - 1;
++                break;
++            }
++            // The first child is the static score only if no winning
++            // reply was appended. A later opponent witness can only
++            // hurt the mover. The preferred answer wins a static tie.
++            if (!i && grant && left==1 && direct && child.count==1 &&
++                    grant_at_ceiling(step.state,*settled)) {
++                out.grant_pruned += n - 1;
++                out.grant_skips += n - 1;
+                 break;
+             }
+         }
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -149,6 +149,7 @@
+         cJSON_AddNumberToObject(dst,"policy_choices",r.policy_choices);
+         cJSON_AddItemToObject(dst,"promotion_work",record({{"prompts",number(r.prompts)},
+             {"choices",number(r.choices)},{"pruned",number(r.pruned)}}));
++        if (r.grant_skips) cJSON_AddNumberToObject(dst,"grant_skips",r.grant_skips);
+         if (r.grant_prompts)
+             cJSON_AddItemToObject(dst,"grant_work",record({{"prompts",number(r.grant_prompts)},
+                 {"choices",number(r.grant_answers)},{"pruned",number(r.grant_pruned)}}));

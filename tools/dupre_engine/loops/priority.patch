@@ -1,0 +1,76 @@
+--- a/search.hpp
++++ b/search.hpp
+@@ -14,6 +14,10 @@
+     bool offline_wraith = false;
+     bool retained_wins = false;
+     std::optional<Action> opening; // Preference only, never a score
++    // Only primary routes from earlier visits to this exact public root.
++    // Keep duplicates, so unused and less frequent routes can go first.
++    std::array<Action,12> tried{};
++    int visits = 0;
+     bool exact_roots = false; // CLI diagnostic only
+     int depth = 3, work = -1;
+     int target = 0; // optional soft resolution goal, zero for maximum search
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -179,7 +179,9 @@
+     const auto exact = cJSON_GetObjectItemCaseSensitive(v,"exact");
+     const auto target = cJSON_GetObjectItemCaseSensitive(v,"target");
+     const auto opening = cJSON_GetObjectItemCaseSensitive(v,"opening");
+-    if (!cJSON_IsObject(v) || cJSON_GetArraySize(v) != 5 + (exact!=nullptr) + (target!=nullptr) + (opening!=nullptr) ||
++    const auto tried = cJSON_GetObjectItemCaseSensitive(v,"tried");
++    if (!cJSON_IsObject(v) || cJSON_GetArraySize(v) != 5 + (exact!=nullptr) + (target!=nullptr) +
++            (opening!=nullptr) + (tried!=nullptr) ||
+         (exact && (!tables || !cJSON_IsBool(exact))) || !cJSON_IsBool(field(v,"witness")))
+         throw std::invalid_argument("request");
+     Limits limits;
+@@ -201,6 +203,19 @@
+             throw std::invalid_argument("opening");
+         limits.opening = a;
+     }
++    if (tried) {
++        if (exact || opening || !cJSON_IsArray(tried) || cJSON_GetArraySize(tried) < 1 ||
++            cJSON_GetArraySize(tried) > int(limits.tried.size()) || s.board.mortar_count ||
++            s.board.pursuit.count)
++            throw std::invalid_argument("previous visits");
++        const cJSON *item = nullptr;
++        cJSON_ArrayForEach(item,tried) {
++            const Action a = command(s,item).action;
++            if (!a.id || a.side != s.board.actor || !legal(s.board,a))
++                throw std::invalid_argument("previous action");
++            limits.tried[limits.visits++] = a;
++        }
++    }
+     // Preserve the exact name table and collision checks of shorter requests.
+     // Include a potential terminal witness. Exhaustion still rejects a branch.
+     const int horizon = limits.depth > 5 ? limits.depth : 5;
+--- a/search.cpp
++++ b/search.cpp
+@@ -277,6 +277,17 @@
+             });
+             if (it == ordered.end()) throw Stop::unsupported;
+             if (it != ordered.begin()) std::rotate(ordered.begin(),it,it+1);
++        }
++        // Change only tie order on repeated roots. Keep every legal action,
++        // including a necessary retreat. The existing window rules require
++        // a real improvement to displace the first exact leader.
++        if (!ply && left >= 4 && limits.visits > 0 && !limits.opening && !limits.exact_roots) {
++            auto uses = [&](const Ranked &r) {
++                return std::count(limits.tried.begin(),limits.tried.begin()+limits.visits,r.action);
++            };
++            std::stable_sort(ordered.begin(),ordered.end(),[&](const Ranked &a, const Ranked &b) {
++                return uses(a) < uses(b);
++            });
+         }
+         for (const Ranked &r : ordered) {
+             poll();
+@@ -717,7 +728,8 @@
+         const auto begin = Clock::now();
+         // A deadline or zero work can otherwise return an unsearched fallback.
+         if (root.pursuit.present() && !limits.offline_wraith) throw Stop::unsupported;
+-        if (limits.depth < 1 || limits.depth > max_depth || limits.work < -1) throw Stop::unsupported;
++        if (limits.depth < 1 || limits.depth > max_depth || limits.work < -1 ||
++            limits.visits < 0 || limits.visits > int(limits.tried.size())) throw Stop::unsupported;
+         if (limits.target < 0 || limits.target > 1000000000 ||
+             (limits.target && limits.exact_roots)) throw Stop::unsupported;
+         generate(root,legal);

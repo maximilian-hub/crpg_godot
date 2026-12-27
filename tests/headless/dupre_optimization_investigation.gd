@@ -43,7 +43,6 @@ func _ready() -> void:
 
 func _run(kind: StringName, config: Dictionary) -> Dictionary:
 	var model := _position(kind)
-	add_child(model)
 	var cpu := ChessCpuPlayer.new()
 	cpu.model = model
 	add_child(cpu)
@@ -139,12 +138,12 @@ func _thought_key(thought) -> String:
 
 func _position(kind: StringName) -> ChessBoardModel:
 	var model := ChessBoardModel.new()
+	# Attach before populating so _ready cannot replace the synchronized rules bridge.
+	model.startup_mode = ChessBoardModel.StartupMode.EMPTY
 	model.diagnostic_logging_enabled = false
+	add_child(model)
 	model.initialize_battle()
-	for row in model.board:
-		for piece in row:
-			if piece != null: model.unregister_piece(piece)
-	model.board.clear()
+	model.dispose_owned_state()
 	for _row in range(8): model.board.append([null, null, null, null, null, null, null, null])
 	if kind == &"poisoned_capture":
 		for piece in [ClassicKing.new("white", Vector2i(7, 7)), ClassicKing.new("black", Vector2i(0, 7)), Queen.new("white", Vector2i(4, 4)), Pawn.new("black", Vector2i(4, 3)), Rook.new("black", Vector2i(4, 0))]:

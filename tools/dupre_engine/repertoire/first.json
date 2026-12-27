@@ -1,0 +1,8 @@
+{
+  "phase":"3d.3i.2c",
+  "question":"Does a real player retain its family, follow safe recommendations at both paces and preserve king-specific decisions?",
+  "first":"Use all 197 starting positions from the direct survey, the same seed, a real controller and a new job for each decision. Switch which pace starts each block. Preserve all decisions, including the original tactical overrides. Identify the two live suggestions rejected by the new comparison. Report through commitment, any overrun, emergency substitute and choice delivery. Compare the full budget to the same normal search with no suggestion on the Classic controls and Wraith openings.",
+  "rules":"Supply public positions and the installed opening policy. Keep the order and choice of army, first move and active player fixed. Every move must match a legal command and resulting settled board in the pure game. The worker replays against the same proposal. Book credit requires the proposal, exact first root and a qualifying score in the previous iteration. Report neither opening shortcuts nor proofs as ordinary depth completions.",
+  "safety":"Retain the live overrides. No new immediate defeat. Negative recommendations and the strongest defences receive extra review. Check ownership in both manual and automatic play, after reload, after changes to a player and after cancellation. Keep the separate older lab available.",
+  "book_off_controls":["classic.classic.start","classic.classic.e2e4","classic.classic.d2d4","classic.classic.g1f3","classic.classic.b2b4","classic.classic.b2b3","classic.classic.f2f4","classic.classic.c2c4","wraith.classic.start","classic.wraith.e2e4","wraith.wraith.start","quarterly_initiative.wraith.d2d4"]
+}

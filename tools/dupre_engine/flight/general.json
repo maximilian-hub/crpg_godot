@@ -1,0 +1,8 @@
+{
+  "phase": "3d.3i.5e.5a",
+  "question": "Does preferring a king exit transfer to new direct hits and does it ever cost a short defense?",
+  "cases": "Generate 128 uncurated contact positions and their color and rank reversals at seed 241205. Include all eight supported opposing kings, six attacking piece types, center and edge, crowded and open boards, multiple direct attacks, granted movement, available and cooling abilities. The victim is always a 2-HP Slime King about to suffer one damage. These are synthetic legal choices. Keep the complete schedule regardless of exposure or result.",
+  "replay": "Force every first square in the actual model in addition to following the player's selected line. Require ordinary native policy, new optimized native, new instrumented native, pure and staged controller agreement at every corresponding prompt. For altered played pairs check the exact settled position and all available choices. Count a change in order even when the two placed squares agree.",
+  "safety": "For each changed played pair independently test both settled boards for a forced attacker win in the next two primaries and for a defender win in one. Keep action ownership, abilities and all prompt options. For the first twelve changed pairs in each orientation also check four primaries. Use a limit of 200000 resolutions per question. Verify the result with Godot. A failure to finish establishes nothing. Report gains and losses for every deadline separately and keep both orientations of the same base case together in the evidence.",
+  "scope": "Only the adjudication uses the underlying rules. The candidate cannot see the tests, expected results or future actions. No implied long-term survival or effect on human win rate."
+}

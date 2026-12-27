@@ -1,0 +1,11 @@
+{
+  "phase": "3d.3n.6e",
+  "question": "After finding a tied way out of a Classic loop, can the new position last against a fresh reply?",
+  "trigger": "The two-visit diagnostic found exits on five of six eight-ply Classic decisions and both seven-ply decisions in the main games. This study tests their consequences. Those games contributed to the design.",
+  "panels": ["games", "mirrors", "quiet"],
+  "eligibility": "Include each distinct Classic return from the root-only arm of 6d where the independent check established a safe departure. Preserve all other cases as exclusions. Use only the two native previews. The short returns rehearsal has no qualifying Classic case. Regular has a different search and cannot be resumed by these drivers.",
+  "intervention": "Start at the exact observed decision. Compare the actual move with the newly confirmed one, then disable reuse immediately. Reconstruct the Advanced player's own submitted history from that game before the fork and keep updating it after either move. Use the original two previews, pace and public position. The book is inactive in these late positions. Remove the wall deadline equally for both, retaining each ordinary search target. Each decision is a fresh search. Require each control to reproduce the original play for the remaining recorded actions, accounting separately for any clock differences.",
+  "limit": 16,
+  "metrics": "Follow each branch up to 16 primary moves including the fork or until game over. Count any return to a board in the original cycle, any active cycle at the end, an actual result and the first pawn move, change to pieces or change in health. Keep material from the Advanced side's perspective. Record changes independently. A pawn move does not demonstrate a better outcome. Check the forecast lines and proof claims in the regular continuations and use the rules for every primary decision, prompt and immediate response.",
+  "limits": "Keep these continuations separate from actual match scores. A single cycle can contribute several related decisions. Report the earliest tested departure in each game separately. An exit at the same score need not be a good idea. This is neither a full match with persistent reuse nor evidence that the live controller could deliver the same move under its clock."
+}

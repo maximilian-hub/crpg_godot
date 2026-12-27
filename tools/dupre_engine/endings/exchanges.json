@@ -1,0 +1,6 @@
+{
+  "phase": "3d.3k.3b",
+  "question": "Which seven-ply choices change when the end of an exchange is solved? Are any of them direct winning or losing trades?",
+  "method": "Use all 128 positions of the entry test. Compare the seven-ply player with solved roots alone to the same player with solved nodes. No soft limit and no book. Check the actual first move of both players, including all promotion options. Keep full scores for the original choices. For every forecast ending at a table entry use the actor on the actual endpoint, signed exact distance and number of real transitions. Charge an immediate win as a single primary.",
+  "report": "Keep direct transfers to a win, hold, loss and unsolved play separate. Count the initial positions with at least one winning entry, the number taken, immediate victories, immediate threats and all work. A different choice from four unsolved pieces is not a solved win or a lost opportunity by itself. Require the ordinary rules to replay every line and check any victory claim. Note any case where a known win is left for an uncertain result. Preserve the alternate board for testing a reply."
+}

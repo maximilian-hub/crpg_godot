@@ -1,0 +1,76 @@
+extends "<player>"
+## Force the first poll across its deadline while the real worker is active,
+## or once its result is available. A separate branch discards the live ticket.
+## These diagnostic requests must stay out of pace and match samples.
+var observed := {}
+
+
+func _delay(cpu: ChessCpuPlayer, branch: String) -> void:
+	var job = cpu.ticket
+	if not _require(job!=null and cpu.is_thinking and not job.token.is_empty(), "inactive ticket"): return
+	var token: String = job.token
+	var limit := Time.get_ticks_usec() + 7000000
+	var status := Advanced.Ticket.command("state "+token)
+	while Time.get_ticks_usec() < limit and (status=="pending" or (branch=="ready" and status=="searching")):
+		OS.delay_usec(50)
+		status = Advanced.Ticket.command("state "+token)
+	observed = {"token":token,"prior":status}
+	if not _require(status==("ready" if branch=="ready" else "searching"),"missed injection"): return
+	if branch=="cancel":
+		cpu.cancel_pending_schedule()
+	else:
+		job.deadline = Time.get_ticks_usec()
+		job._poll()
+
+
+func _turn(item: Dictionary, cpu: ChessCpuPlayer, other: ChessCpuPlayer, start: ChessCoreState) -> Dictionary:
+	var board := cpu.model
+	for who in [cpu,other]: who.set_random_seed(int(item.context.seed))
+	var saved := ChessPositionCodec.to_dictionary(board.capture_position())
+	var seen := []
+	var keep := func(action): seen.append(action)
+	board.primary_action_committed.connect(keep)
+	observed = {}
+	_delay.call_deferred(cpu,item.branch)
+	var proposal: ChessAiThought = await cpu.think()
+	var task = cpu.ticket
+	var decision_state := Advanced.Ticket.command("idle")
+	if not _require(not observed.is_empty() and task.token.is_empty(),"unreleased ticket"): return {}
+	if not _require(Advanced.Ticket.command("take "+observed.token)=="stale","old answer still available"): return {}
+	_require(saved==ChessPositionCodec.to_dictionary(board.capture_position()) and seen.is_empty(),"early move")
+	var submit: bool = item.branch!="cancel"
+	if not _require(submit==(proposal!=null),"incorrect delivery"): return {}
+	var actor := "discarded"
+	if submit:
+		actor = task.actual
+		if item.branch=="ready":
+			_require(actor=="worker" and task.reason=="" and task.forecast.verification=="tablebase","lost solved result")
+		else:
+			_require(actor=="emergency" and task.reason=="deadline" and task.forecast.is_empty(),"unlabelled fallback")
+	else:
+		_require(task.cancelled and not task.valid(),"ticket remained valid")
+	if not _require(await cpu.execute_thought()==submit and not await cpu.execute_thought(),"execution count"): return {}
+	if not _require(board.is_settled() and not board.battle_over and seen.size()==int(submit),"unexpected board"): return {}
+	if submit:
+		var action: Dictionary = task.selected.duplicate()
+		action.erase("promotion")
+		action.erase("grant")
+		var line := []
+		var played = _transition(start,action,[],line)
+		if not _require(played!=null and seen==[action] and _position(played)==ChessPositionCodec.to_dictionary(
+				board.capture_position()),"first submission differs from game"): return {}
+	else:
+		_require(saved==ChessPositionCodec.to_dictionary(board.capture_position()),"discard moved a piece")
+	var memory = cpu.brain.recent
+	_require(memory.size()==int(submit),"wrong number of memory slots")
+	if item.branch=="deadline": _require(memory[0].key=="","reserve stored as a searched move")
+	var next := ClassicChessCore.import_position(board.capture_position())
+	if not _require(next.ok,"cannot recover board"): return {}
+	var player := cpu if cpu.controlled_color==board.current_turn else other
+	var second := other if player==cpu else cpu
+	var row := await _submit(item.id+".retry",player,second,next.state)
+	if not _require(not row.is_empty() and row.actual=="worker" and row.reason.is_empty(),"retry unavailable"): return {}
+	_require(seen.size()==int(submit)+1 and Advanced.Ticket.command("take "+observed.token)=="stale","old result reused")
+	_require(Advanced.Ticket.command("idle")=="idle","worker remained busy")
+	return {"id":item.id,"prior":observed.prior,"delivery":decision_state,"result":actor,"count":seen.size(),
+			"settled":ChessPositionCodec.to_dictionary(board.capture_position()),"next":row}

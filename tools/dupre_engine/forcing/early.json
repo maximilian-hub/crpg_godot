@@ -1,0 +1,29 @@
+{
+  "phase": "3d.3n.7s",
+  "question": "Will proving a winning prediction between completed search depths help Maximum use its seven seconds?",
+  "selection": "Run every position in 7m on both workers in Maximum, with no book, continuation, prior moves or hints. Record the original sample separately from the sample starting on the actual sandbox cooldown. Exchange the worker that moves first on successive boards. Repeat the six observed Balanced wins without Maximum verification and one questionable prediction twice more on the original boards. Score repeats separately. Both the sample choice and the idea came from the earlier trial.",
+  "again": [
+    "quiet.quiet-quarterly_initiative-white.67",
+    "regular.necromancer.start.black.35",
+    "regular.necromancer.start.black.37",
+    "regular.necromancer.start.black.39",
+    "regular.quarterly_initiative.quiet.black.41",
+    "regular.slime.quiet.white.105",
+    "regular.necromancer.quiet.white.44"
+  ],
+  "limits": {
+    "search": 63488,
+    "direct": 31744,
+    "verify": 63488,
+    "extra_us": 250000,
+    "spare_us": 10000
+  },
+  "pace": {
+    "depth": 9,
+    "target": 1500000,
+    "pace_from": 7
+  },
+  "method": "Keep the 7m worker as the comparison. In the new worker only, after the usual checks for a completed depth five or six, try the same verification when the forecast score predicts victory at the end of its own line. Use the first such opportunity. If verification fails, resume deepening the same search with the original absolute deadline and no further attack allowance. If no early opportunity arose, leave the final check in place. Use the existing response and continuation path only when every reply is covered. No change to book advice, Balanced, exact requests or completed proofs.",
+  "checks": "Account for each attempted early check, prove the extended plans independently in the game, compare the completed ordinary result with the frozen engine at the recorded work, and audit ordinary decisions. Test expired verification and cancellation inside the CLI, including after proof. No fault option in game requests.",
+  "decision": "Require no lost verified wins on matched positions, no false win or late or emergency submission, and at least one newly verified win across the two samples to favor the earlier check for further testing. Count prior short wins as wins. Count altered commands, earlier versus later finishes and time separately. A prediction, a proved attack, a successful finish against one defender and a win rate measure different things. There is no production promotion from this test."
+}

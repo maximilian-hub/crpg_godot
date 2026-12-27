@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3i.3d.8",
+  "question": "When a proposed opening was declined and an unpressed rook leads, can a developing move still be verified at the same completed depth?",
+  "control": "Keep the underlying search and all accepted or matched recommendations unchanged. Skip a compound proposal, a previous visit, any search proof or a work interruption. Leave the submitted move outside the proposal and preserve the book's ability to notice other lines when the game continues.",
+  "comparison": "Recheck all 692 opening requests under each ceiling. Keep all ordinary rows, depths, cutoffs and committed scores. Compare with the checked seven and nine controls that already allow development without a proposal. Verify every new change by full scoring of every legal root move, cuts just before and at completion, game replay, direct responses and renewed opposition.",
+  "play": "Repeat the 38 real openings at the seven-ply ceiling. Compare prior submitters and evaluate both the original and new lines. Prefer this change only if it preserves immediate safety, keeps depth and book acceptance on identical positions and improves development or avoids wasted rook moves in play."
+}

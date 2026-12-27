@@ -5,11 +5,21 @@ const MATERIAL := {"pawn": 1.0, "bone_pawn": 1.0, "knight": 3.0, "bishop": 3.0, 
 
 var failures: Array[String] = []
 var soak_profile := false
+var profile_name := "gate"
+var budget_msec := -1
+var work_limit := 24
 var trace_requested := false
 
 
 func _ready() -> void:
 	soak_profile = "--endgame-profile=soak" in OS.get_cmdline_user_args()
+	if soak_profile:
+		profile_name = "soak"
+		budget_msec = 600
+		work_limit = 64
+	elif "--endgame-profile=timed" in OS.get_cmdline_user_args():
+		profile_name = "timed"
+		budget_msec = 250
 	var seeds := [41021, 73013, 99041] if soak_profile else [41021]
 	var max_plies := 40 if soak_profile else 8
 	var fixtures := [&"pawn_race", &"winning_race", &"losing_race", &"rook_conversion", &"rook_pressure", &"advanced_passer", &"arakne_endgame", &"necromancer_endgame"]
@@ -56,7 +66,7 @@ func _play(fixture: StringName, seed: int, enabled: bool, max_plies: int) -> Dic
 	var previous_by_piece := {}
 	var plies := 0
 	var actions := []
-	for _ply in range(max_plies):
+	for ply in range(max_plies):
 		if model.battle_over: break
 		var cpu := white if model.current_turn == "white" else black
 		var started := Time.get_ticks_usec()
@@ -68,6 +78,9 @@ func _play(fixture: StringName, seed: int, enabled: bool, max_plies: int) -> Dic
 			null_thoughts += 1
 			break
 		var profile: Dictionary = thought.search_profile
+		var started_units := int(profile.get("work_units_started", 0))
+		if started_units > work_limit:
+			failures.append("%s exceeded the decision work limit at ply %d" % [fixture, ply + 1])
 		if bool(profile.get("unverified_selection", false)): unverified += 1
 		actions.append({
 			"color": thought.color, "piece": String(thought.piece_type_id),
@@ -134,7 +147,8 @@ func _summarize(runs: Array[Dictionary]) -> Dictionary:
 		total.state_copy_usec += int(run.state_copy_usec); total.endgame_evaluation_usec += int(run.endgame_evaluation_usec)
 		total.maximum_decision_usec = maxi(int(total.maximum_decision_usec), int(run.maximum_decision_usec))
 		total.maximum_uninterrupted_usec = maxi(int(total.maximum_uninterrupted_usec), int(run.maximum_uninterrupted_usec))
-	return {"profile": "soak" if soak_profile else "gate", "totals": totals, "runs": runs}
+	return {"profile": profile_name, "think_budget_msec": budget_msec,
+		"max_reply_leaves": work_limit, "totals": totals, "runs": runs}
 
 
 func _empty_totals() -> Dictionary:
@@ -164,10 +178,11 @@ func _cpu(model: ChessBoardModel, color: String, seed: int, enabled: bool) -> Ch
 	# The A/B comparison keeps the established endgame evaluator active in both
 	# arms and isolates only this milestone's technique layer.
 	brain.endgame_policy_enabled = true; brain.endgame_technique_enabled = enabled; brain.candidate_limit = 4
-	# The soak measures policy quality, not emergency-timeout quality. Give each
-	# candidate enough room to complete ordinary two-ply verification.
-	brain.max_reply_leaves = 64 if soak_profile else 24
-	brain.think_budget_msec = 600 if soak_profile else 250
+	# Run the short policy comparison at fixed work. A competing process can
+	# otherwise change the winner under the old 250 ms deadline. Keep that
+	# comparison available via --endgame-profile=timed and the long soak at 600 ms.
+	brain.max_reply_leaves = work_limit
+	brain.think_budget_msec = budget_msec
 	return cpu
 
 
@@ -189,10 +204,7 @@ func _fixture(kind: StringName) -> ChessBoardModel:
 	var model := ChessBoardModel.new(); model.startup_mode = ChessBoardModel.StartupMode.EMPTY; model.diagnostic_logging_enabled = false
 	add_child(model)
 	model.initialize_battle()
-	for row in model.board:
-		for piece in row:
-			if piece != null: model.unregister_piece(piece)
-	model.board.clear()
+	model.dispose_owned_state()
 	for _row in range(8): model.board.append([null, null, null, null, null, null, null, null])
 	for piece in pieces: model.add_piece(piece, piece.coordinate)
 	model.current_turn = "white"

@@ -1,0 +1,10 @@
+{
+  "phase": "3d.3j.2",
+  "purpose": "Is one more complete iteration useful, and where can the player reach ten without spending more search work?",
+  "budget": 6000000,
+  "protocol": "Use the last seven-ply desktop source as control and the qualified enlarged build. No book, no pace target. Search the same public position for 6 million commands maximum at seven and twenty. Full iterations at eight, nine and ten are measured inside the extended search. Keep losing moves, unsupported positions and unfinished decisions. Verify changed moves from the actual settled successor. Never equate this limit with a clock.",
+  "packed": "All 24 supported original reference positions. Preserve the three unsupported controls, including at the larger depth.",
+  "pursuit": "Use the four queen-bait positions, both actors and both older timings. Include a delay of one round from each eight-action board and one more square of travel in separate controls. Keep the marks. Make no survival claim from the principal line alone.",
+  "endings": "Classic compositions in both colors. A king race with opposite passers, a blocked file, a bare king facing a rook, and adjacent pawn majorities. These use the RPG rules, with capturable kings and no orthodox stalemate or repetition assumption. Each pair is one idea.",
+  "decision": "Compare complete iterations, immediate safety and actual choices, including any alternative from an unfinished iteration. Resolve forecasts in Godot and require certificates for early wins. Keep longer horizons in the lab for timed tests, even if no new formal win. Prioritize a failure that can be independently reproduced and addressed by one change."
+}

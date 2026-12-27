@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3j.4b",
+  "question": "Do the actual committed moves with a higher search ceiling hold up to independent replies?",
+  "sample": "All 57 timed boards, both paces, all three trials at each limit. Compare every distinct pair of different moves between the two limits at each pace. Preserve overlaps, worker flags and the number of observations. Keep board-level and distinct comparison counts separate. A pair recurring in both paces counts once in the pooled result. Use positions settled by the real controller, including all prompts and retained turns. No book.",
+  "defense": "Give the actual next actor the unchanged seven-ply player and make fresh, unrestricted searches at five, six and seven plies. Advance every distinct reply under the matching policy. Search again at six and seven. Express outcomes for the original mover, adjusting distances by one primary for terminal values and taking the best reply for the actor who really has control. Preserve proof, legal and replay checks. Treat estimated material as a forecast. An abrupt swing or apparent forced result requires further examination.",
+  "decision": "Classify each change by the actual measured effort and depth, including cutoffs, equivalent choices and direct losses. Distinguish recurring clusters such as color mirrors. Keep all negative examples. Require a benefit in decisions before spending more time. Keep deeper responses for a separate check of potential horizon effects."
+}

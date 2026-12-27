@@ -1,0 +1,11 @@
+{
+  "phase": "3d.3n.6e.2–3",
+  "question": "In the two Classic seed games with a loss after an alternative move, could the other side force that result by the same deadline after the actual move?",
+  "scope": "Exploratory follow-up to the three open questions after the ten-million-transition comparison. One departure was already proved losing. Preliminary attacks and a sample of defenses informed this procedure. This does not change the observed games or the installation.",
+  "attack": "Try the original one-sided strategy finder on every open question, retaining the same hints and deadline. It can skip moves thought unlikely to win on the last action. Only a complete strategy verified against every reply by the Godot rules can earn a win. No other answer from this stage establishes survival.",
+  "attack_limit": 40000000,
+  "separate": "When the changed move is proven losing and the original remains open, start with a verified one-action survival tree from the original. Require a settled, live successor without a prompt for every first move of the attacking side. Use the game to produce each of those boards. Give the attacker the remaining actions on each board, independently, with no preferred line. Keep all paths, even if some lead to the same board.",
+  "child_limit": 15000000,
+  "verify": "Screen all children. A win needs a verified winning branch. Survival needs a verified defense against every branch. Submit each required complete strategy to the instrumented solver and Godot for independent replay, saving the checks separately so the review can resume. An incomplete set with no verified win is open. Never count the screen alone. Keep the original result when one question is unresolved.",
+  "meaning": "A defense through the observed finish can still lose on the next turn. A longer deadline, a draw or an eventual victory is a different question."
+}

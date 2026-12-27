@@ -1,0 +1,11 @@
+{
+  "phase": "3d.3n.7c",
+  "question": "In the unfinished Classic game, did the queen moves release a forced win by the same deadline? Can either desktop preview see the alternative?",
+  "study": "Selected after checking every original Classic game. Only the White Openings player in mirror-60424-black had certified opportunities where play did not reach a win by the deadline or stopped early. Treat the repeating positions together. Do not count these observations as independent games.",
+  "source": "mirror-60424-black",
+  "entries": [77, 83],
+  "method": "Use the same established pressure-order Classic solver on the board immediately after each actual move. A defense at the original absolute deadline proves the recorded move let the win slip by that deadline. A winning strategy proves it kept the win. Check all proposals independently in the game. A defense is time limited. No conclusion about eventual victory or the earlier cause of a loss follows.",
+  "comparison": "From the exact position before each move test both previews and both paces three times with fresh memory, identical public information, no opening advice and a seven-second ceiling. Require the game-approved route and a forced win against every reply to credit the result. Preserve wins found by different moves. Compare with the additional positive-only search. Keep the actual game unchanged.",
+  "rounds": 3,
+  "seed": 58137
+}

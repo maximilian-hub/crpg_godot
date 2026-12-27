@@ -1,0 +1,97 @@
+extends RefCounted
+## One optional plan for the capture currently being executed. The worker
+## never sees references to the game. Reconstruct the live prompts using
+## public rules, including the exact order and identity of each legal option.
+const Census := preload("res://tools/dupre_repeat_census.gd")
+const PENDING := ChessCoreStepResult.Status.PENDING_CHOICE
+
+var ticket
+var answers := {}
+var used := false
+
+
+static func _key(pending: ChessCoreState) -> PackedByteArray:
+	var clean := pending.copy()
+	# The actual random stream and the absolute sequence counter are not
+	# replicated on a public snapshot. Relative ordering remains exact.
+	clean.random_states.clear()
+	clean.pending_choice.sequence -= clean.next_reaction_sequence
+	for r in clean.reaction_queue:
+		r.sequence -= clean.next_reaction_sequence
+	clean.next_reaction_sequence = 0
+	return var_to_bytes([Census.state_bytes(clean),clean.fool_captures,clean.victory_reason])
+
+
+func _bind(s: ChessCoreState, row: Dictionary) -> bool:
+	var choice := s.pending_choice
+	if choice == null or choice.kind != &"raise_dead" or not s.reaction_queue.is_empty(): return false
+	var caller := s.piece_by_id(choice.piece_id)
+	if caller == null or caller.color != ticket.side or caller.type_id != &"necromancer_king": return false
+	var options = row.get("options")
+	if not options is Array or options.size() != choice.options.size(): return false
+	var wanted = null
+	for i in options.size():
+		var option: Vector2i = choice.options[i]
+		if not ticket._square(options[i],option): return false
+		if ticket._square(row.get("target"),option): wanted = option
+	if wanted == null: return false
+	var key := _key(s)
+	if answers.has(key): return false
+	answers[key] = wanted
+	return true
+
+
+func _match(first: ChessCoreState, rows: Array) -> bool:
+	var ch := first.pending_choice
+	if ch == null or ch.kind != &"raise_dead": return false
+	var caller := first.piece_by_id(ch.piece_id)
+	if caller == null: return false
+	for row in rows:
+		if not row is Dictionary or not row.has("prior"): return false
+	if caller.color == ticket.side:
+		return rows.size() == 1 and rows[0].prior == null and _bind(first,rows[0])
+	if rows.size() != ch.options.size() or rows.is_empty(): return false
+	for i in rows.size():
+		var sq: Vector2i = ch.options[i]
+		if not ticket._square(rows[i].prior,sq): return false
+		var step := ClassicChessCore.resolve_choice(first,sq)
+		if step.status != PENDING or step.state.random_states != first.random_states or \
+				not _bind(step.state,rows[i]): return false
+	return true
+
+
+static func prepare(request, action: ChessPrimaryAction):
+	if not request.valid() or request.snapshot == null or action.kind != ChessPrimaryAction.Kind.MOVE or \
+			action.path.size() != 1 or request.forecast.get("verification") != "conditional_win": return null
+	var strategy = request.forecast.get("attack")
+	if not strategy is Dictionary or strategy.get("status") != "candidate" or \
+			not strategy.get("answers") is Array: return null
+	var route: ChessCoreAction
+	var s: ChessCoreState = request.snapshot
+	for a in ClassicChessCore.legal_actions(s,s.current_turn):
+		if a.color == request.side and a.piece_id == action.piece.piece_id and a.from == action.piece.coordinate and \
+				a.kind == ChessCoreAction.Kind.MOVE and a.target == action.target and a.path == action.path:
+			route = a
+			break
+	if route == null: return null
+	var first := ClassicChessCore.resolve_action(s,route)
+	if first.status != PENDING or first.state.random_states != s.random_states: return null
+	var plan = new()
+	plan.ticket = request
+	if not plan._match(first.state,strategy.answers): return null
+	return plan
+
+
+func take(board: ChessBoardModel, caller: ModelPiece, kind: String, targets: Array):
+	if used or kind != "raise_dead" or not caller is NecromancerKing or \
+			not ticket.valid() or board != ticket.board or caller.color != ticket.side or \
+			not board.has_pending_reaction() or board.get_pending_reaction().get("calling_piece") != caller: return null
+	var state := board.copy_pending_choice_state()
+	if state == null or state.pending_choice == null: return null
+	var c := state.pending_choice
+	if c.kind != &"raise_dead" or c.piece_id != caller.piece_id or c.options != targets: return null
+	var picked = answers.get(_key(state))
+	if picked == null or picked not in targets: return null
+	used = true
+	answers.clear()
+	return picked

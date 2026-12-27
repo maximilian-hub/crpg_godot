@@ -1,0 +1,14 @@
+{
+  "phase": "3d.3n.7f",
+  "question": "How many turns were available to finish the original Cannon game? Can an exact survival proof reuse positions with abilities, projectiles, decisions by either side and real cooldowns?",
+  "source": "balanced-cannon-cannon-black",
+  "turns": [
+    94,
+    96
+  ],
+  "budget": 35000000,
+  "capacity": 900000,
+  "plan": "Use the original 32-game public record and its checked attacks. For both actions verify the proposed nine-action win again, ask whether the defender can hold through eight, and allow the attacker eight more actions after the move actually played. Work limits are open questions. Distinguish a missed deadline from the eventual win on action 110. Give the same engine the two open Quarterly questions at ten if the short controls agree.",
+  "method": "Consider every legal option at opposing decisions, including every secondary choice, in the independent game. A compact reference may close an identical primary state only after its earlier proof is complete under the same objective and remaining depth. Keep all piece and entity fields and their order. Preserve any last action spanning two rows for en passant. Never release a result from an incomplete search, random branch or failed replay.",
+  "controls": "Require agreement with the unspecialized resistance solver and full replay at short horizons. Include both colors, different starting turns, shared routes, movement grants, a promotion, Split, delayed effects and reactions with both owners. Test truncation, false ownership, omitted branches, unproven references and cross-position transfers. Compare optimized and instrumented proposals."
+}

@@ -1,0 +1,23 @@
+--- a/search.hpp
++++ b/search.hpp
+@@ -6,7 +6,19 @@
+ #include <optional>
+ 
+ namespace dupre {
+-using Clock = std::chrono::steady_clock;
++// Diagnostic build only. Trip a deadline or request cancellation at a
++// particular read, including the last poll before publishing a depth.
++struct Clock : std::chrono::steady_clock {
++    static inline std::int64_t tick = -1, interrupt = -1;
++    static inline std::atomic<bool> cancelled{false};
++    static time_point at(std::int64_t t) noexcept {
++        return time_point{} + std::chrono::milliseconds(t);
++    }
++    static time_point now() noexcept {
++        if (++tick == interrupt) cancelled = true;
++        return at(tick);
++    }
++};
+ constexpr int max_depth = 7;
+ using Total = std::int64_t;
+ struct Limits {

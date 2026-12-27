@@ -1,8 +1,10 @@
 extends Node
 
-const EndgamePolicy = preload("res://scripts/ai/dupre_endgame_policy.gd")
-const CoreBackend = preload("res://scripts/ai/dupre_classic_core_backend.gd")
-const MovePolicy = preload("res://scripts/ai/dupre_move_policy.gd")
+# Load the same policy and backend through the brain, in its normal dependency order.
+const Brain = preload("res://scripts/ai/dupre_ai_brain.gd")
+const MovePolicy = Brain.DuprePolicy
+const EndgamePolicy = MovePolicy.EndgamePolicy
+const CoreBackend = Brain.ClassicCoreBackend
 
 var failures: Array[String] = []
 var checks := 0
@@ -138,10 +140,7 @@ func _test_simplification_direction() -> void:
 
 func _test_model_core_parity() -> void:
 	var model := ChessBoardModel.new(); model.diagnostic_logging_enabled = false; model.initialize_battle(); add_child(model)
-	for row in model.board:
-		for piece in row:
-			if piece != null: model.unregister_piece(piece)
-	model.board.clear()
+	model.dispose_owned_state()
 	for _row in range(8): model.board.append([null, null, null, null, null, null, null, null])
 	for piece in [ClassicKing.new("white", Vector2i(6, 4)), ClassicKing.new("black", Vector2i(1, 4)), Pawn.new("white", Vector2i(3, 2)), Rook.new("white", Vector2i(6, 2))]: model.add_piece(piece, piece.coordinate)
 	var imported := ClassicChessCore.import_position(model._capture_projected_position())
@@ -183,10 +182,7 @@ func _base_with(extra: Array[Dictionary]) -> Dictionary:
 func _model(pieces: Array) -> ChessBoardModel:
 	var model := ChessBoardModel.new(); model.startup_mode = ChessBoardModel.StartupMode.EMPTY; model.diagnostic_logging_enabled = false
 	add_child(model); model.initialize_battle()
-	for row in model.board:
-		for piece in row:
-			if piece != null: model.unregister_piece(piece)
-	model.board.clear()
+	model.dispose_owned_state()
 	for _row in range(8): model.board.append([null, null, null, null, null, null, null, null])
 	for piece in pieces: model.add_piece(piece, piece.coordinate)
 	model.current_turn = "white"

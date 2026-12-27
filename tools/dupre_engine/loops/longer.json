@@ -1,0 +1,6 @@
+{
+  "phase": "3d.3i.5b.4b",
+  "question": "Does another ply change the unique seven-ply choices in Slime's cycle? Which of the alternative continuations is still as good when the opponent gets another move?",
+  "sample": "Use the same four repeated positions (actions 103–106). Keep the same player, responses and evaluation, the work cap off for the old seven-ply record and the book off. Check consistency with every verified eight-ply choice. Perform this review before considering a penalty or randomness.",
+  "analysis": "Use the verified twenty-ply-capacity engine to request nine plies. First use normal bounds, then an open window for every first action. Give each 56000000 transitions per position. Optional partial comparisons are never counted as new depths. For incomplete full-root searches report coverage without treating the missing alternatives as worse. Verify the scores and first moves for all shared horizons against the full-root search. Report parity, alternatives that remain strong at consecutive depths, actual exposure, and whether the loop choice is still best. Replay the new forecasts and the single-step continuations through the game. A changed preference without a better, stable consequence is not a demonstrated improvement."
+}

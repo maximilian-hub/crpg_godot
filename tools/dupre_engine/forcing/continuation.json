@@ -1,0 +1,32 @@
+{
+  "phase": "3d.3n.7g",
+  "purpose": "Can a player complete a long tactical plan after the opponent chooses a defense? Test only in an isolated directory. The development release and campaign stay unchanged.",
+  "scope": "Consider the earlier staged attacks with no prompt belonging to the attacking player. Every opponent response, including prompts, must still be covered. Decline unavailable decisions and verify the proposed suffix from the actual public root at every new turn. Require the same playing side but never infer a win from a saved move or board key. Keep the Necromancer placement study separate.",
+  "steps": [
+    [
+      3,
+      512
+    ],
+    [
+      5,
+      1536
+    ],
+    [
+      7,
+      4096
+    ],
+    [
+      9,
+      16384
+    ],
+    [
+      11,
+      40960
+    ]
+  ],
+  "budget": 63488,
+  "usec": 250000,
+  "method": "On a normal clock, keep an existing verified win, approved opening and solved positions. Run only after the normal comparison when enough clock remains. Recheck the whole proposal within 250 ms including serialization, with at most 63,488 search transitions and up to 63,488 validation transitions. A saved continuation can be used before starting the ordinary search only after a fresh complete verification. Cap that check at 250 ms. Expired, malformed, interrupted or unsupported continuations cannot supply a move. Discard history when the controller resets. No credit toward full-width depth.",
+  "observations": "All attacks found in the original main and Classic series, including cases with earlier wins and recorded misses. Test whole-game public positions without annotations. Use counterfactual search from the same board. Check all positive proposals and restarts with the game verifier. Keep opportunities in later or corrected games separate.",
+  "games": "Use both distinct missed Classic positions on seed 60424 and both advanced Cannon positions at 94 and 96 as integration controls. With actual CPU tickets, play once with each legal first reply if there are no prompts and the starting proposal is available. Complete a longest line from each as a real game. Vary the pace and the continuation order. Also test interruptions and unrelated public states. These are familiar positions, not a win-rate sample."
+}

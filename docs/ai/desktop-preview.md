@@ -1,5 +1,7 @@
 # Play experimental Dupré
 
+Use [Advanced](advanced-play.md) for the current desktop trial. The seven-ply builds remain available as [Openings](openings.md) and [Lab](lab.md). This guide covers the separate five-ply preview.
+
 **On Max’s Intel Mac**, close any old preview and double-click **[Play Experimental Dupre.command](../../Play%20Experimental%20Dupre.command)** in the Godot project folder. Look for the gold **DUPRÉ TEST · WRAITH** panel in the upper right. This heading identifies the build even when you play other kings. Running the old Slime scene with F6 still opens six kings. The normal sandbox and campaign are unchanged.
 
 1. The board starts in Edit with two Classic Kings, Auto on and Black assigned to **Dupré Test**. For a **Wraith mirror**, set **White on reset** and **Black on reset** to **Wraith King**, then press **R**. The selectors apply on reset.

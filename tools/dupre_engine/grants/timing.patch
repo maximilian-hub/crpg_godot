@@ -1,0 +1,21 @@
+--- a/observer.gd
++++ b/observer.gd
+@@ -19,12 +19,18 @@
+ 			brain.max_book_moves == 0, "changed search limits"): return {}
+ 	var stamps := []
+ 	var capture := func(_action): stamps.append(Time.get_ticks_usec())
++	var answers := []
++	var record := func(_kind,_option): answers.append(Time.get_ticks_usec())
+ 	cpu.model.primary_action_committed.connect(capture)
++	cpu.model.authoritative_selection_committed.connect(record)
+ 	var row := await super._turn({"id":id}, cpu, other, start)
+ 	cpu.model.primary_action_committed.disconnect(capture)
++	cpu.model.authoritative_selection_committed.disconnect(record)
+ 	if row.is_empty() or not _require(stamps.size() == 1, "commit time missing"): return {}
+ 	var job = cpu.ticket
+ 	if not _require(job.deadline - job.began == 7000000, "changed ticket budget"): return {}
++	if not _require(answers.size()==row.played.choices.size(),"lost response time"): return {}
++	row.answers_us = answers.map(func(t): return t-row.begin_us)
+ 	row.commit_us = stamps[0] - row.begin_us
+ 	row.submit_us = job.sent - row.begin_us
+ 	row.ticket_us = job.began - row.begin_us

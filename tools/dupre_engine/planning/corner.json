@@ -1,0 +1,6 @@
+{
+  "phase":"3d.3h.1b",
+  "precondition":"Fresh Black after Ke7 Bxf6 selected a mortar attack on g2. Report this separately as a discovery after offering the first move. It does not count for M4.",
+  "test":"From the settled state after Qd6 Bxf6 Qxf6 and Ke7 Bxf6 mortar g2, play five further fresh seven-ply decisions through the same turn. Use the same response policy at prompts. Separately challenge g2 with h4, Rh3 and Nf3 if legal, always allowing Black an independent seven-ply decision. Record any objection or premature end.",
+  "review":"Compare royal HP, surviving units, choices and actual blast damage. Check for an immediate kill at the endpoint and compare a seven-ply assessment with these material facts. Compare to the d2 resistance separately. Do not infer a forced result from a forecast."
+}

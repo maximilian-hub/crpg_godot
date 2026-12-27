@@ -1,0 +1,15 @@
+{
+  "phase": "3d.3n.3g",
+  "question": "The last complete six-ply answer and a challenger from a partial seventh iteration can both trail a quiet move at the back of the legal list. Can a different root order rescue more of those decisions at the original work limit?",
+  "scope": "Diagnostic copies only. Preserve the qualified player. No new features in the signed worker, no claims of strength or savings in wall time from this comparison.",
+  "inputs": "Take every Advanced Maximum last_completed and partial_comparison result from the graphics-off clock, the 48 middlegames and the repeated 48 rendered middlegames. These are 74 seven-ply cutoffs across 17 boards. Five boards have been investigated already. Separate them from the remaining twelve. The same board can recur with several different work allowances. Match the live public sample without reading private random states.",
+  "control": "Use Advanced at the reported number of completed resolutions and finish seven without a deadline as a separate reference. Score each action again with a fresh full window and no cross-root pruning. Compare the actual choices and values. The difference from the best value measures missed score at seven only. The same engine supplies the value. It may be wrong beyond that horizon.",
+  "arms": {
+    "standard": "Reproduce the original clock decisions at their work counts.",
+    "previous": "Keep the six-ply winner first. Give its predecessor from five a chance immediately afterwards.",
+    "contenders": "Keep the six-ply winner first. Try a route early if its reported value was at least the leader's on both five and six. Preserve the relative order within each group. This includes upper bounds only as a hint.",
+    "effort": "Keep the six-ply winner first. Sort remaining initial actions stably by decreasing resolutions needed at six, including all prompt decisions and re-searches for that primary."
+  },
+  "limits": "Change only the seventh iteration at the root. Exclude roots with an active pursuit from reordering. Leave exact scores, book tests, verification, emergency actions, clock policy, tie-breaking logic and prompt ownership alone. Exercise all observed work cuts and repeat the full seven. Check the first six completed iterations and all root bounds. Replay forecast lines, legal responses and every changed decision. Report outright gains and losses by position and by observation, remaining depth, HP and danger. Include every regression.",
+  "decision": "A candidate needs fewer lost points overall without introducing an immediate loss, jeopardizing HP, losing depth or worsening a previously correct decision. Include the untouched pursuit positions as controls. A change must also help beyond the original motivating case to justify the next test on a wider panel. Do not use these data alone to change Advanced."
+}

@@ -1,7 +1,7 @@
 CHESS RPG — CURRENT AI OPPONENTS
 ================================
 
-Live brains reviewed 20 December 2026 · Desktop preview updated 22 December 2026
+Live brains reviewed 20 December 2026 · Desktop previews updated 25 December 2026
 
 Purpose
 -------
@@ -14,8 +14,38 @@ records results and PURE_DATA_AUTHORITATIVE_CORE_INTENT.txt maps the rules.
 The iterative-deepening challenger in tools/dupre_depth_ladder.gd runs offline.
 The December audit in DUPRE_AI_AUDIT.md documents the baseline and its limits.
 
-Separate desktop preview
-------------------------
+Separate desktop previews
+-------------------------
+
+Play Dupre Advanced.command opens the current experimental configuration
+on the Intel development Mac. Press P to play White against Black in a Classic
+mirror at Maximum. Choose either pace with or without the opening book. It
+supports the same eight kings as Openings. Both paces keep seven seconds as
+the ceiling. Maximum tries to complete seven plies before it estimates the
+cost of going deeper. Balanced can stop after five. Both can reach nine.
+A ply is one primary decision, including the choices needed to resolve it.
+
+Advanced remembers recently submitted moves and can confirm an equally
+scored alternative when a position returns or an early rook would waste
+time. It can prove short wins involving promotions and grants, use exact
+Classic endings with two or three pieces and look for the longest defense
+in proven short losses. The panel and recordings distinguish the active
+player. See docs/ai/advanced-play.md for setup and docs/ai/advanced.md for
+tested behavior, limitations and performance.
+
+Play Dupre Openings.command keeps the seven-ply comparison on the
+Intel development Mac. Press P for a Classic mirror with Black on Auto at
+Maximum. It includes the seven kings below plus Minotaur. Each side can
+select Maximum or Balanced with or without the screened opening book. The
+player searches up to seven primary decisions at a seven-second ceiling.
+It can verify a suggestion, refuse it or leave the family. A shortcut
+displays the opening name. The decision record keeps its checking depth
+separate from normal search. See docs/ai/openings.md.
+
+Play Dupre Lab.command keeps the earlier eight-king player and both paces
+without a book. The Openings player also changes search and movement grant
+choices. Compare its two book settings to measure opening behavior. Both
+players retain the regular opponent on unsupported armies. See docs/ai/lab.md.
 
 Play Experimental Dupre.command opens a development sandbox on Max's Intel Mac.
 Its extra Dupré Test option uses a private native search worker for Classic,

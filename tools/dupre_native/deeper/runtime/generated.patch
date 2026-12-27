@@ -1,0 +1,88 @@
+--- a/resolve.hpp
++++ b/resolve.hpp
+@@ -36,4 +36,10 @@
+ using Events = std::vector<Event>;
+ 
+ Step resolve(const Board &parent, const Command &cmd, const IdSupply &supply, Events *events = nullptr);
++
++namespace detail {
++// Search only. The route must have been emitted by generate(parent) or
++// verified by legal(parent,route). Never accept a submitted command here.
++Step resolve_generated(const Board &parent, Action route, const IdSupply &supply);
++}
+ } // namespace dupre
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -821,12 +821,9 @@
+         if (b.choice.kind == Prompt::none) finish(actor,primary,phase,promoted);
+     }
+ };
+-} // namespace
+-
+-Step resolve(const Board &parent, const Command &cmd, const IdSupply &supply, Events *events) {
+-    if (events) events->clear();
++
++Step settle(const Board &parent, const Command &cmd, const IdSupply &supply, Events *events) {
+     Step out{parent};
+-    if (!valid(parent, cmd)) return out;
+     try {
+         Resolver{out.state, supply, events}.apply(cmd);
+         out.status = out.state.choice.kind == Prompt::none ? Status::completed : Status::pending;
+@@ -836,4 +833,18 @@
+     }
+     return out;
+ }
++} // namespace
++
++Step resolve(const Board &parent, const Command &cmd, const IdSupply &supply, Events *events) {
++    if (events) events->clear();
++    if (!valid(parent,cmd)) return Step{parent};
++    return settle(parent,cmd,supply,events);
++}
++
++Step detail::resolve_generated(const Board &parent, Action route, const IdSupply &supply) {
++#if defined(DUPRE_CHECK_GENERATED)
++    if (!legal(parent,route)) throw std::logic_error("Ungenerated search action");
++#endif
++    return settle(parent,Command{route},supply,nullptr);
++}
+ } // namespace dupre
+--- a/search.cpp
++++ b/search.cpp
+@@ -54,12 +54,16 @@
+ 
+     // A work interruption can return an earlier decision. Unknown rules or
+     // a cancelled request invalidate the whole request, including old scores.
+-    Step apply(const Board &b, const Command &cmd) {
++    Step apply(const Board &b, const Command &cmd, bool generated = false) {
+         poll();
+         if (limits.work >= 0 && out.counts.resolutions >= limits.work) throw Stop::work;
+         ++out.counts.resolutions;
+         if (cmd.answer != Prompt::none) ++out.choices;
+-        Step step = resolve(b,cmd,ids);
++        // Only primary moves straight from the generator or a checked
++        // sibling hint. The verifier, prompts and public commands stay
++        // on the fully checked resolver.
++        Step step = generated && cmd.answer == Prompt::none ?
++            detail::resolve_generated(b,cmd.action,ids) : resolve(b,cmd,ids);
+         if (limits.searched && out.counts.resolutions == 1) *limits.searched = true;
+         if ((step.status != Status::completed && step.status != Status::pending) ||
+             step.state.streams != root.streams) throw Stop::unsupported;
+@@ -93,7 +97,7 @@
+         generate(b,actions);
+         for (Action a : actions) {
+             if (!candidate(b,a,test)) continue;
+-            Step step = apply(b,Command{a});
++            Step step = apply(b,Command{a},true);
+             ++e.resolutions;
+             if (step.status == Status::pending) ++e.pending;
+             else if (won(step.state.result,b.actor)) {
+@@ -114,7 +118,7 @@
+     // Branch the moving pawn's own promotion inside this primary. Other
+     // prompts are conditional on the existing policy, even for the opponent.
+     Line explore(const Board &b, Action a, int left, int ply, Window w, Plan first, Replies &replies) {
+-        const Step step = apply(b,Command{a});
++        const Step step = apply(b,Command{a},true);
+         const auto &c = step.state.choice;
+         const bool branch = c.kind == Prompt::promotion && c.caller == a.id && c.owner == b.actor;
+         if (branch) ++out.prompts;

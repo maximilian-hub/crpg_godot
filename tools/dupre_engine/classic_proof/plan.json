@@ -1,0 +1,12 @@
+{
+  "phase": "3d.3n.6f",
+  "question": "Can exact transpositions and a verified last-turn test make the larger Classic survival question affordable?",
+  "origin": "The 60424 departure was already proved losing in eleven more actions. With the original king move 32 of 41 replies hit the screening limit. The 60421 control gives a direct comparison with the slower proof. Both positions informed the method. Use the two departures as positive comparisons. Do not change the earlier tests.",
+  "input": "The same four public positions and absolute deadlines from the earlier fork review. Preserve every ability restriction. Only ordinary single-hit pieces with two moved Classic kings, pawns of at most one color, no effects, no pending decisions and no other objectives. King captures decide the game. No en passant or castling is possible. Promotion belongs to the mover and is part of the same action.",
+  "method": "Ask whether White can force a win by the deadline. Solve exactly or declare the question open. No static scores, selective pruning, advice, playing time claim or guessed draws. Limit each request to 100 million resolutions, four million table entries and eight million certificate entries. If too large, separate the question at the first move as in 3d.3n.6e.3. The game must produce every successor and verify every required branch.",
+  "verification": "Replay the submitted strategy using the game rules. Require all adversary decisions and one legal choice on each turn of the claimant. A reference can only reuse a completed subtree for the same state and same remaining depth. Compare exact fields with the game, including piece identities, order and pawn rights. Only at a final attacking turn in a survival proof may the verifier terminate by generating every legal route and ruling out a move onto the opposing king. Test this shortcut against full settlement. A failed proposal, missing branch, invalid reference, false leaf, unsupported input or limit earns no proof.",
+  "controls": "Compare with ordinary fully replayed proofs at shallow depths, including both sides, positive wins, survival, promotion and repeated positions. Test deliberately defective proofs, out-of-scope states and work exhaustion. Compare optimized and sanitizer builds. Quantify the reduction in verified commands separately from wall time on experimental builds. No gain to the installed player is implied.",
+  "work": 100000000,
+  "entries": 4000000,
+  "tokens": 8000000
+}

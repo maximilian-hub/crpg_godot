@@ -1,0 +1,28 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -264,6 +264,25 @@
+         stats.ranked += actions.size();
+         auto &ordered = lists[ply].ranked;
+         rank_into(b,actions,ply ? &history : nullptr,ordered);
++        // Restrict this preference to equal quiet priorities at the root.
++        // A book recommendation or principal move still goes first below.
++        if (!ply && left >= 4 && b.turn <= 12 && b.count >= 24 && !b.pursuit.count &&
++            !b.mortar_count && !b.stored[0].piece.id && !b.stored[1].piece.id) {
++            auto quiet = [](const Ranked &r) { return !r.priority && !r.category; };
++            const auto from = std::find_if(ordered.begin(),ordered.end(),quiet);
++            const auto to = std::find_if_not(from,ordered.end(),quiet);
++            std::stable_partition(from,to,[&](const Ranked &r) {
++                const Action &a = r.action;
++                if (a.kind != Kind::move || a.via != absent || b.at(a.to) ||
++                    b.at(a.from)->type != Type::pawn) return false;
++                const int home = a.side == Side::white ? 7 : 0;
++                const int file = col(a.from);
++                if ((file != 3 && file != 4) || col(a.to) != file ||
++                    row(a.from) != (home == 7 ? 6 : 1)) return false;
++                const Piece *bishop = b.at(square(home,file == 3 ? 2 : 5));
++                return bishop && bishop->side == a.side && bishop->type == Type::bishop;
++            });
++        }
+         if (!ply && out.iterations.size() >= 2 && b.pursuit.count) compare_escape(ordered);
+         // An upper bound equal to the leader is not proof of a tie.
+         // Search the previous best primary with a full window, then

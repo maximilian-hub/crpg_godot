@@ -1,0 +1,20 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -233,6 +233,17 @@
+         auto &ordered = lists[ply].ranked;
+         rank_into(b,actions,ply ? &history : nullptr,ordered);
+         if (!ply && out.iterations.size() >= 2 && b.pursuit.count) compare_escape(ordered);
++        // An upper bound equal to the leader is not proof of a tie.
++        // Search the previous best primary with a full window, then
++        // require an actual improvement. Do not drop duplicate grants.
++        if (!ply && out.iterations.size() >= 2 && !refuted(out.selected.moves[0])) {
++            const Action prior = out.selected.moves[0].action;
++            auto it = std::find_if(ordered.begin(),ordered.end(),[&](const Ranked &r) {
++                return r.action == prior;
++            });
++            if (it == ordered.end()) throw Stop::unsupported;
++            if (it != ordered.begin()) std::rotate(ordered.begin(),it,it+1);
++        }
+         for (const Ranked &r : ordered) {
+             poll();
+             if (!ply && (limits.work < 0 || out.counts.resolutions < limits.work))

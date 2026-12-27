@@ -1,0 +1,12 @@
+{
+  "phase": "3d.3n.5c",
+  "reason": "Openings won both developed Quarterly mirrors. The first split was Black's eighth decision in the test sequence. Openings kept the six-ply bishop grant to h6. Advanced switched to the rook grant to a7 during an unfinished seventh iteration. Near the ends both Advanced forecasts changed to a loss on the next search after stopping early for predicted cost.",
+  "source": ["quiet-quarterly_initiative-white", "quiet-quarterly_initiative-black"],
+  "actions": [65, 76],
+  "earlier": "Include all eight Advanced moves chosen by partial comparison in the two games, even the seven after the first divergence. Finish the ordinary seven-ply searches and score every starting action independently. Check exact grant choices and the reported partial comparison. Replay forecast lines and check each proposed alternative against immediate opposition. An exact search score is evidence at that horizon only.",
+  "later": "At 65 and 76 the player chose after seven plies with no previous visits. Run a fresh ten-ply search with the same witness, no soft target, no elapsed-time claim and a maximum of 56 million resolutions. Retain the last completed depth and distinguish it from any partial answer. Check the old seven-ply decision, all additional choices and the independent proof window through the original result.",
+  "search_limit": 56000000,
+  "proof_limit": 10000000,
+  "verify": "Ask whether the winner could force victory in ten actions before each decision. Separately ask the nine-action question after the observed move and every different proposed alternative, using the game to settle any prompts. Try the observed play first on the originally played line. The independent solver must cover every defensive option for a winning claim. Treat any capped or uncertain answer as unresolved. Preserve prompt conditions and make no assumption that the first split caused either loss.",
+  "limits": "These two losses motivated the tests. Keep the new diagnostics outside both installations. A stronger selection on these positions would need independent examples and tests of total waiting time."
+}

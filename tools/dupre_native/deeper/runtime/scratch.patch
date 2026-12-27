@@ -1,0 +1,80 @@
+--- a/judgment.hpp
++++ b/judgment.hpp
+@@ -35,6 +35,8 @@
+ bool attacks(const Board &b, const Piece &p, Square target);
+ int evaluate(const Board &b, Side perspective, int ply);
+ std::vector<Ranked> rank(const Board &b, const Actions &legal, const CutHistory *pattern = nullptr);
++void rank_into(const Board &b, const Actions &legal, const CutHistory *pattern,
++               std::vector<Ranked> &result);
+ // Possible damage, never a score. Pointers refer to the unchanged parent.
+ struct WinScreen {
+     const Piece *target{};
+--- a/judgment.cpp
++++ b/judgment.cpp
+@@ -172,7 +172,14 @@
+ 
+ std::vector<Ranked> rank(const Board &b, const Actions &legal, const CutHistory *pattern) {
+     std::vector<Ranked> result;
++    rank_into(b,legal,pattern,result);
++    return result;
++}
++
++void rank_into(const Board &b, const Actions &legal, const CutHistory *pattern,
++               std::vector<Ranked> &result) {
+     const auto hints = order_hints(b);
++    result.clear();
+     result.reserve(legal.size());
+     for (Action a : legal) {
+         const int c = category(b,a);
+@@ -182,7 +189,6 @@
+         if (a.priority != b.priority) return a.priority > b.priority;
+         return a.bias != b.bias ? a.bias > b.bias : a.index < b.index;
+     });
+-    return result;
+ }
+ 
+ namespace {
+--- a/search.cpp
++++ b/search.cpp
+@@ -38,6 +38,13 @@
+     Search out{};
+     CutHistory history{};
+     Actions legal{};
++    // A descendant always uses a larger ply, even after a forced pass.
++    // Parent vectors remain valid through promotions and re-searches.
++    struct Scratch {
++        Actions moves;
++        std::vector<Ranked> ranked;
++    };
++    std::array<Scratch,max_depth+1> lists{};
+ 
+     void poll() const {
+         if (limits.cancel && limits.cancel->load(std::memory_order_relaxed)) throw Stop::cancelled;
+@@ -82,7 +89,7 @@
+         const auto test = threatened(b);
+         if (!test.target) return value;
+         ++e.lists;
+-        Actions actions;
++        auto &actions = lists[ply].moves;
+         generate(b,actions);
+         for (Action a : actions) {
+             if (!candidate(b,a,test)) continue;
+@@ -194,7 +201,7 @@
+                 }
+             }
+         }
+-        Actions actions;
++        auto &actions = lists[ply].moves;
+         generate(b,actions);
+         if (actions.empty()) throw Stop::unsupported;
+         stats.generated += actions.size();
+@@ -205,7 +212,8 @@
+             actions.erase(used);
+         }
+         stats.ranked += actions.size();
+-        auto ordered = rank(b,actions,ply ? &history : nullptr);
++        auto &ordered = lists[ply].ranked;
++        rank_into(b,actions,ply ? &history : nullptr,ordered);
+         if (!ply && out.iterations.size() >= 2 && b.pursuit.count) compare_escape(ordered);
+         for (const Ranked &r : ordered) {
+             poll();

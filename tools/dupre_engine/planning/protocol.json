@@ -1,0 +1,14 @@
+{
+  "phase":"3d.3h.1",
+  "name":"Planning transfer from M4 v2 to the eight-king player",
+  "parent":"tools/dupre_m4_protocol.json",
+  "panel":["cannon158","cannon34","promotion","race","win44","quarterly100","wraith42"],
+  "original":"tools/dupre_sibling_m4_results.json",
+  "isolation":"Use only the frozen M4 boards. Verify historical identity before the public transformation. Pass only position, neutral seed and limits to the CPU. Leave annotations and any suggested moves out. No book. Seal every original decision in both arms before generating challenges. Seal follow-ups before trying alternate moves.",
+  "arms":[4,7],
+  "clock":"Three rotations per arm of the original panel with the starting arm alternating. Seven seconds per primary through submission, 125 ms of that for handoff. Use Maximum with the signed eight-king worker and the exact controller. Modify only the depth constant in a separate copy for the four-ply control. Neither arm replaces the original M3 result. Score each independently.",
+  "integrity":"Check legality, prompt owners and choices, actual successors and scores through the pure rules. Recreate committed work separately. Log any emergency, interruption or overrun. Count a late or fallback turn as a miss. Do not substitute counterfactual continuations.",
+  "grading":"Use the safety and incremental credit conditions of M4 v2. A qualifying motif must score at least two of three runs. Require two distinct motifs including one mixed case and all safety controls to pass the arm. Count only a completed prediction followed by successful fresh play under resistance with new evidence over the immediately shallower completed iteration. Independently reproduce shallower results. Honor explicit promotion choices.",
+  "challenges":"Challenge a holding Cannon 158 root with Qb8, and promotion with f2. Require an actual defense on the next turn. In Cannon 34 require a predicted high-value delayed threat, an actual target exit and useful remaining pressure. Record exact prediction separately. Apply the original Wraith 42 survival rule, never grade the queen trade. No credit for invented answers, earlier iterations alone, or short verified wins on safety controls.",
+  "additional":"Report earliest evidence of the idea in a completed line, persistence, adverse defenses and whether the forced defense was tied for the opponent's best score with the remaining depth. A useful plan available earlier is a separate result. Use fresh planning tests if the inherited panel has little power to discriminate."
+}

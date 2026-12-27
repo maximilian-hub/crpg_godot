@@ -1,0 +1,109 @@
+extends "<player>"
+## Drive a real Manual CPU. A speculative suggestion cannot change the
+## game, consume randomness or progress a family before submission.
+
+
+func _cancel_during(cpu: ChessCpuPlayer) -> void:
+	if not _require(cpu.is_thinking and cpu.ticket and not cpu.ticket.token.is_empty(), "not running"): return
+	cpu.cancel_pending_schedule()
+
+
+func _damage(job, action: ChessPrimaryAction) -> void:
+	var f: Dictionary = job.forecast
+	var test = job.opening
+	for patch in [{"depth":5.5},{"status":"partial_comparison"},{"verification":"reply_win"},
+			{"root_rows":[]},{"value":null},{"value":f.value+1}]:
+		_require(not test.confirm(job.brain,action,true,f.merged(patch,true)),"invalid confirmation")
+	var broken := f.duplicate(true)
+	broken.root_rows[0].bound = "upper"
+	_require(not test.confirm(job.brain,action,true,broken),"bound counted as exact")
+	_require(not test.confirm(job.brain,action,false,f),"reserve as book")
+	_require(test.confirm(job.brain,action,true,f),"lost clean result")
+
+
+func _turn(item: Dictionary, cpu: ChessCpuPlayer, other: ChessCpuPlayer, start: ChessCoreState) -> Dictionary:
+	var board := cpu.model
+	var brain := cpu.brain as DupreAiBrain
+	var initial: Dictionary = brain.capture_debug_state().opening
+	var state := cpu.rng.state
+	var recorded := []
+	var capture := func(d): recorded.append(d)
+	board.primary_action_committed.connect(capture)
+	var result := {"id":item.id,"trial":item.trial}
+	if item.trial=="during": _cancel_during.call_deferred(cpu)
+	var thought: ChessAiThought = await cpu.think()
+	var job = cpu.ticket
+	_require(visible(brain,cpu,initial,state),"proposal changed session")
+	_require(_position(start) == ChessPositionCodec.to_dictionary(board.capture_position()),"thought changed board")
+	if item.trial=="during":
+		_require(thought==null and job.cancelled and not job.valid() and not await cpu.execute_thought(),"in-flight publication")
+		# Cancellation resumes Think inside the CPU's signal. Unwind
+		# that callback before the test harness frees the CPU.
+		await process_frame
+		for i in 60:
+			if Guard.Ticket.command("idle")=="idle": break
+			await process_frame
+		_require(Guard.Ticket.command("idle")=="idle","outstanding job")
+	else:
+		if not _require(thought!=null and job.valid() and job.opening.hit,"missing verified opening"): return {}
+		var action: ChessPrimaryAction = job.lookup(job.selected)
+		if not _require(action!=null and job.forecast.stop=="book","missing recommendation"): return {}
+		_damage(job,action)
+		var selected: Dictionary = job.opening.candidate.duplicate(true)
+		result.chosen = selected
+		result.family = job.opening.profile().family
+		result.depth = job.forecast.depth
+		var node: int = job.opening.profile().node
+		match item.trial:
+			"retry":
+				cpu.cancel_pending_schedule()
+				_require(not await cpu.execute_thought() and job.cancelled,"held thought executed")
+				var next: ChessAiThought = await cpu.think()
+				_require(next!=null and cpu.ticket!=job and job.cancelled and visible(brain,cpu,initial,state),"lost retry")
+				job = cpu.ticket
+				_require(job.opening.hit and job.opening.candidate==selected and job.opening.profile().family==result.family,
+						"changed recommendation")
+			"rebuild":
+				_require(board.load_position(ClassicChessCore.export_position(start)),"reload")
+			"side": cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL,other.controlled_color)
+			"pace": cpu.balanced = not cpu.balanced
+			"mode": cpu.configure_mode(ChessCpuPlayer.ExecutionMode.DISABLED,cpu.controlled_color)
+			"book": cpu.use_book = false
+			"brain": cpu.set_brain(ChessCpuPlayer.BrainKind.LEMAY)
+			"seed": cpu.set_random_seed(7)
+			"refresh": cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
+			"cancel": cpu.cancel_pending_schedule()
+			"clear":
+				var invalidate := func(t):
+					if t==null: cpu.use_book = false
+				cpu.thought_changed.connect(invalidate,CONNECT_ONE_SHOT)
+			"normal": pass
+			_: _require(false,"unknown switch")
+		var expected: bool = item.trial in ["normal","retry"]
+		var accepted := await cpu.execute_thought()
+		_require(accepted==expected and not await cpu.execute_thought(),"submission count")
+		if expected:
+			var line := []
+			var settled := _transition(start,selected,[],line)
+			_require(_position(settled)==ChessPositionCodec.to_dictionary(board.capture_position()),"settled board")
+			var final: Dictionary = brain.capture_debug_state().opening
+			_require(cpu.rng.state==job.opening.after and state!=cpu.rng.state,"random stream commit")
+			_require(final.active and final.family==result.family and final.book_moves_played==1 and
+					final.own_actions_played==1 and final.node_id!=node,
+					"family not advanced")
+			cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
+			_require(cpu.brain==brain and brain.capture_debug_state().opening==final,"UI re-rolled family")
+			_require(board.load_position(ClassicChessCore.export_position(start)) and
+					brain.capture_debug_state().opening==initial,"stale family after reload")
+		else:
+			_require(not job.valid() and brain.capture_debug_state().opening==initial,"canceled session")
+			if item.trial!="seed": _require(cpu.rng.state==state,"canceled draw")
+			_require(_position(start)==ChessPositionCodec.to_dictionary(board.capture_position()),"stale submission")
+	board.primary_action_committed.disconnect(capture)
+	_require(recorded.size()==int(item.trial in ["normal","retry"]),"wrong actual submissions")
+	result.commits = recorded.size()
+	return result
+
+
+func visible(brain: DupreAiBrain,cpu: ChessCpuPlayer,prior: Dictionary,state: int) -> bool:
+	return brain.capture_debug_state().opening==prior and cpu.rng.state==state and brain._pending_book_action.is_empty()

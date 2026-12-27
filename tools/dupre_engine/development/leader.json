@@ -1,0 +1,6 @@
+{
+  "phase": "3d.3i.3d.6",
+  "question": "Can the player consider a developing move when only an unpressed quiet rook leads at six? Keep other starting choices unchanged. On a tied bound, actually search both moves again at seven. No bonus, exact score substitution or change to advice.",
+  "trigger": "One root iteration, at seven, only on a crowded early board with neither a queued shot, a pursuit nor a stored piece. Consider a first quiet minor move from home to a non-edge file, otherwise a central pawn opening the path for a bishop. Only try a route with a previous score or bound still level with the rook. Put the former leader immediately behind it. Keep the full previous action order otherwise.",
+  "comparison": "Test on the 692 distinct requests from 38 opening studies plus the approved public panel. Keep the actual advice, budgets, work cuts, all prompt choices, every shared complete score and the first six iterations. Verify prior answers from the approvals. Recheck immediate safety under all replies, the first change and the continuation with the common opposition study. Reject an earlier missed win, new immediate defeat, loss of depth, or a clear renewed tactical regression. Keep counts of unaffected decisions. If successful play through the changed opening conditions before adopting. Keep the original bishop and rook settings separate."
+}

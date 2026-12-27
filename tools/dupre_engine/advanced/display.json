@@ -1,0 +1,10 @@
+{
+  "phase": "3d.3n.4d",
+  "question": "Does the five-ply result survive competition with the real board, insights and renderer?",
+  "sample": "Use the 48 fixed crowded middlegames without advice, prior visits or new work limits. Repeat every board at both Advanced paces in three rounds, with the public seed, pace and within-round order from the earlier headless comparison. The desktop scene loads each board through Edit and steps one real turn, including reactions and animation. This is a laboratory test, separate from human games.",
+  "processes": "One real window per pace and round. Alternate which pace runs first. Use the same frame cap as the desktop scene check. Allow six frames after loading the board and choosing the pace. Keep the observation through the first frame after submission, including long frames. Time to primary commitment excludes subsequent animations.",
+  "validation": "Check scene identity, selected player, observer, actual move and answers against the game. Reproduce each search with its exact cutoff. Report support, timing, frame intervals, changed decisions, safety and depth at least twice out of three. Treat proofs separately. Compare each board and round with the earlier controller data. Do not treat the rendered time ratio as a pure graphics cost.",
+  "pace_order": [["maximum","balanced"],["balanced","maximum"],["maximum","balanced"]],
+  "fps": 60,
+  "settle_frames": 6
+}

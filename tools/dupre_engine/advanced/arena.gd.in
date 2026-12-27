@@ -1,0 +1,208 @@
+extends "res://tools/dupre_supplement.gd"
+## Observe live play. Each CPU keeps its own ticket, responses and history.
+## Only the verifier can see the other player's configuration.
+const Advanced := preload("<advanced>/ordered/guard.gd")
+const Openings := preload("<openings>/ordered/guard.gd")
+const Slime := preload("res://tools/dupre_native/slime/oracle.gd")
+const Prior := preload("res://scripts/ai/dupre_classic_core_backend.gd")
+const NewPolicy := preload("res://tools/dupre_engine/advanced/response.gd")
+const LIBRARIES := <libraries>
+var settings := {}
+var policies := []
+
+
+func _run() -> void:
+	for path in LIBRARIES:
+		if GDExtensionManager.load_extension(path) != GDExtensionManager.LOAD_STATUS_OK:
+			printerr("INVALID worker ",path)
+			quit(1)
+			return
+	await super._run()
+
+
+func _decode(data: Dictionary) -> ChessCoreState:
+	var s := super._decode(data)
+	if s == null or not _require(Slime.normalize_cargo(s),"invalid cargo"): return null
+	for e in s.autonomous_entities:
+		if e.type_id == &"wraith": e.custom_state.next_move_turn = int(e.custom_state.next_move_turn)
+		if e.type_id == &"arc_mortar": e.custom_state.landing_turn = int(e.custom_state.landing_turn)
+	return s
+
+
+func _find(s: ChessCoreState, move) -> ChessCoreAction:
+	if move is String: return super._find(s,move)
+	var p := s.piece_by_id(move.piece_id)
+	if p == null or p.granted_movement_types.is_empty(): return super._find(s,move)
+	# A movement grant may duplicate an ordinary route.
+	for a in ClassicChessCore.legal_actions(s,s.current_turn):
+		if a.color == move.color and Audit.matches(move,Desc.descriptor(a)): return a
+	_require(false,"missing granted route")
+	return null
+
+
+func _play(item: Dictionary) -> Dictionary:
+	settings = item
+	if not _require(item.work == -1 and item.ms == 7000,"changed budget"): return {}
+	# The supplement's _play forces its own book and search settings. Here
+	# the same controller as the actual preview configures both brains.
+	var model := ChessBoardModel.new()
+	model.startup_mode = ChessBoardModel.StartupMode.EMPTY
+	model.diagnostic_logging_enabled = false
+	model.forced_pass_delay_seconds = 0
+	root.add_child(model)
+	var start := _decode(item.position)
+	if start==null or not _require(model.load_position(ClassicChessCore.export_position(start)),"model import"):
+		model.free()
+		return {}
+	var side := model.current_turn
+	var cpu := _cpu(model,side)
+	var other := _cpu(model,model.get_other_color(side))
+	var result := await _turn(item,cpu,other,start)
+	cpu.free()
+	other.free()
+	model.free()
+	return result
+
+
+func _cpu(model: ChessBoardModel, side: String) -> ChessCpuPlayer:
+	var cpu: ChessCpuPlayer
+	if settings.players[side] == "advanced": cpu = Advanced.new()
+	else: cpu = Openings.new()
+	cpu.model = model
+	root.add_child(cpu)
+	cpu.configure_mode(ChessCpuPlayer.ExecutionMode.MANUAL,side)
+	cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
+	cpu.balanced = settings.pace == "balanced"
+	cpu.use_book = settings.book[side]
+	return cpu
+
+
+func _turn(item: Dictionary, cpu: ChessCpuPlayer, other: ChessCpuPlayer, start: ChessCoreState) -> Dictionary:
+	var board := cpu.model
+	var state := start
+	var turns := []
+	for actor in [cpu,other]:
+		actor.set_random_seed(int(item.context.seed))
+		var brain := actor.brain as DupreAiBrain
+		if not _require(brain.think_budget_msec == 7000 and brain.max_reply_leaves == -1 and
+				brain.max_book_moves == 7,"unexpected brain settings"): return {}
+	for i in int(item.length):
+		if board.battle_over: break
+		var actor := cpu if board.current_turn==cpu.controlled_color else other
+		var row := await _submit(item.id+"."+str(i),actor,other if actor==cpu else cpu,state)
+		if row.is_empty(): return {}
+		turns.append(row)
+		if board.battle_over: break
+		var next := ClassicChessCore.import_position(board.capture_position())
+		if not _require(next.ok,"cannot resume game"): return {}
+		state = next.state
+	return {"id":item.id,"turns":turns}
+
+
+func _verify_answers(s: ChessCoreState, move, choices: Array, selected: Dictionary) -> void:
+	var a := _find(s,move)
+	if a == null: return
+	var step := ClassicChessCore.resolve_action(s,a,false)
+	var used := {}
+	for answer in choices:
+		if not _require(step.status == PENDING,"extra answer"): return
+		var c := step.choice
+		var owner := step.state.piece_by_id(c.piece_id).color
+		var who: String = settings.players[owner]
+		var key := "grant" if c.kind==&"movement_type_grant" else "promotion"
+		var searched := c.kind in [&"promotion",&"movement_type_grant"] and c.piece_id==a.piece_id and selected.has(key)
+		if searched:
+			_require(not used.has(key) and owner==s.current_turn and answer.option==selected[key],"lost searched choice")
+			used[key] = true
+		else:
+			var expected = Prior.policy_option(step.state,c)
+			var advanced = NewPolicy.forecast(step.state,c)
+			var predicted = advanced if who=="advanced" else expected
+			var picked = _option(answer.option)
+			if not _require(picked in c.options and predicted in c.options,"illegal policy choice"): return
+			# Original Openings can place a raised pawn differently from its
+			# forecast. Record that known difference for the control only.
+			_require(picked==predicted or (who=="openings" and c.kind==&"raise_dead"),"own policy disagreement")
+			policies.append({"owner":owner,"player":who,"kind":c.kind,"caller":c.piece_id,"actual":answer.option,
+					"openings":_wire(expected),"advanced":_wire(advanced)})
+		step = ClassicChessCore.resolve_choice(step.state,_option(answer.option),false)
+	for key in ["promotion","grant"]:
+		_require(used.has(key)==selected.has(key),"unused searched choice")
+
+
+func _submit(id: String, cpu: ChessCpuPlayer, other: ChessCpuPlayer, start: ChessCoreState) -> Dictionary:
+	var board := cpu.model
+	var side := cpu.controlled_color
+	var name_of_player: String = settings.players[side]
+	var before: Dictionary = cpu.brain.capture_debug_state().opening
+	var random_before := str(cpu.rng.state)
+	var primaries := []
+	var prompts := []
+	var choices := []
+	var times := []
+	var answers := []
+	var committed := func(action):
+		times.append(Time.get_ticks_usec())
+		primaries.append(action)
+	var collect := func(kind,option):
+		answers.append(Time.get_ticks_usec())
+		choices.append({"kind":kind,"option":_wire(option)})
+	var promotion := func(p,_options): prompts.append(p.color)
+	var grant := func(king,_target,_options): prompts.append(king.color)
+	var reaction := func(p,_kind,_options): prompts.append(p.color)
+	board.primary_action_committed.connect(committed)
+	board.authoritative_selection_committed.connect(collect)
+	board.promotion_selection_requested.connect(promotion)
+	board.movement_type_selection_requested.connect(grant)
+	board.reaction_selection_requested.connect(reaction)
+	var began := Time.get_ticks_usec()
+	var thought: ChessAiThought = await cpu.think()
+	var elapsed := Time.get_ticks_usec()-began
+	if not _require(thought!=null,"missing decision"): return {}
+	var ticket = cpu.ticket
+	var profile := thought.search_profile
+	var info: Dictionary = profile.native_preview
+	var hit: bool = ticket.forecast.get("stop","")=="book"
+	_require(profile.opening_book_hit==hit and info.book.get("hit",false)==hit and
+			info.book_enabled==cpu.use_book and profile.invalid_root_candidates==0 and
+			profile.get("chance_policy")==&"public_sample_v1","invalid search")
+	_require(info.pace==settings.pace and int(info.depth)==(0 if hit else int(ticket.forecast.get("depth",0))),
+			"wrong depth or pace")
+	_require(info.player==ticket.actual and info.fallback==ticket.reason and
+			thought.brain_id==(&"dupre" if ticket.actual=="worker" else &"emergency"),"wrong source")
+	_require(ticket.deadline-ticket.began==7000000,"changed time limit")
+	_require(_position(start)==ChessPositionCodec.to_dictionary(board.capture_position()),"mutated root")
+	var accepted := await cpu.execute_thought()
+	for i in 12:
+		if not board.has_pending_reaction(): break
+		var prompt := board.get_pending_reaction()
+		var owner := cpu if prompt.calling_piece.color==side else other
+		await owner._resolve_manual_reactions()
+	await process_frame
+	board.primary_action_committed.disconnect(committed)
+	board.authoritative_selection_committed.disconnect(collect)
+	board.promotion_selection_requested.disconnect(promotion)
+	board.movement_type_selection_requested.disconnect(grant)
+	board.reaction_selection_requested.disconnect(reaction)
+	if not _require(accepted and board.is_settled() and times.size()==1,"failed submission"): return {}
+	var action: Dictionary = ticket.selected.duplicate()
+	action.erase("grant")
+	action.erase("promotion")
+	_require(primaries==[action] and not await cpu.execute_thought(),"wrong or duplicated action")
+	var status := Advanced.Ticket.command("idle") if name_of_player=="advanced" else Openings.Ticket.command("idle")
+	_require(ticket.token.is_empty() and status=="idle","worker busy after delivery")
+	var line := []
+	var result := _transition(start,action,choices,line)
+	if result==null: return {}
+	var settled := ChessPositionCodec.to_dictionary(board.capture_position())
+	_require(_position(result)==settled,"settled position differs from pure game")
+	_require(prompts==line[0].choices.map(func(c): return c.owner),"wrong prompt owner")
+	policies = []
+	_verify_answers(start,action,choices,ticket.selected)
+	return {"id":id,"played":line[0],"engine":name_of_player,"settled":settled,
+			"public":ticket.position,"forecast":ticket.forecast,"selected":ticket.selected,
+			"actual":ticket.actual,"calls":ticket.calls,"reason":ticket.reason,"details":info,
+			"commit_us":times[0]-began,"submit_us":ticket.sent-began,"ticket_us":ticket.began-began,
+			"think_us":elapsed,"answers_us":answers.map(func(t): return t-began),
+			"before":before,"after":cpu.brain.capture_debug_state().opening,
+			"random_before":random_before,"random_after":str(cpu.rng.state),"policies":policies}

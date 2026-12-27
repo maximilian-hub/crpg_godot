@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3l.3",
+  "question": "Can cheaper geometric attacks and king safety checks preserve the exact search while reducing CPU time? Which work can be avoided altogether?",
+  "motivation": "A macOS CPU sample of all 57 qualified searches with history-aware reuse showed frequent work in evaluation, line attacks, move ranking, copying and settlement. A sample suggests where to look. Only equal searches on isolated repeated runs can decide if the new code is worthwhile.",
+  "arms": "Keep previous-move reuse fixed. Compare original attack geometry with a compile-time displacement table, original static scoring with a common pass to collect royal safety and both together. Require exact search parity including counters, tie order, partial results and memo usage. Cover all 57 prior requests, 587 regressions and an exhaustive geometry comparison including projected origins and blockers. No changes to rules, search limits or heuristics.",
+  "clock": "Use individual decisions through seven with at most one million resolutions per decision on the same 57 boards. Rotate complete configurations in a balanced order. Use process CPU time as well as elapsed time. Include median totals, individual reversals and results in middlegames. Hold when only one trial is faster on an otherwise unfavorable set. Test any chosen changes under worker timing with the subsequent combined candidate."
+}

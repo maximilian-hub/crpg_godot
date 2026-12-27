@@ -1,0 +1,14 @@
+{
+  "phase": "3d.3f.3d.2",
+  "question": "Will strict transposition reuse buy completed plies or time after charging full state checks and storage?",
+  "parent": "runtime",
+  "reference": "lean",
+  "arms": {
+    "all": ["table.patch"],
+    "deep": ["table.patch", "deeper.patch"]
+  },
+  "timed": ["lean", "all", "deep"],
+  "design": "Request-local memory only after 4096 resolutions and two primary actions. Exclude the frontier. Direct mapped with 8192 slots, stable index and full state equality with ordered pieces, complete last move, timers, abilities and RNG. Record a line and its bound only on normal return. Never use a partial result. Require identical remaining depth, ply, actor and root context. Use exact entries or bounds that already close the window. A narrower version excludes the last internal layer.",
+  "checks": "Preserve outcomes, first choices and exact improvements at every depth. Exercise window boundaries, unrelated actor, distance, horizon, history, conflicts and cancellation. Verify changed forecasts, all interruption points and the previous 327 public boards. Report hits and memory as well as work and time. Keep the hard ceiling, soft pacing and any endgame shortcuts out of this comparison.",
+  "decision": "Favor no table unless either inclusion finishes an additional supported middle in at least two of three runs or both median and total wait for supported starts improve with at least a five percent total reduction. Keep the two forced-pass exceptions and the earlier comparison defenses. Do not count hits alone as a benefit. Preserve a no-cache build."
+}

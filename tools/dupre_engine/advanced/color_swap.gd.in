@@ -1,0 +1,112 @@
+extends SceneTree
+## Exercise the user-facing color swap. Use a fresh temporary output folder.
+## The optional complete run walks both human-controlled kings into danger.
+## Neither scripted pair measures human strength.
+
+var finish := false
+
+func _initialize() -> void:
+	test.call_deferred()
+
+
+func wait_for_turn(box, index: int) -> bool:
+	var end := Time.get_ticks_usec() + 30000000
+	while box.history.cursor < index and Time.get_ticks_usec() < end: await process_frame
+	return box.history.cursor == index and box.model.is_settled()
+
+
+func leave_comment(box, index: int) -> bool:
+	box._toggle_record_panel()
+	box.comment_button.pressed.emit()
+	if not box.report_panel.visible or box.editing_frame != index: return false
+	box.report_observed_edit.text = "Scripted control check %d" % index
+	box.report_notes_edit.text = "Automated fixture. Exposing the king on purpose."
+	box.keep_comment_button.pressed.emit()
+	return box.mode == BoardSandbox.Mode.PLAY and not box.report_panel.visible and not box.record_panel.visible and box.history.cursor == index
+
+
+func expose_king(box, human: String) -> bool:
+	var best: ChessPrimaryAction
+	var rank := -100
+	for a in box.model.get_legal_primary_actions(human):
+		if a.kind != ChessPrimaryAction.Kind.MOVE or not a.piece is KingPiece: continue
+		var forward: int = 7 - a.target.x if human == "white" else a.target.x
+		var score := forward * 10 - absi(4 - a.target.y)
+		if score > rank:
+			best = a
+			rank = score
+	if not best: return false
+	await box.game_controller._on_square_clicked(best.piece.coordinate)
+	await box.game_controller._on_square_clicked(best.target)
+	return true
+
+
+func play(box, human: String, path: String) -> bool:
+	var white := human == "white"
+	var player := "black" if white else "white"
+	for side in ["white","black"]:
+		if box.ai_sides[side] != (side == player): box.ai_side_buttons[side].pressed.emit()
+	var menu: OptionButton = box.ai_brain_options[player]
+	var index := menu.get_item_index(box.EXPERIMENT)
+	if index < 0: return false
+	menu.select(index)
+	menu.item_selected.emit(index)
+	if not box.workers[player].use_book or box.workers[player].balanced: return false
+	box.mode_button.pressed.emit()
+	if box.mode != BoardSandbox.Mode.PLAY or box.ai_mode != ChessCpuPlayer.ExecutionMode.AUTO: return false
+	var notes := []
+	for i in range(24 if finish else 4):
+		if box.model.battle_over: break
+		var actor := "white" if i % 2 == 0 else "black"
+		if actor == human:
+			if box.model.current_turn != human or not box.game_controller.is_player_controlled(human): return false
+			if finish and i >= 2:
+				if not await expose_king(box,human): return false
+			else:
+				var origin := Vector2i(6 if white else 1,4) if i < 2 else Vector2i(7 if white else 0,6)
+				var target := origin + Vector2i(-2 if white else 2,0 if i < 2 else -1)
+				await box.game_controller._on_square_clicked(origin)
+				await box.game_controller._on_square_clicked(target)
+		if not await wait_for_turn(box,i+1): return false
+		var frame: Dictionary = box.history.metadata[i+1]
+		if frame.action.color != actor or frame.context.seed != 81073: return false
+		if actor == human:
+			if not frame.ai.is_empty(): return false
+		elif frame.ai.get("native_preview",{}).get("player") != "worker":
+			return false
+		elif finish and notes.size() < 2 and not box.model.battle_over:
+			if not leave_comment(box,i+1): return false
+			notes.append(i+1)
+	if finish != box.model.battle_over or (finish and notes.size() != 2): return false
+	box.record_save_clean = false
+	box._save_game_record_file(path)
+	if not FileAccess.file_exists(path) or box.active_record.flagged_frames() != notes: return false
+	print(human," control, ",box.history.cursor," actions, notes ",notes," result ",box.model.battle_result)
+	# Reset and exit can both precede completion of the king's visual effect.
+	if finish:
+		for node in box.find_children("*","",true,false):
+			if is_instance_valid(node) and node is ChessKingDeathEffect and node.running:
+				await node.completed
+	box.mode_button.pressed.emit()
+	return box.mode == BoardSandbox.Mode.EDIT
+
+
+func test() -> void:
+	var args := OS.get_cmdline_user_args()
+	finish = args.size() == 3 and args[2] == "finish"
+	var box = load(args[0]).instantiate()
+	root.add_child(box)
+	await process_frame
+	box.seed_spin.value = 81073
+	var ok: bool = box.availability.is_empty() and not box.random_seed_check.button_pressed
+	if ok: ok = await play(box,"white",args[1]+"/white.crpggame")
+	if ok:
+		box.reset()
+		await process_frame
+		ok = box.history.cursor == 0 and box.seed_value == 81073
+	if ok: ok = await play(box,"black",args[1]+"/black.crpggame")
+	if not ok: printerr("Scenario failed at ",box.history.cursor," ",box.record_status_label.text)
+	box.queue_free()
+	for i in 8: await process_frame
+	if ok: print("COLOR SWAP PASSED")
+	quit(0 if ok else 1)

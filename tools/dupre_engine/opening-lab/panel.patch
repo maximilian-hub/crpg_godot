@@ -1,0 +1,174 @@
+--- a/runtime.gd
++++ b/runtime.gd
+@@ -5,7 +5,7 @@
+ const MISMATCH := {"error":"Preview build mismatch."}
+ const CHANGED := {"error":"Preview rules changed."}
+ const FILES := ["preview.tscn","preview.gd","host.gd","runtime.gd","ordered/base.gd",
+-	"ordered/guard.gd","ordered/slime.gd","ordered/ticket.gd","worker.gdextension",
++	"ordered/guard.gd","ordered/opening.gd","ordered/slime.gd","ordered/ticket.gd","worker.gdextension",
+ 	"libdupre_worker.dylib","cJSON-LICENSE.txt"]
+ 
+ 
+@@ -19,7 +19,7 @@
+ 	if not FileAccess.file_exists(manifest): return MISSING
+ 	if FileAccess.get_sha256(manifest)!=release: return MISMATCH
+ 	var data = JSON.parse_string(FileAccess.get_file_as_string(manifest))
+-	if not data is Dictionary or data.get("version")!="dupre-lab-1" or not data.get("inputs") is Dictionary or \
++	if not data is Dictionary or data.get("version")!="dupre-openings-1" or not data.get("inputs") is Dictionary or \
+ 			not data.get("files") is Dictionary or not data.has("rules"): return MISMATCH
+ 	var v := Engine.get_version_info()
+ 	var engine := "%d.%d.%d.%s.%s.%s" % [v.major,v.minor,v.patch,v.status,v.build,v.hash.left(9)]
+@@ -28,7 +28,8 @@
+ 		if not FileAccess.file_exists(path+name): return MISSING
+ 		if FileAccess.get_sha256(path+name)!=data.files.get(name): return MISMATCH
+ 	if not data.inputs.has("scripts/core/pure/classic_chess_core.gd") or \
+-			not data.inputs.has("scripts/sandbox/board_sandbox.gd"): return MISMATCH
++			not data.inputs.has("scripts/sandbox/board_sandbox.gd") or \
++			not data.inputs.has("assets/data/openings/dupre_openings_runtime.json"): return MISMATCH
+ 	for name in data.inputs:
+ 		var source: String = "res://"+name
+ 		if not FileAccess.file_exists(source) or FileAccess.get_sha256(source)!=data.inputs[name]:
+--- a/preview.gd
++++ b/preview.gd
+@@ -3,6 +3,9 @@
+ const Runtime := preload("runtime.gd")
+ const EXPERIMENT := 3
+ const BALANCED := 4
++const WITHOUT := 5
++const BALANCED_WITHOUT := 6
++const CHOICES := [EXPERIMENT, BALANCED, WITHOUT, BALANCED_WITHOUT]
+ const KINGS := [&"classic_king",&"cannon_king",&"necromancer_king",&"arakne_king",&"quarterly_initiative_king",&"slime_king",&"wraith_king",&"minotaur_king"]
+ const SIDES := ["white","black"]
+ const ACCENT := Color("f3c96e")
+@@ -11,6 +14,17 @@
+ const Guarded := preload("ordered/guard.gd")
+ 
+ class TestCpu extends Guarded:
++	var current_seed := -1
++
++	func set_random_seed(value: int) -> void:
++		# Switching modes configures both players. Keep the next draw
++		# for a live family unless the user actually changes the seed.
++		var keep: bool = value==current_seed and brain is DupreAiBrain and brain.opening_session.active
++		var saved := rng.state
++		super.set_random_seed(value)
++		current_seed = value
++		if keep: rng.state = saved
++
+ 	func get_brain_name() -> String:
+ 		return "Experimental Dupre"
+ 
+@@ -52,9 +66,9 @@
+ 	_build_status()
+ 	_refresh_control_states()
+ 	if availability.is_empty() and game.black_cpu_player==workers.black:
+-		print("DUPRE LAB READY ", identification.release)
++		print("DUPRE OPENINGS READY ", identification.release)
+ 	else:
+-		print("DUPRE LAB DISABLED ", availability)
++		print("DUPRE OPENINGS DISABLED ", availability)
+ 
+ 
+ func _add_army_selectors(parent: Control) -> void:
+@@ -69,18 +83,23 @@
+ func _add_brain_selector(parent: Control, label_text: String, color: String) -> void:
+ 	super._add_brain_selector(parent,label_text,color)
+ 	var menu: OptionButton = ai_brain_options[color]
+-	for id in [EXPERIMENT,BALANCED]:
+-		var pace := "Maximum" if id == EXPERIMENT else "Balanced"
+-		menu.add_item("Dupré · " + pace, id)
+-		var detail := "Use the full search budget." if id == EXPERIMENT else "Stop earlier on expensive positions."
+-		menu.set_item_tooltip(menu.item_count - 1, detail + " Up to 7 plies and 7 seconds. Opening book off.")
++	for id in CHOICES:
++		var slower: bool = id in [EXPERIMENT, WITHOUT]
++		var use_book: bool = id in [EXPERIMENT, BALANCED]
++		var pace := "Maximum" if slower else "Balanced"
++		menu.add_item("Dupré · " + pace if use_book else pace + " · no book", id)
++		var detail := "Use the full search budget." if slower else "Stop earlier on expensive positions."
++		var advice := "Checks the opening book against real play." if use_book else "Skips the opening book."
++		menu.set_item_tooltip(menu.item_count - 1, detail+" Up to 7 plies and 7 seconds. "+advice)
+ 		menu.set_item_disabled(menu.item_count - 1, not availability.is_empty())
+ 
+ 
+ func _on_brain_selected(color: String, kind: ChessCpuPlayer.BrainKind) -> void:
+-	var testing := int(kind) in [EXPERIMENT, BALANCED]
++	var testing := int(kind) in CHOICES
+ 	selected[color] = testing and availability.is_empty()
+-	if testing: workers[color].balanced = int(kind) == BALANCED
++	if testing:
++		workers[color].balanced = int(kind) in [BALANCED, BALANCED_WITHOUT]
++		workers[color].use_book = int(kind) in [EXPERIMENT, BALANCED]
+ 	super._on_brain_selected(color, ChessCpuPlayer.BrainKind.DUPRE if testing else kind)
+ 
+ 
+@@ -172,7 +191,14 @@
+ 		pending_ai.performance.core_resolution_count = info.work
+ 		pending_ai.performance.backend = "native_preview"
+ 		pending_ai.performance.fallback_used = not info.fallback.is_empty()
+-		pending_ai.performance.unverified = info.depth==0
++		var hit: bool = info.book.get("hit",false)
++		info["checked_plies"] = int(cpu.ticket.forecast.depth) if hit else 0
++		pending_ai.performance.book_hit = hit
++		pending_ai.performance.book_override = info.book.get("reason","") in [
++			"tactical_override","wraith_king_pressure","quarterly_free_grant","bone_foothold",
++			"certain_ability_threat","imminent_scheduled_hazard","high_impact_ability_action",
++			"uncertain_or_new_ability_danger"]
++		pending_ai.performance.unverified = info.depth==0 and not hit
+ 	_refresh_control_states()
+ 
+ 
+@@ -188,7 +214,10 @@
+ 	var info: Dictionary = pending_ai.get("native_preview",{})
+ 	fallback = not info.get("fallback","").is_empty()
+ 	var name_text := cpu.get_brain_name()
+-	if info.get("player")=="worker":
++	if info.get("player")=="worker" and info.book.get("hit",false):
++		name_text = "Book · %.2f s" % (info.elapsed_us/1000000.0)
++		name_text += "\n"+String(DupreOpeningBook.family(StringName(info.book.family)).get("name",info.book.family))
++	elif info.get("player")=="worker":
+ 		name_text = "%s · %d ply · %.2f s" % [String(info.pace).capitalize(),info.depth,info.elapsed_us/1000000.0]
+ 	elif info.get("player")=="emergency": name_text = "Emergency move"
+ 	elif info.get("player")=="regular": name_text = "Regular Dupré"
+@@ -230,7 +259,7 @@
+ 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ 	box.add_child(column)
+ 	var title := Label.new()
+-	title.text = "DUPRÉ LAB · MINOTAUR"
++	title.text = "DUPRÉ LAB · OPENINGS"
+ 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 	title.add_theme_font_size_override("font_size",16)
+ 	title.add_theme_color_override("font_color",ACCENT)
+@@ -240,6 +269,7 @@
+ 	for label in [status,summary]:
+ 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 		label.add_theme_font_size_override("font_size",15)
++		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+ 		column.add_child(label)
+ 
+ 
+@@ -253,7 +283,9 @@
+ 	for side in SIDES:
+ 		if selected[side]:
+ 			var menu: OptionButton = ai_brain_options[side]
+-			menu.select(menu.get_item_index(BALANCED if workers[side].balanced else EXPERIMENT))
++			var choice := BALANCED if workers[side].balanced else EXPERIMENT
++			if not workers[side].use_book: choice = BALANCED_WITHOUT if workers[side].balanced else WITHOUT
++			menu.select(menu.get_item_index(choice))
+ 			if ai_sides[side]: testing.append(side.capitalize())
+ 		var cpu := game.white_cpu_player if side=="white" else game.black_cpu_player
+ 		if cpu.is_thinking: thinking = side.capitalize()
+@@ -284,7 +316,13 @@
+ 			status.text = "Both · %s" % names[0] if names[0] == names[1] else "W %s · B %s" % names
+ 		else:
+ 			status.text = "%s · %s · 7 s max" % [testing[0], names[0]]
+-		if detail.is_empty(): detail = "Press P to play" if mode==Mode.EDIT else "Opening book off"
++		if detail.is_empty():
++			var active := []
++			for color in SIDES:
++				if selected[color] and ai_sides[color] and workers[color].use_book: active.append(color.capitalize())
++			detail = "Opening book off" if active.is_empty() else "Opening book on"
++			if active.size()==1 and testing.size()==2: detail = "Book · "+active[0]
++			if mode==Mode.EDIT: detail = "Press P to play · "+("No book" if active.is_empty() else "Book on")
+ 	if not thinking.is_empty(): detail = thinking+" is thinking…"
+ 	status.modulate = WARNING if warning else Color.WHITE
+ 	summary.text = detail

@@ -1,0 +1,25 @@
+--- a/search.hpp
++++ b/search.hpp
+@@ -7,7 +7,7 @@
+ 
+ namespace dupre {
+ using Clock = std::chrono::steady_clock;
+-constexpr int max_depth = 5;
++constexpr int max_depth = 7;
+ using Total = std::int64_t;
+ struct Limits {
+     bool witness = true;
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -150,7 +150,10 @@
+     const int ms = limit(v,"ms",-1,3600000);
+     if (ms >= 0) limits.deadline = start + std::chrono::milliseconds(ms);
+     auto s = decode(field(v,"position"),false);
+-    const auto ids = reserve_ids(s,8*(max_depth+1));
++    // Preserve the exact name table and collision checks of shorter requests.
++    // Include a potential terminal witness. Exhaustion still rejects a branch.
++    const int horizon = limits.depth > 5 ? limits.depth : 5;
++    const auto ids = reserve_ids(s,8*(horizon+1));
+     const auto r = search(s.board,ids,limits);
+     if (r.stop == Stop::unsupported || r.stop == Stop::cancelled || !r.selected.count ||
+         !legal(s.board,r.selected.moves[0].action)) throw std::invalid_argument("no decision");

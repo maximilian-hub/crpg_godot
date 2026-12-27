@@ -1,0 +1,9 @@
+{
+  "phase": "3d.3n.7l",
+  "question": "Would the regular engine's move ordering help when direct forcing play cannot prove a forecast? Action 68 in the developed Quarterly game motivated this comparison. It belongs to development, not independent testing.",
+  "change": "Keep the direct attempt, the same first move and choices, and the same remaining work budget as 7k. In the wider attempt order legal moves with the ordinary player, first trying immediate wins, direct threats by the moving attacker and the reply from an earlier branch. Try every defense and retain legal alternatives to the remaining forecast. Do not import the branch solver's full cache, references, scores or choice of move.",
+  "sample": "Test every unverified win forecast in 7i, and every submission with a movement grant on the first move. Retain the two refuted Necromancer predictions and all originally negative cases as controls. Never replace any known proof. Recheck the same selection separately on reset games.",
+  "budget": {"first":16384,"total":63488,"verify":63488},
+  "evidence": "Check optimized versus instrumented results, grade all successful strategies with the independent game and test renewal from every later board. Compare the ordering with 7k on this same selection. Reuse independent game results only after checking identical public input, deadline, entire proof, submitted command, continuation groups and audit counts. Extra strategies must pass from scratch. Treat any open search as unsettled.",
+  "controller": "In isolation, exercise the actual worker and model with a prior continuation for each distinct required direct movement grant. Record exactly which friendly target receives which movement and compare committed moves and choices. Use manual and automatic play at both paces. This measures execution after fresh verification. It does not measure discovery during ordinary play."
+}

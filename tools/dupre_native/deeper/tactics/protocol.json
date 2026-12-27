@@ -1,0 +1,15 @@
+{
+  "phase": "3d.3f.3b",
+  "question": "If a new king attack may have appeared, is proving an old refutation more expensive than normal tactical order? Can learning which equally ranked moves refute most often help elsewhere?",
+  "parent": "order",
+  "reference": "pv",
+  "arms": {
+    "alert": ["alert.patch"],
+    "history": ["history.patch"],
+    "both": ["alert.patch", "history.patch"]
+  },
+  "timed": ["pv", "alert", "both"],
+  "work": "Keep the same 193 five-ply, 51 seven-ply and 327 earlier public inputs. Confirm exact root improvements and choices at every completed depth. Test history alone as a deterministic ablation, then compare alert and both with the previous timed control. No board-specific thresholds.",
+  "checks": "Re-evaluate the same 2483 interruptions. Count gains and losses separately versus both controls. Preserve king escapes and earlier win verifications, verify open roots, replay changed forecasts and sanitize both timing candidates. Investigate a newly lost defense before adoption.",
+  "decision": "Reclaim seven on Wraith 42 without losing other repeated successes. Retain the seven-second ceiling, no book, no new approximation or promotion. Report cumulative wait and misses on all eight middlegames. Test time management separately."
+}

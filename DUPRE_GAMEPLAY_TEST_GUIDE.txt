@@ -1,6 +1,16 @@
 DUPRE GAMEPLAY TEST GUIDE
 =========================
 
+Testing Dupré Advanced
+----------------------
+
+Use Play Dupre Advanced.command on the development Mac. Press P to play
+White. Black starts on Auto at Maximum with the opening book enabled.
+See docs/ai/advanced-play.md for changing sides, armies or pace and
+docs/ai/advanced.md for the tests behind this release. Save the original
+report before resetting. It identifies which preview and player took each
+turn. The main game still uses regular Dupré.
+
 Why Save Games?
 ---------------
 

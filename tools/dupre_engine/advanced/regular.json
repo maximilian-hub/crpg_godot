@@ -1,0 +1,20 @@
+{
+  "phase": "3d.3n.5",
+  "question": "What changes when switching from the regular game opponent to the separately installed Advanced player?",
+  "scope": "Development match on the Intel desktop. Keep it separate from Advanced versus Openings, the human reserve, matches against Max, and campaign promotion. Do not use any result from this series to change either player during the comparison.",
+  "protocol": "Eight mirror matchups. In each, swap which controller is White from the normal start with both books on and separately after the fixed quiet opening below with fresh controllers and books off. Use the same AI seed within each pair. Start each game in its own Godot process. Alternate first assignments and setup order. Use the real brains and manual execution, the regular player's usual 4096-unit cap, Advanced at Maximum and seven seconds per primary decision for both. Record actual elapsed times through submission separately from reactions. Include all over-budget waits and fallbacks.",
+  "openings": "The eight moves given for White are mirrored directly by Black, including pawn moves. Check every action through the game before looking at engine preferences. Require 32 pieces, no captures, no pending decisions or hazards, no immediately attacked enemy piece on either side under the ordinary attack test and White to act. Special abilities may be available. No tuning by result or evaluation. The fixtures are independent of the player's own moves and previous match openings.",
+  "quiet": {
+    "classic": "g2g3 f1g2 g1f3 d2d3 b1d2 c2c3 d1c2 e2e3",
+    "quarterly_initiative": "d2d4 g1f3 e2e3 b1d2 f1e2 b2b3 c1b2 h2h3",
+    "cannon": "g1f3 b1c3 d2d3 e2e3 f1e2 c1d2 a2a3 h2h3",
+    "arakne": "c2c4 b1c3 g2g3 f1g2 g1f3 d2d3 c1d2 a2a3",
+    "necromancer": "e2e4 b1c3 g1e2 d2d3 g2g3 f1g2 c1d2 a2a3",
+    "minotaur": "g1f3 d2d4 g2g3 f1g2 b1d2 b2b3 c1b2 a2a3",
+    "slime": "c2c3 d2d4 g1f3 c1f4 b1d2 e2e3 f1e2 h2h4",
+    "wraith": "c2c4 g1f3 b1c3 e2e3 d2d3 f1e2 c1d2 h2h3"
+  },
+  "first_seed": 71503,
+  "limit": 120,
+  "results": "Score only a winner recorded in the actual game. A battle still running at 120 primary decisions after setup remains unfinished, even with a material lead, a repeated board or a forecast win. Report every pair, wins, draws, unfinished games, clock tails, recurring positions and immediate danger. Preserve the official setup and all played choices. Independently replay the game and the native forecasts. Respect opposing choices in releases, Split and Raise Dead. Inspect reported danger before drawing conclusions."
+}

@@ -1,0 +1,5 @@
+[configuration]
+entry_symbol="dupre_init"
+compatibility_minimum="4.5"
+[libraries]
+macos="libdupre_worker.dylib"

@@ -1,0 +1,25 @@
+--- a/interrupt.cpp
++++ b/interrupt.cpp
+@@ -92,6 +92,22 @@
+     broken.moves[0].action.id = 0;
+     assert(!attempt(b,ids,broken,d,ordinary));
+ 
++    // Exclusive grant controls were independently proved, including
++    // survival against every other chosen movement on the same square.
++    assert(line.moves[0].grant && full.strategy.size() > 1);
++    const int k = full.strategy[1];
++    assert(k>=1 && k<=4 && grant_options[k-1]==*line.moves[0].grant);
++    broken = line;
++    broken.moves[0].grant.reset();
++    assert(!attempt(b,ids,broken,d,1000000));
++    for (auto option : grant_options) {
++        if (option==*line.moves[0].grant) continue;
++        broken.moves[0].grant = option;
++        assert(!attempt(b,ids,broken,d,1000000));
++        ++refuted;
++    }
++    broken.moves[0].grant = Type::queen;
++    assert(!attempt(b,ids,broken,d,1000000));
+     if (auto fake=cJSON_GetObjectItemCaseSensitive(input,"speculative")) {
+         // The advertised three-ply win against a chosen defense is legal.
+         // The knight can instead stop it. Winning in five is different.

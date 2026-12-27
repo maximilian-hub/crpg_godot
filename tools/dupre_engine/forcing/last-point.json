@@ -1,0 +1,14 @@
+{
+  "phase": "3d.3n.7o",
+  "question": "Can a larger soft target on Maximum save White's Quarterly game before the same seven-second deadline? How often does this change the choice, what does it cost and does it cause short losses elsewhere?",
+  "condition": "Use the existing player and ordinary computation. In the comparison arm only, set the soft target to three million when the acting king has lost health down to one. A Classic king begins with one and does not qualify. Keep the first pacing check at seven, ceiling of nine and the same worker handoff. Leave both installed profiles intact.",
+  "current": 1500000,
+  "trial": 3000000,
+  "cap": 9,
+  "pace_from": 7,
+  "seed": 71301,
+  "sample": "Scan every Maximum decision of Advanced in the original four panels. Count all last-point positions, then those stopped by the current forecast, then all where the proposed soft target allows another iteration. Derive the next estimate exactly even when work reached the old soft target. Count each decision. Play every qualifying board with a fresh history and no opening advice, swapping which arm runs first. Repeat the two motivating Quarterly positions twice more. Keep the same method on the reset regular, main and Classic panels as a separate group. The original reach counts and the two Quarterly branches were known when choosing this test.",
+  "controls": "Verify optimization versus the game and the original worker at the work and time boundaries. Verify every different successor for a forced win by the other side within three primary actions, retaining all prompt owners and choices from that board. Compare the two Quarterly moves with the ten-action proofs separately. Count later completion, depth, time to submission, emergency actions, unfinished comparisons and unverified defenses separately. Retain the original profile absent a repeated defense with acceptable costs and independent evidence.",
+  "horizon": 3,
+  "limit": 1000000
+}

@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Dupré Advanced · Match report</title>
+<style>
+:root {
+  --paper:#f5f5ef; --ink:#192c2b; --sub:#536664; --surface:#fff; --rule:#d4dbd3;
+  --one:#006954; --two:#7550a1; --pale:#e0efe9; --accent:#874412; --base:#e5e8e3;
+}
+@media (prefers-color-scheme:dark) {
+  :root {
+    --paper:#131c1b; --ink:#eef4f1; --sub:#a9bab7; --surface:#1d2928; --rule:#40504d;
+    --one:#68d7b9; --two:#cbb2ef; --pale:#183b34; --accent:#f8b579; --base:#354442;
+  }
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums }
+main { width:min(1080px, 94%);margin:0 auto;padding:32px 0 64px }
+header,.horizontal { display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 20px }
+header { padding-bottom:14px;border-bottom:2px solid var(--ink) }
+h1,h2,p { margin:0 }
+h1 { font:normal clamp(30px,5vw,48px)/1.17 Georgia,serif;letter-spacing:-.03em }
+h2 { font-size:18px;font-weight:640;line-height:1.35 }
+small,.small,label,th { font-size:13px;color:var(--sub) }
+.overline { font-size:12px;text-transform:uppercase;letter-spacing:.13em;font-weight:650;color:var(--one);margin-bottom:6px }
+section { margin:26px 0 0 }
+.choice { display:flex;gap:14px 24px;align-items:center;flex-wrap:wrap }
+label.block { flex:1 1 238px }
+label.check { padding-top:14px;display:flex;gap:8px;align-items:center }
+select,button,input { color:inherit;font:inherit;accent-color:var(--one) }
+button,select { background:var(--surface);border:1px solid var(--rule);border-radius:7px;padding:8px 12px;cursor:pointer }
+button:hover,button[aria-pressed=true] { color:var(--one);background:var(--pale) }
+button:disabled { cursor:default;opacity:.48 }
+select { color:var(--ink);display:block;width:100%;font-size:16px;margin-top:4px;min-height:44px }
+input[type=checkbox] { margin:0;width:18px;height:18px }
+:focus-visible { outline:3px solid var(--two);outline-offset:2px }
+#note { margin-top:10px }
+#scope { font-size:18px;font-weight:600 }
+#outcome { margin:12px 0 5px;display:flex;gap:8px 24px;flex-wrap:wrap;align-items:baseline }
+#outcome span { white-space:nowrap }
+#outcome b { font-weight:550;font-size:28px;margin-right:6px }
+.grid { display:grid;grid-template-columns:1fr 1fr;gap:16px }
+.paper { padding:20px;border-radius:12px;background:var(--surface);border:1px solid var(--rule);min-width:0 }
+.paper h2 { margin-bottom:4px }
+.meter { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 12px;margin-top:12px }
+.meter strong { font-weight:600 }
+.track { height:10px;display:flex;margin:4px 0;background:var(--base);border-radius:3px;overflow:hidden;grid-column:1/-1 }
+.meter small { grid-column:1/-1 }
+.a { color:var(--one) }
+.b { color:var(--two) }
+.a,.b { --series:currentColor }
+.track span { background:var(--series) }
+.summary { display:flex;gap:5px 22px;flex-wrap:wrap;margin-top:12px }
+.warning { color:var(--accent) }
+.foot { color:var(--sub);font-size:13px;margin:14px 0 0 }
+.list { max-width:100%;overflow-x:auto }
+table { border-collapse:collapse;width:100%;margin-top:12px;text-align:right }
+th,td { padding:9px 10px;border-bottom:1px solid var(--rule);white-space:nowrap }
+th { font-weight:550 }
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2) { text-align:left }
+th:first-child,td:first-child { padding-left:2px }
+td:first-child button { color:var(--one);text-align:left;font-weight:560;width:100%;min-height:38px }
+tr.current { background:var(--pale) }
+tr.current button::before { content:"› ";font-weight:800 }
+#detail { scroll-margin-top:12px }
+.legend { display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:13px }
+.legend span::before { content:"";background:currentColor;width:10px;height:10px;display:inline-block;margin-right:6px;border-radius:2px }
+.legend span.b::before { border-radius:50% }
+.graph { display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;margin-top:14px }
+.axis { height:148px;display:flex;flex-direction:column;justify-content:space-between;color:var(--sub);font-size:12px }
+#bars { display:flex;gap:1px;align-items:end;height:140px;position:relative;cursor:crosshair;touch-action:pan-y;
+  background:linear-gradient(transparent calc(50% - 1px),var(--rule) calc(50% - 1px),var(--rule) 50%,transparent 50%);
+  border-bottom:1px solid var(--rule) }
+#bars i { flex:1;min-width:0;background:currentColor }
+#bars i.b { border-radius:8px 8px 0 0 }
+#cursor { position:absolute;bottom:0;height:100%;width:2px;transform:translateX(-50%);background:var(--ink);pointer-events:none }
+#cursor::before { content:"";position:absolute;top:-4px;left:-3px;height:8px;width:8px;border-radius:50%;background:var(--ink) }
+#slider { margin:0;width:100%;height:40px;cursor:ew-resize }
+#turn { font-size:16px;font-weight:600 }
+nav { margin-top:25px;display:flex;gap:8px 20px;flex-wrap:wrap }
+a { color:var(--one) }
+[hidden] { display:none!important }
+@media (max-width:780px) {
+  .grid { grid-template-columns:1fr }
+  label.check { padding:0;min-height:38px }
+  main { padding-top:18px }
+  .paper { padding:14px }
+  th,td { padding:6px }
+  #bars { gap:0 }
+  button,td:first-child button { min-height:44px }
+}
+@media print {
+  :root { --ink:#111;--paper:#fff;--sub:#333;--surface:#fff;--one:#00604b;--two:#674490;--rule:#ccc }
+  body { font-size:10pt }
+  main { width:100%;padding:0 }
+  #detail,nav { display:none }
+  .paper { break-inside:avoid }
+  tr { break-inside:avoid }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><div class="overline">Match report · 3d.3n</div><h1>Dupré Advanced</h1></div>
+    <div id="version" class="small">Development Mac · 7 seconds per primary decision</div>
+  </header>
+  <noscript>Enable JavaScript to explore the checked games.</noscript>
+  <p id="problem" role="alert" hidden></p>
+  <div id="report" hidden>
+    <section aria-label="Compare matches">
+      <div class="choice">
+        <label class="block">Opponent and starting position
+          <select id="panel">
+            <option value="regular">Regular Dupré · Fresh game</option>
+            <option value="regularQuiet">Regular Dupré · Developed</option>
+            <option value="games">Openings · Main series</option>
+            <option value="quiet">Openings · Developed</option>
+            <option value="mirrors">Openings · Classic seeds</option>
+          </select>
+        </label>
+        <label class="block">Advanced’s army<select id="army"><option value="">All armies</option></select></label>
+        <label class="check" id="before"><input type="checkbox" id="preset">Show earlier preset instead</label>
+      </div>
+      <p id="note" class="small"></p>
+    </section>
+    <section aria-label="Results from the perspective of Advanced" aria-live="polite">
+      <h2 id="scope"></h2>
+      <div id="outcome"></div>
+      <p class="small">Unfinished games reached the 120-action limit. These are separate trials against CPU opponents. Human strength is unmeasured.</p>
+    </section>
+    <section class="grid" aria-label="Pace and depth">
+      <div class="paper">
+        <h2>Wait per game</h2>
+        <p class="small">Median total time spent deciding, per player</p>
+        <div id="wait"></div>
+      </div>
+      <div class="paper">
+        <h2>Completed search depth</h2>
+        <p class="small">Share reaching at least seven primary actions</p>
+        <div id="depth"></div>
+      </div>
+    </section>
+    <p class="foot" id="limits"></p>
+    <section id="detail" class="paper" aria-label="Inspect one game">
+      <div class="horizontal">
+        <h2 id="match"></h2>
+        <span class="small" id="result"></span>
+      </div>
+      <div class="legend">
+        <span class="a" id="first"></span><span class="b" id="second"></span>
+      </div>
+      <div class="graph">
+        <div class="axis" aria-hidden="true"><span>7 s</span><span>3.5</span><span>0</span></div>
+        <div id="bars" aria-hidden="true"></div>
+        <label for="slider">Turn</label><input id="slider" min="1" max="120" type="range" step="1">
+      </div>
+      <div class="horizontal" aria-live="polite">
+        <span id="turn"></span><span id="why"></span>
+      </div>
+      <p class="foot">Select a bar or move the slider to inspect an action. Times run through submission. Bars stop at seven seconds. The number below shows the full wait. An @ marks a king ability.</p>
+    </section>
+    <section aria-label="Individual games">
+      <div class="horizontal"><h2>Games</h2><span class="small">Select a matchup to inspect it above. White’s army appears first.</span></div>
+      <div class="list">
+        <table>
+          <thead><tr><th>Matchup</th><th>Advanced</th><th>Pace</th><th>Result</th><th>Actions</th><th>Advanced wait</th><th>Rival wait</th></tr></thead>
+          <tbody id="games"></tbody>
+        </table>
+      </div>
+    </section>
+    <p class="foot">Depth counts completed iterations of ordinary search. Book moves, proved outcomes, solved positions and reserves are separate. A clock stop can end an iteration while still leaving time to submit. The regular opponent uses a different search. Its depth is excluded.</p>
+    <p class="foot">This report covers controlled desktop matches only. Matchups, opening seeds and the time controls define each series. Some openings recur. Outcomes of games from the earlier preset and the corrected sandbox reset are never pooled.</p>
+    <nav><a href="advanced-play.md">Play Advanced</a><a href="advanced.md">Technical results</a><a href="advanced-validation.md">Reproduce the checks</a></nav>
+  </div>
+</main>
+<script src="../../tools/dupre_engine/advanced/matches.js"></script>
+<script>
+"use strict";
+(function () {
+  const byId = id => document.getElementById(id);
+  const data = window.dupreMatches;
+  if (!data || !data.games.length) {
+    byId("problem").hidden = false;
+    byId("problem").textContent = "The checked match data is missing. Open this report inside the project folder.";
+    return;
+  }
+  const title = x => x === "quarterly_initiative" ? "Quarterly Initiative" : x[0].toUpperCase() + x.slice(1);
+  const clock = n => {
+    const s = Math.round(n/1000000);
+    return s < 60 ? s+" s" : Math.floor(s/60)+"m "+String(s%60).padStart(2,"0")+"s";
+  };
+  const sec = n => (n/1000000).toFixed(3)+" s";
+  const percent = fraction => (fraction*100).toFixed(1)+"%";
+  function stat(ns,kind) {
+    const a = [...ns].sort((a,b) => a-b);
+    if (!a.length) return 0;
+    if (kind==="tail") return a[Math.ceil(a.length*0.95)-1];
+    return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2;
+  }
+  const sum = values => values.reduce((total,x)=>total+x,0);
+  const times = (game,side) => game.turns.filter(t=>t[0]===side).map(t=>t[2]);
+  const label = game => game.seed ? "Classic · "+game.seed :
+    title(game.white)+(game.white===game.black ? " mirror" : " / "+title(game.black));
+  const result = game => ({advanced:"Won",unfinished:"Unfinished",draw:"Drew"})[game.outcome] || "Lost";
+  const first = byId("panel"), chosen = byId("army"), preset = byId("preset");
+  let selected, rows, rival, marker;
+  function add(root,tag,text,cls) {
+    const e=document.createElement(tag);
+    if (text!==null) e.textContent=text;
+    if (cls) e.className=cls;
+    root.append(e);
+    return e;
+  }
+  function measure(el,side,number,ratio,context) {
+    const m=add(el,"div",null,"meter");
+    const who=side===1 ? "Advanced" : rival;
+    const color=side===1 ? "a" : "b";
+    add(m,"strong",who,color);
+    add(m,"strong",number);
+    if (ratio!==null) {
+      const track=add(m,"div",null,"track");
+      const fill=add(track,"span",null,color);
+      fill.style.width=Math.min(100,100*ratio)+"%";
+    }
+    add(m,"small",context);
+  }
+  function compare(games) {
+    const outcome=byId("outcome");
+    outcome.replaceChildren();
+    for (const word of ["Won","Lost","Drew","Unfinished"]) {
+      const n=games.filter(g=>result(g)===word).length;
+      if (word==="Drew" && n===0) continue;
+      const entry=add(outcome,"span");
+      add(entry,"b",n);
+      entry.append(word.toLowerCase());
+    }
+    const sides=[1,0];
+    const waits=sides.map(side=>games.map(g=>sum(times(g,side))));
+    const scale=Math.max(1,...waits.map(ns=>stat(ns)));
+    const wait=byId("wait"), depth=byId("depth");
+    wait.replaceChildren();
+    depth.replaceChildren();
+    const notes=[];
+    for (const [i,side] of sides.entries()) {
+      const totals=waits[i];
+      const all=games.flatMap(g=>g.turns.filter(t=>t[0]===side));
+      const usec=all.map(t=>t[2]);
+      const total=stat(totals);
+      measure(wait,side,clock(total),total/scale,all.length+" moves · Median "+sec(stat(usec))+
+        " · 95th percentile "+sec(stat(usec,"tail")));
+      const d=all.map(t=>t[3]).filter(Number.isInteger);
+      const hit=level=>d.filter(x=>x>=level).length;
+      if (d.length) {
+        measure(depth,side,percent(hit(7)/d.length),hit(7)/d.length,
+          "Of "+d.length+" searches, "+hit(5)+" reached five, "+hit(7)+" reached seven and "+hit(9)+" reached nine.");
+      } else {
+        const fallback=all.filter(t=>t[3]==="fallback").length;
+        measure(depth,side,"Separate method",null,fallback+" fallback decisions across "+all.length+" moves.");
+      }
+      const label=side===1?"Advanced":rival;
+      notes.push(label+" submitted "+usec.filter(x=>x>7000000).length+" moves over seven seconds"+
+        (side===1||rival==="Openings" ? " and used "+all.filter(t=>t[3]==="emergency").length+" emergency moves." : "."));
+    }
+    byId("limits").textContent=notes.join(" ");
+  }
+  function inspect(value) {
+    const slider=byId("slider");
+    const n=Math.max(1,Math.min(value,selected.turns.length));
+    slider.value=n;
+    const [advanced,move,t,kind,cut]=selected.turns[n-1];
+    const player=advanced ? "Advanced" : rival;
+    const reasons={book:"Opening book",regular:"Regular search",fallback:"Regular fallback",emergency:"Emergency",
+      win:"Verified win",defense:"Verified defense",solved:"Solved ending"};
+    const decision=Number.isInteger(kind) ? kind+(kind===1?" ply":" plies")+(cut?" · Clock stop":"") : reasons[kind];
+    marker.style.left=((n-.5)*100/selected.turns.length)+"%";
+    const pos=n+" of "+selected.turns.length+" · "+player+" · "+move;
+    byId("turn").textContent=pos;
+    byId("why").textContent=decision+" · "+sec(t);
+    byId("why").className=t>7000000?"warning":"";
+    slider.setAttribute("aria-valuetext",pos+" · "+decision+" · "+sec(t));
+  }
+  function detail(game,which=null) {
+    selected=game;
+    byId("match").textContent=label(game)+" · "+title(game.pace);
+    byId("result").textContent=result(game)+" · "+game.turns.length+" actions";
+    byId("first").textContent="Advanced as "+title(game.side);
+    byId("second").textContent=rival+" as "+(game.side==="white"?"Black":"White");
+    const bars=byId("bars");
+    bars.replaceChildren();
+    for (const [side,,us] of game.turns) {
+      const bar=add(bars,"i",null,side?"a":"b");
+      bar.style.height=(Math.min(us,7000000)/70000)+"%";
+    }
+    marker=add(bars,"span");
+    marker.id="cursor";
+    byId("slider").max=game.turns.length;
+    inspect(which===null ? 1+game.turns.findIndex(t=>t[0]===1) : which);
+    for (const row of byId("games").children) {
+      const active=row.dataset.id===game.id;
+      row.classList.toggle("current",active);
+      row.querySelector("button").setAttribute("aria-pressed",String(active));
+    }
+  }
+  function render() {
+    const panel=first.value;
+    const quiet=panel==="quiet" || panel==="regularQuiet";
+    if (preset.disabled) preset.checked=true;
+    const start=quiet?"developed":preset.checked?"preset":"reset";
+    byId("before").hidden=quiet;
+    rival=panel.startsWith("regular")?"Regular Dupré":"Openings";
+    byId("note").textContent=quiet?"Both players start after 16 fixed actions, with fresh memory and no book.":
+      start==="preset"?"Earlier trial. White’s first cooldown began one turn late for six armies.":
+      "Same initial turn as a new sandbox game. Both players have access to opening advice.";
+    byId("note").className="small"+(start==="preset"?" warning":"");
+    const group=data.games.filter(g=>g.series===panel && g.start===start);
+    const kings=[...new Set(group.map(g=>g[g.side]))].sort();
+    const previous=chosen.value;
+    chosen.replaceChildren(new Option("All armies",""));
+    for (const k of kings) chosen.add(new Option(title(k),k));
+    chosen.value=kings.includes(previous)?previous:"";
+    chosen.disabled=kings.length<=1;
+    rows=group.filter(g=>!chosen.value || g[g.side]===chosen.value);
+    byId("scope").textContent="Advanced against "+rival+" · "+rows.length+(rows.length===1?" game":" games");
+    compare(rows);
+    const body=byId("games");
+    body.replaceChildren();
+    for (const g of rows) {
+      const row=add(body,"tr");
+      row.dataset.id=g.id;
+      const button=add(add(row,"td"),"button",label(g));
+      button.type="button";
+      button.setAttribute("aria-label",label(g)+", Advanced as "+g.side+", "+g.pace);
+      button.addEventListener("click",()=>{
+        detail(g);
+        if (byId("detail").getBoundingClientRect().top<0) byId("detail").scrollIntoView({block:"start"});
+      });
+      add(row,"td",title(g.side));
+      add(row,"td",title(g.pace));
+      add(row,"td",result(g),g.outcome==="advanced"?"a":result(g)==="Lost"?"warning":"");
+      add(row,"td",g.turns.length);
+      add(row,"td",clock(sum(times(g,1))));
+      add(row,"td",clock(sum(times(g,0))));
+    }
+    const same=selected && rows.find(g=>g.id===selected.id);
+    detail(same||rows[0],same?Number(byId("slider").value):null);
+  }
+  byId("bars").addEventListener("click",event=>{
+    const rect=byId("bars").getBoundingClientRect();
+    inspect(1+Math.floor((event.clientX-rect.left)*selected.turns.length/rect.width));
+  });
+  byId("slider").addEventListener("input",event=>inspect(Number(event.target.value)));
+  for (const control of [chosen,first,preset]) control.addEventListener("change",render);
+  byId("version").textContent+=" · "+data.release.slice(0,12);
+  preset.checked=!data.games.some(g=>g.start==="reset");
+  preset.disabled=preset.checked;
+  render();
+  byId("report").hidden=false;
+})();
+</script>
+</body>
+</html>

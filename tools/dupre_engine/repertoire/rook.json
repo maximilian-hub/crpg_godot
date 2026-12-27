@@ -1,0 +1,9 @@
+{
+  "phase":"3d.3i.3d.1",
+  "purpose":"Why did Black choose ...Ra7, ...Rg8 and ...Rh8 in the extra Classic game? Is a return necessary after the previous choices? Can any exact leader withstand a fresh reply as well as the rook move?",
+  "source":"more-classic-19",
+  "primaries":[8,10,12,14],
+  "rule":"Recompute each position with no advice and seven complete plies. Check every root including a recommendation declined on the original board by full-window search. Require all root scores to agree with the original completed searches at each depth. Identify ordinary, initial book, and previous-iteration preferences separately. Use the current pure game to replay. Keep upper-bound ties separate.",
+  "challenge":"Settle every actual seven-ply leader on each of the four positions. Give White an independent six-ply comparison as a control and seven fresh plies as a challenge. Replay each full response in the game. Compare backed-up scores, both kings and material. Retain the complete results. No evidence of improved win rate is possible here.",
+  "follow":"Consider ordering among equal-valued moves only with independent tactical checks. Do not alter evaluation for a single game. Preserve the Wraith escape, sparse and pinned defenders, same-turn wins, the earlier knight offer, and short-budget behavior. Treat the paired and mixed playtests as development evidence."
+}

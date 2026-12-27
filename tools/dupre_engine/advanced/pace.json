@@ -1,0 +1,18 @@
+{
+  "phase": "3d.3j.4d",
+  "decision": "Test the 1,500,000 transition soft target only after the seventh completed iteration for Maximum. Balanced considers stopping at five as before. Let either search reach nine if cheap. The existing seven-second deadline, early proofs, cancellation, candidate book tests, reserve and exact comparisons take precedence. Keep an unpaced diagnostic mode.",
+  "control": "Apply only the earliest pace test change to the validated twenty-ply search. The old integer target without a starting depth retains the existing behavior. The fixed control panel, including eight opening requests, must match byte for byte after removing elapsed times.",
+  "test": "Exercise interrupted warmup, soft boundaries at seven and eight, exact budgets, malformed requests, both paces, and the earlier games. Preserve every common full iteration, depth, root score, bounds, actual command and post-prompt answer. The search must not stop for a work forecast until the chosen iteration has completed. Exercise the real worker separately after integration.",
+  "settings": {
+    "maximum": {
+      "depth": 9,
+      "target": 1500000,
+      "pace_from": 7
+    },
+    "balanced": {
+      "depth": 9,
+      "target": 1500000,
+      "pace_from": 5
+    }
+  }
+}

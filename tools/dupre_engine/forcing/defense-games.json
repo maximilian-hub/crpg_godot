@@ -1,0 +1,17 @@
+{
+  "phase": "3d.3n.7q.3",
+  "question": "Could the installed players follow up on the available defenses? Distinguish a saving first choice from the ability to hold against a particular opponent.",
+  "white": [
+    "g5h6",
+    "e2h5",
+    "h2g2",
+    "h2g1"
+  ],
+  "black": [
+    "f7g6",
+    "f7g8"
+  ],
+  "seed": 73791,
+  "remaining": 9,
+  "design": "Play the two Quarterly losses from just after each proposed move, using the same installed Advanced and Openings players as before. Supply the resulting position to both controllers, clear history and leave opening advice off. At Maximum and Balanced, give both sides seven seconds per decision until the original ten-action deadline. Reverse the run order at the second pace. Count early terminations, defenses through the earlier deadline of nine, late decisions, choices and emergency moves. Check the public positions and actual submissions on every decision. These are overlapping branches of development games. A survival result proves only what happened in that game."
+}

@@ -1,0 +1,85 @@
+{
+  "phase": "3d.3n.7n",
+  "question": "Does the combined controller convert more of the known opportunities by the specified deadline than the installed Advanced player, with the same Openings opponent on defense?",
+  "scope": "Use the original panels. Include both opportunities in the unfinished Classic game, the two Cannon misses, the Necromancer win requiring a change of placement, the two forecast errors in the regular Necromancer game, the large Slime continuation, the three stages of the developed Quarterly attack and the position where a later grant changed number. These are overlapping development positions. Report by arm, pace and source game. They cannot establish a general win rate or strength.",
+  "attacks": [
+    [
+      "mirrors",
+      "mirror-60424-black",
+      77,
+      11
+    ],
+    [
+      "mirrors",
+      "mirror-60424-black",
+      83,
+      9
+    ],
+    [
+      "games",
+      "balanced-cannon-cannon-black",
+      94,
+      9
+    ],
+    [
+      "games",
+      "balanced-cannon-cannon-black",
+      96,
+      9
+    ],
+    [
+      "games",
+      "balanced-necromancer-necromancer-white",
+      113,
+      3
+    ],
+    [
+      "games",
+      "balanced-slime-slime-black",
+      74,
+      5
+    ]
+  ],
+  "forecasts": [
+    [
+      "regular",
+      "necromancer.quiet.white",
+      45,
+      0
+    ],
+    [
+      "regular",
+      "necromancer.quiet.white",
+      49,
+      3
+    ],
+    [
+      "quiet",
+      "quiet-quarterly_initiative-white",
+      68,
+      7
+    ],
+    [
+      "quiet",
+      "quiet-quarterly_initiative-white",
+      70,
+      5
+    ],
+    [
+      "quiet",
+      "quiet-quarterly_initiative-white",
+      72,
+      3
+    ],
+    [
+      "regular",
+      "quarterly_initiative.start.white",
+      53,
+      7
+    ]
+  ],
+  "seed": 76523,
+  "budget_ms": 7000,
+  "method": "Start with fresh memory and no opening advice on the archived public position, using real manual submissions at each pace, with the same pace for both players. The actor gets neither the original line nor an earlier proof. Swap which arm plays first. Stop at the first terminal result or the stated number of primary actions. Use the original forecast deadline for a zero in the schedule. A refuted forecast is a control, not an assertion of a win.",
+  "verification": "Record every move, choice and clock. Compare independently settled positions. For every extended win independently verify the actual tree in Godot, check every resumed attack against the last grouped message and test whether each live game finishes in time. Check ordinary turns with the earlier standalone verifier. Count opponent and attacker timeouts separately. Keep uncompleted games separate from draws."
+}

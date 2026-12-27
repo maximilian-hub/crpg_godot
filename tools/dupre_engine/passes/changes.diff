@@ -1,0 +1,113 @@
+--- a/board.hpp
++++ b/board.hpp
+@@ -122,8 +122,13 @@
+     Prompt kind() const { return priority == Priority::split ? Prompt::split : Prompt::raise_dead; }
+ };
+ 
+-// Resume after the primary action, end-of-turn pursuits or turn-entry impacts.
+-enum class Phase : Byte { primary, pursuit, entry };
++// Passing starts a fresh action context. A prompt inside the pass loop
++// finishes the old action before the passing side takes over. A prompt
++// that interrupts normal completion must instead resume that completion.
++enum class Phase : Byte { primary, pursuit, entry, pass_pursuit, pass_entry };
++
++constexpr bool switched_turn(Phase p) { return p == Phase::entry || p == Phase::pass_entry; }
++constexpr bool interrupted_completion(Phase p) { return p == Phase::entry || p == Phase::pursuit; }
+ 
+ struct Choice {
+     Prompt kind{};
+@@ -132,7 +137,7 @@
+     std::uint32_t sequence{};
+     Phase phase{};
+     bool promoted{};
+-    bool switched() const { return phase == Phase::entry; }
++    bool switched() const { return switched_turn(phase); }
+     Square event = absent;
+     Byte remaining = 1;
+     Square previous = absent;
+--- a/codec.cpp
++++ b/codec.cpp
+@@ -656,7 +656,7 @@
+         if (ch.primary) cJSON_AddItemToObject(context, "primary_piece_id", str(s.names.at(ch.primary)));
+         if (!ch.promoted) cJSON_AddBoolToObject(context, "wraith_bonus_used", false);
+         if (ch.phase != Phase::primary) {
+-            if (!s.board.passes) cJSON_AddBoolToObject(context, "completion_interrupted", true);
++            if (interrupted_completion(ch.phase)) cJSON_AddBoolToObject(context, "completion_interrupted", true);
+             if (ch.switched()) cJSON_AddBoolToObject(context, "turn_switched", true);
+             cJSON_AddBoolToObject(context, "wraith_phase_resolved", true);
+         }
+--- a/replay.cpp
++++ b/replay.cpp
+@@ -62,7 +62,8 @@
+     IdSupply ids;
+     const cJSON *reject_options = nullptr;
+     explicit Replay(const cJSON *v, bool detailed) : s(wire::decode(v, detailed)), ids(wire::reserve_ids(s, 32)) {
+-        if (!detailed && s.board.pursuit.present()) s.include_order = true;
++        // The extended oracle also records the ordering of mortars without Wraiths.
++        if (!detailed) s.include_order = true;
+     }
+ 
+     Document legal_list() const {
+--- a/resolve.cpp
++++ b/resolve.cpp
+@@ -558,8 +558,11 @@
+     void finish(Side actor, Id primary, Phase phase, bool promoted) {
+         // A pursuit reaction pauses before the switch. A mortar reaction
+         // pauses after it. Both resume once the last answer has been given.
+-        bool switched = phase == Phase::entry;
+-        bool interrupted = phase != Phase::primary && !b.passes;
++        bool switched = switched_turn(phase);
++        bool interrupted = interrupted_completion(phase);
++        // The pass counter can already be positive on resuming a prompt.
++        // This flag describes only the current invocation of the pass loop.
++        bool passing = false;
+         if (phase == Phase::primary && b.pursuit.count) {
+             advance_wraiths(actor);
+             if (battle()) return;
+@@ -575,16 +578,21 @@
+                 impact();
+                 if (battle()) return;
+                 if (b.queued) {
+-                    // Pass-entry reactions use a different action owner.
+-                    if (b.passes) throw Unsupported{};
+-                    prepare_reaction(primary,actor,Phase::entry,promoted);
+-                    if (b.choice.kind != Prompt::none) return;
+-                    interrupted = true;
++                    if (passing) {
++                        prepare_reaction(0,action_owner,Phase::pass_entry,false);
++                        if (b.choice.kind != Prompt::none) {
++                            if (events) event("action_finished", {{"color", actor}});
++                            return;
++                        }
++                    } else {
++                        prepare_reaction(primary,actor,Phase::entry,promoted);
++                        if (b.choice.kind != Prompt::none) return;
++                        interrupted = true;
++                    }
+                 }
+             }
+             // The core checks forced release once, before its pass loop.
+-            if (!b.passes || phase == Phase::pursuit) {
+-                phase = Phase::primary;
++            if (!passing) {
+                 force_release();
+                 if (b.choice.kind != Prompt::none) return;
+             }
+@@ -598,14 +606,15 @@
+                 if (events) event("battle_finished", {{"result", "draw"}});
+                 return;
+             }
++            passing = true;
++            action_owner = b.actor;
+             if (b.pursuit.count) {
+-                action_owner = b.actor;
+                 advance_wraiths(b.actor);
+                 if (battle()) return;
+                 if (b.queued) {
+                     // A pass starts a new action context. Finish the prior
+                     // action now, then resume the passing side after its prompt.
+-                    prepare_reaction(0,b.actor,Phase::pursuit,false);
++                    prepare_reaction(0,b.actor,Phase::pass_pursuit,false);
+                     if (b.choice.kind != Prompt::none) {
+                         if (events) event("action_finished", {{"color", actor}});
+                         return;

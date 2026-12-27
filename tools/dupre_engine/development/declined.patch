@@ -1,0 +1,23 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -872,6 +872,7 @@
+         Replies replies{};
+         for (int tier : {2,1}) for (const Row &r : out.tables.back()) {
+             if (r.score != out.selected.score || development(r.plan.action) != tier) continue;
++            if (limits.opening && r.plan.action == *limits.opening) continue;
+             auto it = std::find_if(order.begin(),order.end(),[&](const Ranked &m) {
+                 return m.action == r.plan.action;
+             });
+@@ -914,7 +915,11 @@
+     }
+ 
+     void vary(int depth) {
+-        if (depth < (limits.visits ? 7 : 6) || limits.opening || limits.exact_roots ||
++        // An accepted book move has already returned. A proposal the
++        // ordinary search agreed with also keeps its exact choice.
++        if (limits.opening && (compound || limits.visits ||
++                out.selected.moves[0].action == *limits.opening)) return;
++        if (depth < (limits.visits ? 7 : 6) || limits.exact_roots ||
+                 std::abs(out.selected.score) >= victory-max_depth-1) return;
+         const int count = int(std::count(limits.tried.begin(),limits.tried.begin()+limits.visits,
+                                          out.selected.moves[0].action));

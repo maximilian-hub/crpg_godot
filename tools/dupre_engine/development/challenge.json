@@ -1,0 +1,10 @@
+{
+  "phase":"3d.3i.3d.4",
+  "question":"Does a different first move stand up to a fresh, neutral player who receives no opening advice?",
+  "panel":"Use every distinct changed move and its control on the same board. Deduplicate actual successors. Report distinct questions separately from original decisions. Do not mix additional seeds and repeated positions into a strength estimate.",
+  "method":"Start on the real public successor after the primary and choices. Use the original screened engine without a proposal or pace target. Give it five, six and seven plies. Restore each distinct first response under the pure rules. Give the original side seven fresh plies after every response. Verify the response coming from seven against a fresh six. Score from the first actor's perspective. Preserve both colors. If the actor retains a turn, handles a prompt, or ends the battle, account for it explicitly.",
+  "review":"Compare the candidate with the original at each horizon, including the least favorable renewal. Preserve equal scores, any alternating result, stable losses and changed outcomes. Flag a difference of at least a pawn at the last horizon, a change of two pawns at any horizon, every direct king-safety regression, and any potentially decisive result. Keep examples where the original player did better than the proposed preference.",
+  "decision":"Prefer a simple change that reduces wasted development without more serious mistakes. A consistent deficit across horizons or a new forced defeat blocks release. Evaluate actual openings after a changed move. Never use editor-adjusted material, the seed number or the study key as features.",
+  "players":[5,6,7],
+  "renew":[6,7]
+}

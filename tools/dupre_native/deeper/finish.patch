@@ -1,0 +1,16 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -316,6 +316,13 @@
+         engine.out.stop = stop;
+         if (stop == Stop::work || stop == Stop::clock) engine.handoff();
+     }
++    // The final poll reads the clock after the cancel flag. Check again
++    // after publication and handoff. The worker still owns cancellation
++    // after this point and must check the token before publishing a reply.
++    if (limits.cancel && limits.cancel->load(std::memory_order_relaxed)) {
++        engine.out = {};
++        engine.out.stop = Stop::cancelled;
++    }
+     return std::move(engine.out);
+ }
+ } // namespace dupre

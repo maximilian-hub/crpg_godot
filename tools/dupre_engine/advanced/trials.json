@@ -1,0 +1,30 @@
+{
+  "phase": "3d.3n.3",
+  "controller": "Use real desktop CPU controllers on the live board in Manual mode. No time handicap or evaluation hints. Record through primary commit and final choice. Validate the public inputs, matching submissions, clock cutoffs, choices, winners and settled next positions. Check forecasts separately. The owner of a prompt can play a different option from the one anticipated by the searching side.",
+  "clock": "Openings and Advanced get separate Godot processes using their actual signed workers and controllers. Prepare the same 57 boards and four last defenses. Disable the book. Three rounds per board, build and pace. Rotate first player and order, with small batches and fresh controllers. Measure both typical and long waits, coverage, ordinary completed levels, retained wins, proven losses, lookups and emergency actions individually. Keep the first submission in each process. Retain adverse differences and investigate.",
+  "rounds": 3,
+  "pinned": "3d.3n.3d. Supplement the clock with the three supported original audit positions. Each leads a batch once per profile and build. Reuse the eight later supported cases on the clock. Check actual submissions against the archived tactical criteria and the same independent searches to six further plies. Publish failures and every denominator. Report a 10x result only for comparable outcomes within that panel.",
+  "batch": 10,
+  "roster": {
+    "phase": "3d.3n.3c",
+    "intent": "Exercise all 64 ordered starting pairs on the default settings. Play both sides with one build, then the same start and family seed with the other build. Alternate order within the grid. Use a distinct seed per pairing. Record actual early play, book decisions, first minor development, rook repeats and reversals, usage of ties, timing and safety. These short games do not measure wins or losses in the campaign.",
+    "first_seed": 52307,
+    "pace": "maximum",
+    "length": 16
+  },
+  "opening": "Both releases start as each actor with the same seed, with and without the book. Include all eight king mirrors, the four earlier mixed matches and their reversed armies. For Black use the same predetermined legal White first move for both. Measure proposals, vetoes, screened book stops and full searches separately.",
+  "planning": "Repeat the 31 familiar plans including the overlapping grant, the additional grant panel and the 27 fixed alternatives. Preserve all starting decisions, turn ownership and the prior evidence standard. Recheck the original tactical exam using permitted positions.",
+  "returns": "Repeat 14 position segments at both clocks with each side on the same build. Include each of the six original loops, the first replacement opportunity in both Wraith games, and the post-advice positions for the Cannon escape, Slime exit, Raise Dead shield, forced loss and both exact rook games. The saved pawn move on 94 is a separate first-action test with an actual visit history. For the game start on 85 with no history and let both controllers decide every move.",
+  "segment": 20,
+  "games": "Use the matchups in the earlier pairs plan, from an actual fresh setup. Play Advanced as White then Black against Openings, alternating first assignment by matchup. Book on for both. Equal seven seconds and Balanced pace. Keep every capped game unfinished unless the battle ends. Also test Maximum on both sides in four different games. Use the same seed within a pair. Each player keeps its own state and owns its own prompts. Separately compare book-independent positions, including late repetitions. Count games, complete pairs and distinct opening lines. There is no human strength conversion.",
+  "seed": 36471,
+  "limit": 120,
+  "maximum": ["classic", "cannon", "slime", "wraith"],
+  "mirrors": {
+    "phase": "3d.3n.3e",
+    "question": "How much does the result in a Maximum Classic mirror depend on a single opening?",
+    "seeds": [60417,60418,60419,60420,60421,60422,60423,60424],
+    "design": "Separate from the 32 main games. Pair each additional seed with colors reversed, alternating the order of the builds as White. Both start from the normal Classic setup, Maximum with the book on. Apply the same 120-action cap and follow-up checks. Publish the full outcome by seed, distinct first 16 moves, full repetitions and unfinished games. Give no credit for a material lead. These pairs do not estimate performance against a human."
+  },
+  "separation": "Use unchanged worker binaries for all one-player measurements. In a duel only, give Openings a different Godot class name in its registration and matching controller lookup, to let both libraries coexist. Verify every other source and controller byte. Check real submissions again with each unmodified standalone engine. A policy disagreement by the other side can change the game legitimately. Treat a player's own unanticipated choice as an issue and report all exceptions."
+}

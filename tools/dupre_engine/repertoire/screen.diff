@@ -1,0 +1,142 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -40,6 +40,7 @@
+     CutHistory history{};
+     memo::Table table{};
+     Actions legal{};
++    bool compound{};
+     // A descendant always uses a larger ply, even after a forced pass.
+     // Parent vectors remain valid through promotions and re-searches.
+     struct Scratch {
+@@ -122,6 +123,10 @@
+     // Other prompts still depend on policy, including opposing reactions.
+     Line explore(const Board &b, Action a, int left, int ply, Window w, Plan first, Replies &replies) {
+         const Step step = apply(b,Command{a},true);
++        if (!ply && limits.opening && a == *limits.opening &&
++            (step.state.choice.kind != Prompt::none || step.state.actor == b.actor ||
++             step.state.result != Result::ongoing))
++            compound = true;
+         const auto &c = step.state.choice;
+         const bool own = c.caller == a.id && c.owner == b.actor;
+         const bool promote = own && c.kind == Prompt::promotion;
+@@ -263,8 +268,10 @@
+         // An upper bound equal to the leader is not proof of a tie.
+         // Search the previous best primary with a full window, then
+         // require an actual improvement. Do not drop duplicate grants.
+-        if (!ply && out.iterations.size() >= 4 && !refuted(out.selected.moves[0])) {
+-            const Action prior = out.selected.moves[0].action;
++        const bool prefer = !ply && limits.opening && left >= 4 && left <= 6 && !compound &&
++                            !refuted({*limits.opening,{}});
++        if (!ply && (prefer || (out.iterations.size() >= 4 && !refuted(out.selected.moves[0])))) {
++            const Action prior = prefer ? *limits.opening : out.selected.moves[0].action;
+             auto it = std::find_if(ordered.begin(),ordered.end(),[&](const Ranked &r) {
+                 return r.action == prior;
+             });
+@@ -665,6 +672,47 @@
+         return true;
+     }
+ 
++    // A repertoire can remain active after a trade. Still let its
++    // suggestion break ties, but spend the normal search budget once
++    // either army no longer has a full complement of regular pieces.
++    bool intact_starting_armies() const {
++        if (root.count != 32) return false;
++        for (Side side : {Side::white,Side::black}) {
++            int pawns = 0, knights = 0, bishops = 0, rooks = 0, queens = 0;
++            for (int i = 0; i < root.count; ++i) {
++                const auto &p = root.pieces[i];
++                if (p.side != side) continue;
++                switch (p.type) {
++                case Type::pawn: ++pawns; break;
++                case Type::knight: ++knights; break;
++                case Type::bishop: ++bishops; break;
++                case Type::rook: ++rooks; break;
++                case Type::queen: ++queens; break;
++                default: break;
++                }
++            }
++            if (pawns != 8 || knights != 2 || bishops != 2 || rooks != 2 || queens != 1) return false;
++        }
++        return true;
++    }
++
++    // Give a direct book move priority only after a complete comparison.
++    // The observation from the other parity must be exact too. Neither a
++    // partial root nor an upper bound equal to the best can earn a hit.
++    bool accept_book(int depth) const {
++        if (!limits.opening || compound || depth < 5 || depth > 6 || !intact_starting_armies()) return false;
++        const Plan proposed{*limits.opening,{}};
++        if (!(out.selected.moves[0] == proposed) || refuted(proposed)) return false;
++        for (int i = depth-2; i < depth; ++i) {
++            const Row &r = out.tables[i].front();
++            const int best = out.iterations[i].line.score;
++            if (r.bound != Bound::exact || !(r.plan == proposed) ||
++                std::abs(best) >= victory-max_depth-1 || std::abs(r.score) >= victory-max_depth-1 ||
++                best-r.score > (i == depth-1 ? 0 : 10)) return false;
++        }
++        return true;
++    }
++
+     void run() {
+         const auto begin = Clock::now();
+         // A deadline or zero work can otherwise return an unsearched fallback.
+@@ -689,6 +737,7 @@
+             if (depth == 1 && limits.depth > 1 && verify(line)) break;
+             if (limits.retained_wins && verify_line(line,depth)) break;
+             if (limits.retained_wins && verify_strategy(line,depth)) break;
++            if (accept_book(depth)) { out.book = true; break; }
+             if (enough(depth)) break;
+         }
+     }
+--- a/search.hpp
++++ b/search.hpp
+@@ -13,6 +13,7 @@
+     bool witness = true;
+     bool offline_wraith = false;
+     bool retained_wins = false;
++    std::optional<Action> opening; // Preference only, never a score
+     bool exact_roots = false; // CLI diagnostic only
+     int depth = 3, work = -1;
+     int target = 0; // optional soft resolution goal, zero for maximum search
+@@ -87,6 +88,7 @@
+     std::optional<Pair> pair;
+     Line selected;
+     bool scored{};
++    bool book{};
+ };
+ 
+ Search search(const Board &root, const IdSupply &ids, const Limits &limits);
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -86,7 +86,7 @@
+         }
+         cJSON_AddStringToObject(dst,"status",statuses[int(r.status)]);
+         cJSON_AddStringToObject(dst,"stop",r.stop == Stop::work ? "work" :
+-            r.stop == Stop::clock ? "clock" : r.estimate ? "target" : "");
++            r.stop == Stop::clock ? "clock" : r.book ? "book" : r.estimate ? "target" : "");
+         if (r.estimate) cJSON_AddNumberToObject(dst,"estimated_work",r.estimate);
+         cJSON_AddStringToObject(dst,"verification",verification[int(r.verification)]);
+         const int depth = r.iterations.size();
+@@ -178,7 +178,8 @@
+     const auto v = input.get();
+     const auto exact = cJSON_GetObjectItemCaseSensitive(v,"exact");
+     const auto target = cJSON_GetObjectItemCaseSensitive(v,"target");
+-    if (!cJSON_IsObject(v) || cJSON_GetArraySize(v) != 5 + (exact!=nullptr) + (target!=nullptr) ||
++    const auto opening = cJSON_GetObjectItemCaseSensitive(v,"opening");
++    if (!cJSON_IsObject(v) || cJSON_GetArraySize(v) != 5 + (exact!=nullptr) + (target!=nullptr) + (opening!=nullptr) ||
+         (exact && (!tables || !cJSON_IsBool(exact))) || !cJSON_IsBool(field(v,"witness")))
+         throw std::invalid_argument("request");
+     Limits limits;
+@@ -194,6 +195,12 @@
+     const int ms = limit(v,"ms",-1,3600000);
+     if (ms >= 0) limits.deadline = start + std::chrono::milliseconds(ms);
+     auto s = decode(field(v,"position"),false);
++    if (opening) {
++        const Action a = command(s,opening).action;
++        if (exact || !limits.witness || !a.id || a.kind != Kind::move || a.via != absent || !legal(s.board,a))
++            throw std::invalid_argument("opening");
++        limits.opening = a;
++    }
+     // Preserve the exact name table and collision checks of shorter requests.
+     // Include a potential terminal witness. Exhaustion still rejects a branch.
+     const int horizon = limits.depth > 5 ? limits.depth : 5;

@@ -1,0 +1,29 @@
+--- a/ticket.gd
++++ b/ticket.gd
+@@ -128,6 +128,9 @@
+ 	if found!=null and move.has("promotion") and (found.piece.type!="pawn" or \
+ 			found.kind!=ChessPrimaryAction.Kind.MOVE or found.target.x!=(0 if side=="white" else 7) or \
+ 			move.promotion not in ["queen","rook","bishop","knight"]): return null
++	if found!=null and move.has("grant") and (not found.piece is QuarterlyInitiativeKing or \
++			found.kind!=ChessPrimaryAction.Kind.ACTIVE_ABILITY or move.has("promotion") or \
++			move.grant not in ["pawn","knight","bishop","rook"]): return null
+ 	return found
+ 
+ 
+--- a/base.gd
++++ b/base.gd
+@@ -126,7 +126,13 @@
+ 		super._on_movement_type_selection_requested(king,target,options)
+ 		return
+ 	if not executing or not executing.valid() or king.color!=controlled_color: return
+-	var pick = brain.choose_movement_type_grant(model,king,target,options)
++	var move := executing.selected
++	var pick: StringName
++	if move.has("grant"):
++		if king.piece_id!=move.piece_id or move.target!=[target.coordinate.x,target.coordinate.y]: return
++		pick = StringName(move.grant)
++	else:
++		pick = brain.choose_movement_type_grant(model,king,target,options)
+ 	if pick in options:
+ 		_answer.call_deferred(executing,model.pending_movement_type_grant,target,pick,false)
+ 

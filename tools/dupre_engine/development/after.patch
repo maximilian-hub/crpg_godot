@@ -1,0 +1,103 @@
+--- a/search.cpp
++++ b/search.cpp
+@@ -703,4 +703,64 @@
+     }
+ 
++    bool develop_rook() const {
++        if (root.turn > 8 || root.count < 24 || root.pursuit.count || root.mortar_count ||
++                root.stored[0].piece.id || root.stored[1].piece.id) return false;
++        const Action &a = out.selected.moves[0].action;
++        if (a.kind != Kind::move || a.via != absent || root.at(a.to) ||
++                root.at(a.from)->type != Type::rook) return false;
++        for (int i=0; i<root.count; ++i) {
++            const Piece &p = root.pieces[i];
++            if (p.side != root.actor && attacks(root,p,a.from)) return false;
++        }
++        return true;
++    }
++
++    int development(const Action &a) const {
++        if (a.kind != Kind::move || a.via != absent || root.at(a.to)) return 0;
++        const Piece &p = *root.at(a.from);
++        if (p.moved || p.grant_count) return 0;
++        const int home = root.actor == Side::white ? 7 : 0;
++        const int file = col(a.from);
++        if (row(a.from) == home && col(a.to) > 0 && col(a.to) < 7 &&
++                (p.type == Type::bishop || p.type == Type::knight)) return 2;
++        if (p.type == Type::pawn && (file == 3 || file == 4) && col(a.to) == file &&
++                row(a.from) == (home == 7 ? 6 : 1)) {
++            const auto *bishop = root.at(square(home,file == 3 ? 2 : 5));
++            if (bishop && bishop->side == root.actor && bishop->type == Type::bishop) return 1;
++        }
++        return 0;
++    }
++
++    // Restrict this check to a quiet opening rook move. Each alternative
++    // must be safe and tie at the final, actually completed depth.
++    void confirm_development(int depth) {
++        const auto order = rank(root,legal);
++        const auto &leader = out.selected.moves[0].action;
++        for (const Ranked &m : order)
++            if (m.action == leader && (m.category || m.priority)) return;
++        Replies replies{};
++        for (int tier : {2,1}) for (const Row &r : out.tables.back()) {
++            if (r.score != out.selected.score || development(r.plan.action) != tier) continue;
++            auto it = std::find_if(order.begin(),order.end(),[&](const Ranked &m) {
++                return m.action == r.plan.action;
++            });
++            if (it==order.end() || it->category || it->priority) continue;
++            if (confirm_alternative(r,depth,replies)) return;
++        }
++    }
++
++    bool confirm_alternative(const Row &r,int depth,Replies &replies) {
++        if (!protected_route(r.plan)) return false;
++        const int score = out.selected.score;
++        ++out.variation_probes;
++        const Line check = explore(root,r.plan.action,depth,0,{score-1,score,true},{},replies);
++        poll();
++        if (check.score > score) throw Stop::unsupported;
++        if (check.score != score || refuted(check.moves[0])) return false;
++        out.selected = check;
++        out.varied = true;
++        return true;
++    }
++
+     // A completed root scored the selected move exactly and gave every
+     // other candidate an upper bound. A fresh search of a tied upper
+@@ -717,13 +777,6 @@
+             for (const Row &r : out.tables.back()) {
+                 if (r.score != score || uses(r.plan.action) != n ||
+-                        variation_priority(r.plan.action) != tier || !protected_route(r.plan)) continue;
+-                ++out.variation_probes;
+-                const Line check = explore(root,r.plan.action,depth,0,{score-1,score,true},{},replies);
+-                poll();
+-                if (check.score > score) throw Stop::unsupported;
+-                if (check.score != score || refuted(check.moves[0])) continue;
+-                out.selected = check;
+-                out.varied = true;
+-                return;
++                        variation_priority(r.plan.action) != tier) continue;
++                if (confirm_alternative(r,depth,replies)) return;
+             }
+         }
+@@ -731,9 +784,9 @@
+ 
+     void vary(int depth) {
+-        if (depth < 7 || !limits.visits || limits.opening || limits.exact_roots ||
++        if (depth < (limits.visits ? 7 : 6) || limits.opening || limits.exact_roots ||
+                 std::abs(out.selected.score) >= victory-max_depth-1) return;
+         const int count = int(std::count(limits.tried.begin(),limits.tried.begin()+limits.visits,
+                                          out.selected.moves[0].action));
+-        if (!count) return;
++        if (limits.visits ? !count : !develop_rook()) return;
+         const Total start = out.counts.resolutions;
+         if (start > 1000000000) return;
+@@ -745,5 +798,6 @@
+         if (capped) limits.work = cap;
+         try {
+-            confirm_tie(depth,count);
++            if (limits.visits) confirm_tie(depth,count);
++            else confirm_development(depth);
+         } catch (Stop stop) {
+             limits.work = original;

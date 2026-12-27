@@ -1,0 +1,11 @@
+{
+  "phase": "3d.3g",
+  "scope": "Add Minotaur to the editable native simulation shared by both sides. Keep the same opponent and seven previously supported kings. Use only public snapshots, generated boards and authored controls. The pure core decides semantics.",
+  "steps": [
+    "3d.3g.1 • Charge lanes, wall stun, friendly and enemy captures, current vs maximum health, cooldown timing and direct challenges in both colors.",
+    "3d.3g.2 • Retaliating Rage through all damage sources. Validate simultaneous targets, automatic priority, cascades, intervening prompts, terminal results and forced passes. Compare traces and state with and without events.",
+    "3d.3g.3 • Preserve the seven-king regression group. Compare forecasts and timed actual play on Charge 48 and Win 44. Verify the immediate terminal choices independently, test a useful charge and a dangerous one, and exercise every new starting pairing.",
+    "3d.3g.4 • Decide whether coverage and tactical performance justify a separate hands-on build. Keep the installed preview available through the decision."
+  ],
+  "boundaries": "Never call an unsupported action a loss or ignore a queued event. Check rollback on unsupported input, reject malformed commands, verify response ownership, record every approximation and never count a queued reaction as an extra primary ply. Win 44 is an immediate win check and gives no M4 setup credit."
+}

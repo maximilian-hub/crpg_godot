@@ -1,0 +1,136 @@
+--- a/search.hpp
++++ b/search.hpp
+@@ -49,7 +49,12 @@
+ enum class Selection { completed, last, fallback, refuted, partial };
+ enum class Verification { none, won, rejected, retained_win };
+ 
++struct ReplyCounts {
++    Total probes{}, matches{}, early_cuts{}, generated{}, ranked{};
++};
++
+ struct Search {
++    ReplyCounts replies{};
+     Stop stop{};
+     Selection status{};
+     Verification verification{};
+--- a/search.cpp
++++ b/search.cpp
+@@ -26,6 +26,10 @@
+         return v <= lo ? Bound::upper : v >= hi ? Bound::lower : Bound::exact;
+     }
+ };
++
++// Each parent remembers at most one full route per actor. A pass can
++// give the same player another primary, so ply parity is insufficient.
++using Replies = std::array<std::optional<Action>,2>;
+ 
+ struct Engine {
+     const Board &root;
+@@ -101,7 +105,7 @@
+ 
+     // Branch the moving pawn's own promotion inside this primary. Other
+     // prompts are conditional on the existing policy, even for the opponent.
+-    Line explore(const Board &b, Action a, int left, int ply, Window w, Plan first) {
++    Line explore(const Board &b, Action a, int left, int ply, Window w, Plan first, Replies &replies) {
+         const Step step = apply(b,Command{a});
+         const auto &c = step.state.choice;
+         const bool branch = c.kind == Prompt::promotion && c.caller == a.id && c.owner == b.actor;
+@@ -124,7 +128,7 @@
+             if (ply == 1 && !w.maximize && won(settled->result,b.actor) && !refuted(first))
+                 out.vetoes.push_back({first,plan});
+             poll();
+-            Line child = visit(*settled,left-1,ply+1,w,ply == 0 ? plan : first);
++            Line child = visit(*settled,left-1,ply+1,w,ply == 0 ? plan : first,replies);
+             child.prepend(plan);
+             if (w.update(best,child)) {
+                 out.pruned += n - i - 1;
+@@ -152,7 +156,7 @@
+         });
+     }
+ 
+-    Line visit(const Board &b, int left, int ply, Window w, Plan first) {
++    Line visit(const Board &b, int left, int ply, Window w, Plan first, Replies &siblings) {
+         w.maximize = b.actor == root.actor;
+         const bool witness = limits.witness && ply >= 3 && left == 0 && b.result == Result::ongoing;
+         if (!witness) ++out.counts.nodes;
+@@ -164,10 +168,37 @@
+             ++out.counts.leaves;
+             return value;
+         }
++        Line best;
++        Replies replies{};
++        auto &hint = siblings[static_cast<int>(b.actor)];
++        auto &stats = out.replies;
++        const bool bounded = w.maximize ? w.hi < infinity : w.lo > -infinity;
++        // Revalidate the exact command using the piece generator. A hint is
++        // never a score. Only an ordinary alpha-beta cutoff saves the list.
++        if (ply && bounded && hint) {
++            ++stats.probes;
++            if (dupre::legal(b,*hint)) {
++                ++stats.matches;
++                Line child = explore(b,*hint,left,ply,w,first,replies);
++                poll();
++                if (w.update(best,child)) {
++                    ++out.counts.cutoffs;
++                    ++stats.early_cuts;
++                    return best;
++                }
++            }
++        }
+         Actions actions;
+         generate(b,actions);
+         if (actions.empty()) throw Stop::unsupported;
+-        Line best;
++        stats.generated += actions.size();
++        if (best.count) {
++            // Preserve all other occurrences, even identical grant routes.
++            const auto used = std::find(actions.begin(),actions.end(),*hint);
++            if (used == actions.end()) throw Stop::unsupported;
++            actions.erase(used);
++        }
++        stats.ranked += actions.size();
+         auto ordered = rank(b,actions);
+         if (!ply && out.iterations.size() >= 2 && b.pursuit.count) compare_escape(ordered);
+         for (const Ranked &r : ordered) {
+@@ -175,10 +206,11 @@
+             if (!ply && (limits.work < 0 || out.counts.resolutions < limits.work))
+                 out.started.push_back({r.action,{}});
+             const Window local = !ply && limits.exact_roots ? Window{-infinity,infinity,true} : w;
+-            Line child = explore(b,r.action,left,ply,local,first);
++            Line child = explore(b,r.action,left,ply,local,first,replies);
+             poll();
+             if (!ply) out.tables.back().push_back({child.moves[0],child.score,local.bound(child.score)});
+             if (w.update(best,child)) {
++                hint = r.action;
+                 ++out.counts.cutoffs;
+                 break;
+             }
+@@ -292,7 +324,8 @@
+         for (int depth = 1; depth <= limits.depth; ++depth) {
+             out.tables.emplace_back();
+             out.started.clear();
+-            const Line line = visit(root,depth,0,{-infinity,infinity,true},{});
++            Replies empty{};
++            const Line line = visit(root,depth,0,{-infinity,infinity,true},{},empty);
+             poll();
+             if (out.tables.back().size() != legal.size()) throw Stop::unsupported;
+             out.iterations.push_back({out.counts,line,
+--- a/search_wire.cpp
++++ b/search_wire.cpp
+@@ -86,8 +86,14 @@
+             add(steps,item);
+         }
+         auto sibling = cJSON_AddObjectToObject(dst,"sibling");
+-        for (auto k : {"probes","matches","early_cuts","unranked_remainder","generated","ranked"})
+-            cJSON_AddNumberToObject(sibling,k,0); // disabled in the reference arm
++        const auto &h = r.replies;
++        cJSON_AddNumberToObject(sibling,"probes",h.probes);
++        cJSON_AddNumberToObject(sibling,"matches",h.matches);
++        cJSON_AddNumberToObject(sibling,"early_cuts",h.early_cuts);
++        // Successful hints need no full list, so no remainder is counted.
++        cJSON_AddNumberToObject(sibling,"unranked_remainder",0);
++        cJSON_AddNumberToObject(sibling,"generated",h.generated);
++        cJSON_AddNumberToObject(sibling,"ranked",h.ranked);
+         auto start = cJSON_AddArrayToObject(dst,"last_iteration_started");
+         for (const auto &p : r.started) add(start,plan(p));
+         auto vetoes = cJSON_AddArrayToObject(dst,"vetoes");

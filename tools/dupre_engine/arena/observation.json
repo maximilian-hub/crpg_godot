@@ -1,0 +1,6 @@
+{
+  "phase": "3d.3i.5a.2",
+  "original": "The first eight controls completed. During the ninth, the Necromancer with White advice placed a pawn on f3 instead of the forecast d5. The original observer caught the policy mismatch. Preserve the failure and the diagnostic before restarting.",
+  "scope": "Use the identical controller, engine, decisions, seed and game rules for all 24 games from the beginning. Only the observer changes. For each Raise Dead record the caller, options and search-time policy on the actual pending position. Also record the real answer. Neither can be outside the legal option set. Every other policy check stays active. Compare the actual commands, owners and results under the authoritative game. Independently rebuild policy assumptions and report every disagreement separately from illegal commands. Classify the actual wins only. Compare the first eight trajectories and the diagnostic with this batch. Do not pool results or count a repeat as extra evidence.",
+  "response": "A difference is a real forecasting error to investigate even if the player chose a good move. Keep the exact turn and the higher quality defensive option. Test any adopted change against both colors, the previous controls and reaction owners."
+}

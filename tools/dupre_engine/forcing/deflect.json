@@ -1,0 +1,17 @@
+{
+  "phase": "3d.3n.7q.2",
+  "question": "Can Dupré prove that his own forecast reply wins for the opponent and actually play a different move within the original seven seconds?",
+  "context": "Exploratory test after seeing the outcome of the Quarterly game and the ordinary scores. The discovery position and its repeats test execution, not transfer. No king, square, side, recorded move, outcome or proof is supplied to the worker.",
+  "sample": "Use the complete 7o schedule with the unchanged Maximum pace. Check the original series first and the separate reset series second. A fresh history and no advice in each arm. Include inactivity, ineligible decisions and timeouts in the totals.",
+  "eligibility": "After a completed soft stop at Maximum on the last hit point of a damaged king. Only if the ordinary next estimate fits three million, matching the 7o experiment. Skip prior visits, repertoire proposals, known or forecast mates, choices, retained turns and any projected change to private random state. Only use a real handoff.",
+  "limits": {
+    "attack": 126976,
+    "verify": 63488,
+    "alternative": 1000000,
+    "spare_us": 20000,
+    "extra_us": 1250000,
+    "gap": 10
+  },
+  "method": "Give the opponent only the forecast first reply. Require an independently replayable proof within nine more primary actions. Then revisit the other plausible primaries at the same completed depth, using the previous upper bounds, not their rank as exact scores. Require the best alternative within one pawn. Try to refute that alternative's predicted reply with a fresh attack allowance before submitting. A second open search implies no guarantee of survival. All extra work shares one deadline. On interruption, keep the ordinary decision unless the request itself is cancelled.",
+  "assessment": "Recover the base decision inside the same call. Compare all successful attacks with the independent game. Check changed moves against exact seven- or eight-ply root scores and the same ten-action deadline where known. Verify actual submitted actions. Check staged faults and elapsed time. Keep proof work and alternative work separate from ordinary plies. No installed release changes."
+}

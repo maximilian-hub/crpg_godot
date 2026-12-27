@@ -1,0 +1,154 @@
+extends "res://tools/dupre_supplement.gd"
+## Only the public input and the rival's decisions reach the controller test.
+const Controller := preload("<trial>/ordered/guard.gd")
+const Handoff := preload("<trial>/ordered/handoff.gd")
+
+
+func _run() -> void:
+	if GDExtensionManager.load_extension("<trial>/worker.gdextension") != GDExtensionManager.LOAD_STATUS_OK:
+		printerr("INVALID trial worker")
+		quit(1)
+		return
+	await super._run()
+
+
+func _until(test: Callable, reason: String) -> bool:
+	var stop := Time.get_ticks_msec()+8500
+	while not test.call() and Time.get_ticks_msec()<stop:
+		await process_frame
+	return _require(test.call(),"timeout waiting for "+reason)
+
+
+func _play(item: Dictionary) -> Dictionary:
+	var board := ChessBoardModel.new()
+	board.startup_mode = ChessBoardModel.StartupMode.EMPTY
+	board.diagnostic_logging_enabled = false
+	board.forced_pass_delay_seconds = 0
+	root.add_child(board)
+	var s := _decode(item.position)
+	if s == null or not _require(board.load_position(ClassicChessCore.export_position(s)),"load"):
+		board.free()
+		return {}
+	var cpu := Controller.new()
+	cpu.model = board
+	root.add_child(cpu)
+	cpu.set_brain(ChessCpuPlayer.BrainKind.DUPRE)
+	cpu.set_random_seed(23017)
+	cpu.balanced = item.balanced
+	cpu.use_book = false
+	var result := await _trial(board,cpu,item)
+	cpu.free()
+	board.dispose_owned_state()
+	board.free()
+	return result
+
+
+func _bad_plans(cpu) -> bool:
+	var request = cpu.ticket
+	var route = request.lookup(request.selected)
+	if route == null: return false
+	var saved: Array = request.forecast.attack.answers
+	var missing := saved.duplicate(true)
+	missing.pop_back()
+	var wrong := saved.duplicate(true)
+	wrong[0].target = [-1,-1]
+	var changed := saved.duplicate(true)
+	if changed[0].options.size() > 1:
+		changed[0].options.reverse()
+	else:
+		changed[0].options.clear()
+	var repeated := saved.duplicate(true)
+	repeated.append(saved[0])
+	var problems := [missing,wrong,changed,repeated]
+	var valid := true
+	for plan in problems:
+		request.forecast.attack.answers = plan
+		if Handoff.prepare(request,route) != null: valid = false
+	request.forecast.attack.answers = saved
+	return valid
+
+
+func _trial(board: ChessBoardModel,cpu,item: Dictionary) -> Dictionary:
+	var actions := []
+	var picks := []
+	var committed := func(route): actions.append(route)
+	var selected := func(kind,option): picks.append([kind,_square(option)])
+	board.primary_action_committed.connect(committed)
+	board.authoritative_selection_committed.connect(selected)
+	var side := board.current_turn
+	var rng: int = cpu.rng.state
+	var automatic: bool = item.auto
+	var mode := ChessCpuPlayer.ExecutionMode.AUTO if automatic else ChessCpuPlayer.ExecutionMode.MANUAL
+	cpu.configure_mode(mode,side)
+	if automatic:
+		if not await _until(func(): return board.has_pending_reaction() or board.is_settled() and not actions.is_empty(),"capture"): return {}
+	else:
+		if not _require(await cpu.think()!=null,"missing decision"): return {}
+		if not _require(cpu.ticket.forecast.has("attack"),"no plan "+str(cpu.ticket.selected)): return {}
+		if not _require(_bad_plans(cpu),"accepted malformed plan"): return {}
+		if not _require(await cpu.execute_thought(),"capture rejected"): return {}
+	var ticket = cpu.ticket
+	if not _require(actions.size()==1 and ticket.actual=="worker" and ticket.calls==1 and \
+			ticket.forecast.get("verification")=="conditional_win" and rng==cpu.rng.state,"wrong first decision"): return {}
+	var result := {"id":item.id,"move":ticket.selected,"attack":ticket.forecast.attack}
+	if item.has("rival"):
+		if not _require(board.has_pending_reaction(),"no opposing choice"): return {}
+		var opponent = board.get_pending_reaction().calling_piece
+		if not _require(opponent.color!=side,"opponent did not act first"): return {}
+		if not _require(await board.submit_reaction_selection(_option(item.rival)),"placement refused"): return {}
+		if not _require(board.has_pending_reaction(),"missing friendly response"): return {}
+		var prompt := board.get_pending_reaction()
+		var caller = prompt.calling_piece
+		var targets: Array = prompt.targets.duplicate()
+		var plan = cpu.response_plan
+		if not _require(plan!=null and not plan.used and ticket.valid(),"inactive pending plan"): return {}
+		if not _require(plan.take(board,opponent,"raise_dead",targets)==null and
+				plan.take(board,caller,"split",targets)==null,"wrong identity"): return {}
+		if targets.size()>1: targets.reverse()
+		else: targets.clear()
+		if not _require(plan.take(board,caller,"raise_dead",targets)==null and not plan.used,"changed options"): return {}
+		var cancel: bool = item.get("cancel",false)
+		if cancel:
+			cpu.cancel_pending_schedule()
+			if not _require(cpu.response_plan==null and plan.take(board,caller,"raise_dead",prompt.targets)==null,
+					"cancelled plan survived"): return {}
+		if automatic:
+			if not await _until(func(): return board.is_settled(),"automatic answer"): return {}
+		else:
+			await cpu._resolve_manual_reactions()
+		if not _require(board.is_settled() and picks.size()==2 and plan.used!=cancel and
+				(not plan.used or plan.answers.is_empty()) and not ticket.valid(),"plan consumption "+str(picks)): return {}
+		if not _require(plan.take(board,caller,"raise_dead",targets)==null,"answer replay"): return {}
+	elif automatic:
+		if not await _until(func(): return board.is_settled(),"single placement"): return {}
+	if not _require(rng==cpu.rng.state and board.is_settled() and board.current_turn!=side,"turn handoff"): return {}
+	result["picks"] = picks.duplicate(true)
+	result["after"] = ChessPositionCodec.to_dictionary(board.capture_position())
+	if not item.get("finish",false): return result
+	var queen: Vector2i = _option(ticket.selected.target)
+	var king: ModelPiece
+	for a in board.get_legal_primary_actions(board.current_turn):
+		if a.piece is NecromancerKing and a.target==queen and a.kind==ChessPrimaryAction.Kind.MOVE:
+			king = a.piece
+	if not _require(king!=null and await board.submit_move(king,queen),"recapture rejected"): return {}
+	for count in 2:
+		if not board.has_pending_reaction(): break
+		var prompt := board.get_pending_reaction()
+		if prompt.calling_piece.color==side:
+			if automatic:
+				if not await _until(func(): return not board.has_pending_reaction() or \
+						board.get_pending_reaction().calling_piece.color!=side,"second response"): return {}
+			else:
+				await cpu._resolve_manual_reactions()
+		else:
+			if not _require(await board.submit_reaction_selection(prompt.targets[0]),"recapture placement"): return {}
+	if automatic:
+		if not await _until(func(): return board.battle_over,"automatic finish"): return {}
+	else:
+		if not _require(board.is_settled() and actions.size()==2 and await cpu.step(),"no finish"): return {}
+	if not _require(actions.size()==3 and board.battle_over and board.battle_result==side and
+			cpu.ticket!=ticket and cpu.ticket.actual=="worker" and not cpu.ticket.forecast.has("attack"),"failed finish"): return {}
+	result["finish"] = cpu.ticket.selected
+	result["winner"] = board.battle_result
+	result["responses"] = picks
+	return result

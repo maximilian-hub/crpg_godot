@@ -1,0 +1,7 @@
+{
+  "phase": "3d.3i.5e.5b",
+  "question": "Do the changed placements hold across all 42 altered cases at four plies? If the policy still loses, could another legal placement have saved it?",
+  "study": "Reconstruct all 256 originally generated cases with their exact roots, ordered Split trees and two observed policies. Match the checked transcript. Complete the outstanding four-ply comparisons on all changed responses. Also check the chosen placement through two plies when both policies agree. Reuse only a checked answer on the identical board with the identical objective.",
+  "opportunity": "At two plies for all 256, and four for all 42 changes, expand every ordered placement where the revised policy allows a verified forced win. Use all prompt options and active abilities in the following game. A single held outcome establishes an alternative, but every answer must lose to claim no escape. Keep any search limits explicit.",
+  "cost": "Repeat the same limit of 200000 per question. Retain both orientations. Do not increase the search budget in play, or tune any preference from the identity of the winning square."
+}

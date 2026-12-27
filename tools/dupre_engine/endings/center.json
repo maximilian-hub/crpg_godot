@@ -1,0 +1,6 @@
+{
+  "phase": "3d.3m.1b",
+  "candidate": "Keep the solved root lookup and four-piece interior experiment. In positions with exactly two ordinary Classic kings and one ordinary extra piece per side, reorder just the seventh root iteration. Keep the original order within each class. Try actions putting our king nearest the center first. Ties are still settled by the first exact maximum. No score changes or extra extensions. Never use the preference to override the opening book.",
+  "test": "Compare every final decision on the original 186 tests with the preference computed in the diagnostic full comparison. Verify the first six iterations exactly, the seventh action order and exact best score. Repeat all 128 exchange contacts. Verify all selected moves, forecasts, table distances and actual prompts. Include ordinary and instrumented request checks and work cuts. Record work inflation and losses. No claim of transfer before a separate test.",
+  "decision": "Keep an idea only where the change buys demonstrably better outcomes than ordinary search at plausible cost. A casualty of a change must be acknowledged even when the net result improves. Keep any player with a new loss or unresolved transfer evidence offline pending review."
+}

@@ -1,0 +1,24 @@
+{
+ "phase":"3d.3h.2b",
+ "question":"Can Dupré predict and execute a forced attack from sparse positions that were never played by a human?",
+ "selection":"First independently certifiable position in each family at three, five and seven primary actions. A second strategy must prove that no earlier forced victory is available. Generate the same fixed list of 48 positions per family, in order. Omit candidates at a longer distance only after finding evidence at a shorter one. No look at player decisions, human moves, saved games or timing before selection.",
+ "families":{
+  "queen":["classic","queen"],
+  "rook":["classic","rook","knight"],
+  "charge":["minotaur","bishop"],
+  "mortar":["cannon","bishop"],
+  "skitter":["arakne","rook"],
+  "raise":["necromancer","knight"],
+  "pursuit":["wraith","rook"],
+  "grant":["quarterly_initiative","bishop","knight"],
+  "engulf":["slime","rook"]
+ },
+ "seed":2301207,
+ "positions":48,
+ "horizons":[3,5,7],
+ "work":[100000,250000,650000],
+ "max_steps":50000,
+ "rules":"Deliberately composed late boards. Defender is a Classic king on an edge square with either a knight or a pawn. The attacking king starts within 2 to 4 squares, with its normal HP and ability ready. Pieces have moved. Alternate colors. Avoid last-rank pawns. No assumption that these boards were reached from an initial position.",
+ "evidence":"No claims from the proposal alone. Require the pure core to verify every branch of the two strategies. Exclude proof pairs larger than 50,000 commands for affordable repeat tests, and publish the exclusions. Keep any failed verification. An unsolved problem, a forced move, a short victory without a defense and a plan demonstrated against resistance are separate outcomes.",
+ "scope":"This is an artificial diagnostic. Family names identify the armies. Classify the actual mechanism from the play. Do not count the same idea in two colors as two motifs or use contrived boards to estimate human or general playing strength."
+}

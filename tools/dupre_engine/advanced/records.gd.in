@@ -1,0 +1,35 @@
+# This exercise runs in Manual mode and only writes to the test folder.
+# Keep the forms and import operations outside the timed intervals.
+func add_note(index: int) -> bool:
+	box._toggle_record_panel()
+	box.comment_button.pressed.emit()
+	if not check(box.report_panel.visible and box.editing_frame==index and
+			box.report_observed_edit.text.is_empty(), "wrong comment frame"): return false
+	box.report_observed_edit.text = "Observation %d" % index
+	box.report_notes_edit.text = "Note %d" % index
+	box.keep_comment_button.pressed.emit()
+	return check(box.mode==BoardSandbox.Mode.PLAY and not box.report_panel.visible and
+			not box.record_panel.visible and box.history.cursor==index, "did not return to play")
+
+
+func save_notes() -> bool:
+	for clean in [false,true]:
+		box.record_save_clean = clean
+		box._save_game_record_file(folder+("/clean" if clean else "/annotated")+".crpggame")
+		if not check(box.active_record.flagged_frames()==[1,5] and box.history.cursor==6,
+				"saving changed live game"): return false
+	return true
+
+
+func open_notes() -> void:
+	for name in ["clean","annotated"]:
+		box._open_game_record_file(folder+"/"+name+".crpggame")
+		var reported: bool = name=="annotated"
+		if not check(box.replay_mode and box.replay_record.frames.size()==7 and box.replay_warnings.is_empty() and
+				box.replay_cursor==(1 if reported else 0) and
+				box.replay_record.flagged_frames()==([1,5] if reported else []),
+				"cannot reopen "+name): return
+		for target in range(1,7):
+			var ok: Dictionary = box._validate_replay_turn(target-1,target)
+			if not check(ok.ok, name+" turn %d " % target + str(ok.get("error",""))): return
+		print("VALIDATED ",name," 6 turns")

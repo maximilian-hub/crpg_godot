@@ -1,0 +1,93 @@
+--- a/base.gd
++++ b/base.gd
+@@ -11,12 +11,39 @@
+ 
+ 
+ class Preview extends DupreAiBrain:
++	# A discarded thought never becomes evidence of play. Store the
++	# submitted route only when the CPU actually executes its action.
++	var recent: Array[Dictionary] = []
++
++	func reset_session(reason: StringName = &"reset") -> void:
++		recent.clear()
++		super.reset_session(reason)
++
++	func previous_routes(key: String) -> Array:
++		var result := []
++		if not key.is_empty():
++			for entry in recent:
++				if entry.key == key: result.append(entry.command.duplicate(true))
++		return result
++
++	func remember(request: Ticket) -> void:
++		var entry := {"key":""}
++		if not request.visit_key.is_empty() and request.actual=="worker":
++			var route := {}
++			for field in ["piece_id","kind","from","target","path","color"]:
++				route[field] = request.selected[field]
++			route = route.duplicate(true)
++			entry = {"key":request.visit_key,"command":{"action":route}}
++		recent.append(entry)
++		if recent.size()>12: recent.pop_front()
++
+ 	func choose_plan(actions: Array[ChessPrimaryAction]) -> ChessAiPlan:
+ 		return await player.ticket.decide(actions)
+ 
+ 	func on_action_executed(action: ChessPrimaryAction, origin: Vector2i) -> void:
+ 		var request: Ticket = player.executing
+ 		if request == null or request.brain!=self or request.cancelled: return
++		remember(request)
+ 		request.opening.commit(player,self,action,origin)
+ 		super.on_action_executed(action,origin)
+ 
+--- a/ticket.gd
++++ b/ticket.gd
+@@ -30,6 +30,8 @@
+ var forecast := {}
+ var snapshot: ChessCoreState
+ var position := {}
++var visit_key := ""
++var tried := []
+ var actual := ""
+ var reason := ""
+ 
+@@ -90,11 +92,30 @@
+ 		_finish("deadline")
+ 
+ 
++static func visit_signature(board_data: Dictionary) -> String:
++	# A live clock for an autonomous piece can make an identical
++	# placement very different. Leave such positions alone.
++	if board_data.is_empty() or not board_data.get("autonomous_entities",[]).is_empty(): return ""
++	var visible := board_data.duplicate()
++	visible.erase("global_turn_number")
++	visible.erase("random_states")
++	for p in board_data.pieces:
++		if p.type=="quarterly_initiative_king":
++			visible.quarter = int(board_data.global_turn_number) % 4
++			break
++	return JSON.stringify(visible)
++
++
+ func _request() -> String:
++	visit_key = visit_signature(position)
+ 	var body := JSON.stringify(position)
+ 	var preference := ""
+ 	if not opening.candidate.is_empty():
+ 		preference = ',"opening":' + JSON.stringify({"action":opening.candidate})
++	elif not visit_key.is_empty():
++		var tracker = brain
++		tried = tracker.previous_routes(visit_key)
++		if not tried.is_empty(): preference = ',"tried":' + JSON.stringify(tried)
+ 	var remaining := floori((deadline-Time.get_ticks_usec()-HANDOFF_US)/1000.0)
+ 	if remaining<=0: return "deadline"
+ 	var payload := '{"position":%s,"depth":%d,"target":%d,"work":%d,"ms":%d,"witness":true%s}' % [
+@@ -262,7 +283,7 @@
+ 	brain.last_profile["native_preview"] = {"player":actual,"fallback":reason,
+ 		"pace":"balanced" if balanced else "maximum","depth_cap":MAX_DEPTH,"target":BALANCED_WORK if balanced else 0,
+ 		"depth":0 if opening.hit else int(forecast.get("depth",0)),"stop":forecast.get("stop",""),
+-		"book":opening.profile(),"book_enabled":use_book,"elapsed_us":Time.get_ticks_usec()-began}
++		"book":opening.profile(),"book_enabled":use_book,"tried":tried,"elapsed_us":Time.get_ticks_usec()-began}
+ 	var plan := ChessAiPlan.new(action)
+ 	plan.brain_id = &"dupre" if actual=="worker" else &"emergency"
+ 	if forecast.get("value")!=null: plan.score = forecast.value
